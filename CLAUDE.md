@@ -35,7 +35,8 @@ track", never a "course" or "training".
 
 ## Gotchas
 
-- Generated, never edit by hand: `data/istqb-ctfl/`, `learn/`, `core/interactives/`,
+- Generated, never edit by hand: `data/istqb-ctfl/`, `data/mock-exams/`, `learn/`,
+  `core/interactives/`,
   `data/*manifest*.json`, `data/library-index.json`.
 - A new app file must be added to `index.html` (or `runtime.js`) and to the `sw.js` precache
   list. Releasing app changes means bumping `CACHE_NAME` and the `?v=` token.
@@ -46,7 +47,8 @@ track", never a "course" or "training".
 - Some tests patch or slice source text; use `tests/helpers/source.cjs` so a missed match fails.
 - Prettier moves a JSDoc cast that is the first thing inside an outer parenthesis. Re-run
   `npm run typecheck` after formatting.
-- Testim Mock Exam 6 is hand-curated; keep it when regenerating exams.
+- Testim Mock Exam 6 has no module source file; keep it when regenerating Mock Exams 1-5.
+  Testim questions must stay original: never paste course Knowledge Check text.
 - Progress is stored per origin, so changing the site address loses it unless exported.
 
 ## Workflow

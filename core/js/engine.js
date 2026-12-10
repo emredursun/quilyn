@@ -594,6 +594,7 @@
         done(results[0]);
       })
       .catch(function (err) {
+        if (window.QuilynLog) window.QuilynLog('warn', 'module-load-failed', { module: meta.id }, err);
         if (request !== moduleRequest) return;
         c.innerHTML =
           '<h2 class="pa-h2">' +
@@ -685,7 +686,8 @@
           .then(function (/** @type {string} */ html) {
             if (frame.isConnected) frame.srcdoc = html;
           })
-          .catch(function () {
+          .catch(function (/** @type {unknown} */ err) {
+            if (window.QuilynLog) window.QuilynLog('warn', 'exercise-load-failed', {}, err);
             frame.title = 'Exercise unavailable. Connect and reload this module.';
           });
         frame.addEventListener('load', function () {
@@ -1325,6 +1327,7 @@
         route();
       })
       .catch(function (/** @type {Error} */ err) {
+        if (window.QuilynLog) window.QuilynLog('error', 'registry-load-failed', { from: 'engine' }, err);
         /** @type {HTMLElement} */ (document.getElementById('paContent')).innerHTML =
           '<div class="pa-empty">⚠️ Could not load <code>data/registry.json</code>.<br>' +
           'Browsers block local <code>fetch()</code> from <code>file://</code>. Run a local server:<br><br>' +

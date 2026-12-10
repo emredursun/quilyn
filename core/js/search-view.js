@@ -171,7 +171,7 @@
       '<div class="pa-srch-header">' +
       '<svg class="pa-srch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
       '<input type="search" id="pa-srch-input" class="pa-srch-input" aria-label="Search learning content" placeholder="Search modules, topics, concepts…" autocomplete="off" spellcheck="false" />' +
-      '<button type="button" class="pa-srch-close" aria-label="Close search">Esc</button>' +
+      '<button type="button" class="pa-srch-close" aria-label="Esc, close search">Esc</button>' +
       '</div>' +
       '<div id="pa-srch-results" class="pa-srch-results" aria-live="polite">' +
       '<div class="pa-srch-hint">Search modules, topics and concepts across all tracks. Your current track appears first.</div>' +

@@ -1,6 +1,7 @@
-/* Opt-in error reports. Nothing is sent unless the learner switches it on in Settings
-   and the build has a Sentry DSN. A report holds the error, code locations, the release
-   and the screen type. It never holds progress, answers, storage contents or full URLs. */
+/* Structured logging and opt-in error reports. Nothing is sent unless the learner switches
+   reports on in Settings and the build has a Sentry DSN. A report holds the error, code
+   locations, the release, environment, screen type and log event name. It never holds
+   progress, answers, storage contents or full URLs. */
 (function (global) {
   'use strict';
 
@@ -74,8 +75,11 @@
     return /^(home|plan|mock|review|history|library)$/.test(first) ? first : 'lesson';
   }
 
-  /** @param {unknown} error */
-  function report(error) {
+  /**
+   * @param {unknown} error
+   * @param {string} [name] the log event that led to this report
+   */
+  function report(error, name) {
     var url = endpoint(config().errorDsn);
     if (!url || !enabled() || sent >= MAX_PER_SESSION || !global.fetch) return false;
     var isError = !!error && typeof error === 'object' && 'message' in error;
@@ -94,7 +98,7 @@
       level: 'error',
       release: config().release,
       environment: config().environment,
-      tags: { screen: screenName() },
+      tags: name ? { screen: screenName(), event: name } : { screen: screenName() },
       exception: { values: [{ type: type, value: message, stacktrace: { frames: frames(String(e.stack || '')) } }] },
     };
     var body = JSON.stringify({ event_id: id }) + '\n{"type":"event"}\n' + JSON.stringify(event);
@@ -104,6 +108,33 @@
     return true;
   }
 
+  /**
+   * Writes one JSON line to the console. An `error` also goes to the opt-in report;
+   * the context stays on this device.
+   * @param {'warn' | 'error'} level
+   * @param {string} event stable kebab-case name
+   * @param {Record<string, string>} [context] content ids and error names only, never learner data
+   * @param {unknown} [error]
+   */
+  function log(level, event, context, error) {
+    var entry = {
+      level: level,
+      event: event,
+      release: config().release,
+      context: /** @type {Record<string, string>} */ ({}),
+      error: error ? scrub(/** @type {Error} */ (error).message || error) : undefined,
+    };
+    Object.keys(context || {}).forEach(function (key) {
+      entry.context[key] = scrub(/** @type {Record<string, string>} */ (context)[key]);
+    });
+    console[level]('quilyn ' + JSON.stringify(entry));
+    if (level !== 'error') return;
+    // A storage error message can quote saved data, so only its type and location are sent.
+    var cause = /** @type {Error | undefined} */ (error);
+    var safe = /^stor(e|age)-/.test(event) && cause ? { name: cause.name, message: event, stack: cause.stack } : cause;
+    report(safe || event, event);
+  }
+
   /** Settings panel. Stays empty when this build has nowhere to send reports. */
   /** @param {HTMLElement | null} host */
   function render(host) {
@@ -111,10 +142,10 @@
     host.innerHTML =
       '<div class="pa-settings-section"><h4>Error reports</h4>' +
       '<p>Optional. When on, app crashes are sent to Sentry with the error text, code location, app version and screen type. ' +
-      'Your progress and answers are never included.</p>' +
+      'Your progress and answers are never included. Like any web request, Sentry also receives your IP address and browser name.</p>' +
       '<label><input type="checkbox"' +
       (enabled() ? ' checked' : '') +
-      '> Send anonymous error reports</label></div>';
+      '> Send error reports</label></div>';
     var box = host.querySelector('input');
     if (box)
       box.addEventListener('change', function () {
@@ -122,6 +153,7 @@
       });
   }
 
+  global.QuilynLog = log;
   global.addEventListener('error', function (e) {
     report(e.error || e.message);
   });

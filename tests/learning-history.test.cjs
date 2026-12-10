@@ -4049,8 +4049,8 @@ test('Testim editing review separates course grading from product clone and extr
     inv.modules.find((m) => m.id === d.moduleId).localReview.contentSha256,
     crypto.createHash('sha256').update(bytes).digest('hex'),
   );
-  assert.deepEqual(d.practiceQuiz[1].correctOptions, ['C']);
-  assert.deepEqual(d.practiceQuiz[11].correctOptions, ['B']);
+  assert.deepEqual(d.practiceQuiz[1].correctOptions, ['B']);
+  assert.deepEqual(d.practiceQuiz[11].correctOptions, ['C']);
   d.practiceQuiz.forEach((q) => {
     assert.ok(ids.has(q.lessonSection));
     assert.deepEqual(Object.keys(q.optionExplanations).sort(), q.options.map((o) => o.id).sort());
@@ -4083,7 +4083,6 @@ test('Testim customization review bounds waits, scopes search and avoids draft a
   assert.match(d.studyGuide[2].elements[0].description, /does not guarantee uniqueness/);
   assert.match(d.studyGuide[3].elements[0].description, /three characters.*not every property.*Sleep duration/);
   assert.match(d.studyGuide[3].elements[1].description, /last available cached draft.*edits.*may be missing/);
-  assert.match(d.practiceQuiz[5].scenario, /execution condition.*rather than define test data/);
   assert.doesNotMatch(
     JSON.stringify(d),
     /indefinitely, without maintenance|no maintenance required|exactly as long as needed|must never go stale/,
@@ -4101,12 +4100,11 @@ test('Testim advanced editing review separates pre-run precedence, extraction ma
     crypto.createHash('sha256').update(bytes).digest('hex'),
   );
   d.practiceQuiz.forEach((q, i) => {
-    assert.deepEqual(q.correctOptions, i === 1 ? ['C'] : ['A']);
+    assert.deepEqual(q.correctOptions, [['D'], ['C'], ['A'], ['B'], ['A']][i]);
     assert.ok(ids.has(q.lessonSection));
     assert.deepEqual(Object.keys(q.optionExplanations).sort(), q.options.map((o) => o.id).sort());
   });
   assert.match(d.studyGuide[0].elements[1].description, /Unsync Fields.*configuration OS governs/);
-  assert.match(d.practiceQuiz[1].scenario, /both parameters and test data/);
   assert.match(d.studyGuide[2].elements[0].description, /individual matches remain strings.*arrays/);
   assert.match(d.studyGuide[3].elements[1].description, /not-visible waiting is web-only/);
   assert.doesNotMatch(
@@ -4126,7 +4124,7 @@ test('Testim execution review distinguishes timeout units, quota scope, graph se
     crypto.createHash('sha256').update(bytes).digest('hex'),
   );
   d.practiceQuiz.forEach((q, i) => {
-    assert.deepEqual(q.correctOptions, [['B'], ['C'], ['A'], ['A'], ['C'], ['A'], ['A'], ['D']][i]);
+    assert.deepEqual(q.correctOptions, [['A'], ['C'], ['D'], ['B'], ['D'], ['B'], ['C'], ['A']][i]);
     assert.ok(ids.has(q.lessonSection));
     assert.deepEqual(Object.keys(q.optionExplanations).sort(), q.options.map((o) => o.id).sort());
   });
@@ -4136,7 +4134,6 @@ test('Testim execution review distinguishes timeout units, quota scope, graph se
   );
   assert.match(d.studyGuide[2].elements[0].description, /CLI.*milliseconds.*Scheduler.*seconds.*temporarily/);
   assert.match(d.studyGuide[3].elements[1].description, /graph plots execution count.*not duration/);
-  assert.match(d.practiceQuiz[7].options.find((o) => o.id === 'D').text, /directly from the editor/);
   assert.doesNotMatch(
     JSON.stringify(d),
     /next test case.*fails to run|main mechanism for keeping sensitive|runs directly from the editor are.*excluded|every.*nothing remembered/,
@@ -4154,7 +4151,7 @@ test('Testim management review scopes Auto Improve, status initialization and ch
     crypto.createHash('sha256').update(bytes).digest('hex'),
   );
   d.practiceQuiz.forEach((q, i) => {
-    assert.deepEqual(q.correctOptions, [['D', 'E'], ['A'], ['C'], ['A'], ['A', 'B', 'D'], ['B'], ['B'], ['C']][i]);
+    assert.deepEqual(q.correctOptions, [['D', 'E'], ['B'], ['C'], ['D'], ['A', 'C', 'D'], ['A'], ['C'], ['A']][i]);
     assert.ok(ids.has(q.lessonSection));
     assert.deepEqual(Object.keys(q.optionExplanations).sort(), q.options.map((o) => o.id).sort());
   });
@@ -4164,7 +4161,6 @@ test('Testim management review scopes Auto Improve, status initialization and ch
     /writable master.*read-only master.*other branches.*Manual locator editing/,
   );
   assert.match(d.studyGuide[2].elements[0].description, /failing Before All stops.*not certify.*every abort/);
-  assert.match(d.practiceQuiz[3].options.find((o) => o.id === 'A').text, /Revisions are created automatically/);
   assert.doesNotMatch(
     JSON.stringify(d.studyGuide),
     /auto-applied based on having run|whenever changes are made to the test|automatically provision.*already configured/,
@@ -4383,7 +4379,7 @@ test('Testim result review separates local debug modes, failure cause tags and i
     crypto.createHash('sha256').update(bytes).digest('hex'),
   );
   d.practiceQuiz.forEach((q, i) => {
-    assert.deepEqual(q.correctOptions, [['D'], ['D'], ['A', 'C']][i]);
+    assert.deepEqual(q.correctOptions, [['B'], ['D'], ['A', 'D']][i]);
     assert.ok(ids.has(q.lessonSection));
     assert.deepEqual(Object.keys(q.optionExplanations).sort(), q.options.map((o) => o.id).sort());
   });
@@ -4506,7 +4502,7 @@ test('Testim TMS review distinguishes credentials mappings remote reporting and 
     crypto.createHash('sha256').update(bytes).digest('hex'),
   );
   d.practiceQuiz.forEach((q, i) => {
-    assert.deepEqual(q.correctOptions, [['A'], ['D'], ['A']][i]);
+    assert.deepEqual(q.correctOptions, [['A'], ['D'], ['B']][i]);
     assert.ok(ids.has(q.lessonSection));
     assert.deepEqual(Object.keys(q.optionExplanations).sort(), q.options.map((o) => o.id).sort());
   });
@@ -4615,13 +4611,12 @@ test('Testim streamlining review scopes Turbo artifacts and removes unsupported 
     crypto.createHash('sha256').update(bytes).digest('hex'),
   );
   d.practiceQuiz.forEach((q, i) => {
-    assert.deepEqual(q.correctOptions, [['A'], ['C'], ['A'], ['B']][i]);
+    assert.deepEqual(q.correctOptions, [['A'], ['A'], ['B'], ['B']][i]);
     assert.ok(ids.has(q.lessonSection));
     assert.deepEqual(Object.keys(q.optionExplanations).sort(), q.options.map((o) => o.id).sort());
   });
   assert.match(d.studyGuide[1].elements[0].description, /professional-plan.*not a promised result.*crashes/);
   assert.match(d.studyGuide[0].elements[2].description, /owned-test runs.*rather than filtering only actions/);
-  assert.equal(d.practiceQuiz[2].options.find((o) => o.id === 'A').text, 'The Testim dashboard');
   assert.doesNotMatch(
     JSON.stringify(d.studyGuide),
     /video is saved.*test results|up to 30% faster|just your own recent activity/,
@@ -4639,7 +4634,7 @@ test('Testim project review distinguishes membership and built-in audit and prot
     crypto.createHash('sha256').update(bytes).digest('hex'),
   );
   d.practiceQuiz.forEach((q, i) => {
-    assert.deepEqual(q.correctOptions, [['B'], ['B'], ['A', 'D'], ['B']][i]);
+    assert.deepEqual(q.correctOptions, [['C'], ['A'], ['B', 'C'], ['D']][i]);
     assert.ok(ids.has(q.lessonSection));
     assert.deepEqual(Object.keys(q.optionExplanations).sort(), q.options.map((o) => o.id).sort());
   });

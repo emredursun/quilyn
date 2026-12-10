@@ -309,11 +309,11 @@ test('a saved attempt from changed exam content is archived rather than resumed'
 test('a failed exam download explains what to do', async (t) => {
   const app = await start(t, {
     hash: '#mock',
-    intercept: (file) => (file === 'data/mock-exams.json' ? 503 : undefined),
+    intercept: (file) => (file === 'data/mock-exams/PSA.json' ? 503 : undefined),
     ready: false,
   });
   await app.see('Unable to load exam settings. Connect to the internet and reopen Mock Exams.');
-  assert.ok(app.logged.some((line) => line.includes('Content unavailable (503)')));
+  assert.ok(app.logged.some((line) => line.includes('"event":"mock-exam-load-failed"') && line.includes('(503)')));
 
   app.intercept = null;
   app.go('#home');

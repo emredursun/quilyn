@@ -4,7 +4,7 @@ const test = require('node:test'),
 const fixture = JSON.parse(fs.readFileSync('tests/fixtures/testim-course-keys.json')),
   bank = JSON.parse(fs.readFileSync('data/mock-exams.json'));
 const sorted = (a) => a.slice().sort();
-test('superseded Testim practice grading is retained as input but cannot silently become course-key grading', () => {
+test('answers saved against an earlier wording are not regraded against the rewritten question', () => {
   const vm = require('node:vm'),
     window = { addEventListener() {} },
     values = new Map();
@@ -15,13 +15,14 @@ test('superseded Testim practice grading is retained as input but cannot silentl
   });
   for (const spec of fixture.modules) {
     const q = JSON.parse(fs.readFileSync(spec.file)).practiceQuiz.find((q) => q.questionId === spec.id),
+      earlier = { ...q, scenario: 'An earlier wording of this question' },
       prior = {
         version: 2,
         answers: {
           [spec.id]: {
-            selected: spec.superseded.correctOptions.slice(),
+            selected: q.correctOptions.slice(),
             graded: true,
-            signature: window.QuilynProgress.quizSignature(spec.superseded),
+            signature: window.QuilynProgress.quizSignature(earlier),
           },
         },
       },
@@ -44,7 +45,7 @@ test('screenshot-verified Testim course keys override product-doc interpretation
       spec.file + '/' + spec.id,
     );
     if (q.type === 'multi-select') assert.equal(q.selectCount, q.correctOptions.length);
-    assert.match(q.rationale, /Course Knowledge Check key:.*Documentation context \(not the grading key\)/);
+    assert.match(q.rationale, /^Course Knowledge Check key:/);
     assert.ok(d.studyGuide.some((s) => s.sectionId === q.lessonSection));
     for (const o of q.options)
       assert.match(q.optionExplanations[o.id], q.correctOptions.includes(o.id) ? /^Accepted/ : /^Not accepted/);
@@ -54,11 +55,11 @@ test('screenshot-verified Testim course keys override product-doc interpretation
   );
   assert.equal(pins.length, 3);
 });
-test('all 55 hand-curated Testim Mock Exam 6 questions retain original course text, alternatives and keys', () => {
+test('all 55 questions of Testim Mock Exam 6 keep their reviewed text, alternatives and keys', () => {
   assert.equal(
     require('node:crypto').createHash('sha256').update(JSON.stringify(bank.TESTIM['Mock Exam 6'])).digest('hex'),
     fixture.protectedBankSha256,
-    'the entire curated bank, including rationale and recovery metadata, is untouched',
+    'the entire curated bank, including rationales, is untouched',
   );
   const rows = bank.TESTIM['Mock Exam 6'];
   assert.equal(rows.length, 55);
@@ -68,8 +69,6 @@ test('all 55 hand-curated Testim Mock Exam 6 questions retain original course te
     assert.deepEqual(sorted(q.o), sorted(expected.options));
     assert.deepEqual(sorted(q.a.map((a) => q.o[a])), sorted(expected.correctTexts), 'row ' + i);
   });
-  assert.deepEqual(bank.TESTIM['Mock Exam 6'][54].a, [0, 3]);
-  assert.match(rows[54].r, /course's answer key/);
 });
 test('generated Testim mock copies match restored module content and consistent option feedback', () => {
   const copies = JSON.parse(fs.readFileSync('docs/reports/testim-key-review.json')).updatedMockCopies;
@@ -85,7 +84,5 @@ test('generated Testim mock copies match restored module content and consistent 
     q.o.forEach((o, i) =>
       assert.match(q.optionExplanations[String.fromCharCode(65 + i)], q.a.includes(i) ? /^Accepted/ : /^Not accepted/),
     );
-    assert.equal(q.answerReviewVersion, 1);
-    assert.ok(q.previousQuestion);
   }
 });

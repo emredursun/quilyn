@@ -3,6 +3,13 @@
 Owner and only on-call: the repository owner. Problems arrive as a GitHub issue titled
 "Production health check failed", a Sentry email, or a user report in GitHub Issues.
 
+## Current state
+
+Cloudflare Pages and Sentry are **not configured yet**. The live site is GitHub Pages serving
+`main` without a build (https://emredursun.github.io/quilyn/), independently of the `Quality`
+workflow. The Cloudflare steps below apply once the secrets exist; until then the deploy job
+fails on `main`, and rolling back means `git revert` and a push to `main`.
+
 ## Environments
 
 | Environment | Where | Built with | Search indexing | Error reports |
@@ -29,7 +36,7 @@ npm run build && python3 -m http.server 5500 --directory _site
 
 ## Release
 
-1. Run `npm run lint && npm run format:check && npm run typecheck && npm run check && npm run coverage && npm run build`.
+1. Run `npm run lint && npm run format:check && npm run typecheck && npm run check && npm run coverage && npm run build`. This is the release gate.
 2. If app files changed, bump `CACHE_NAME` in `sw.js` and the `?v=` token in `index.html`.
 3. Add the change to `CHANGELOG.md`.
 4. Merge to `main`. The `Quality` workflow checks again and deploys only when every check passed.
@@ -58,7 +65,7 @@ keep the old cached app until they press **Update app**, so bump `CACHE_NAME` in
 | Users see an old version | Service worker cache | Confirm `CACHE_NAME` was bumped; users press **Update app** |
 | `npm run check` says content is stale | Generated files not rebuilt | `npm run manifest:content` (CTFL: `npm run build:istqb`) |
 | A module shows a load error | Bad JSON or missing file in `data/` | `npm run validate:content` |
-| Deploy job says secrets are not set | Cloudflare secrets missing | See first-time setup |
+| Deploy job fails with "Nothing was deployed" | Cloudflare secrets missing | See first-time setup |
 
 ## First-time setup
 
@@ -92,3 +99,17 @@ Progress is stored per origin, so it does **not** follow users to a new address.
 
 The only secrets are the two Cloudflare values, stored in GitHub Actions secrets. Nothing
 secret is committed; `.env` is ignored by git.
+
+## Performance baseline
+
+Measured 2026-12-10 on the built site (`_site/`), served locally on a desktop at 1024 px
+wide with no network or CPU throttling, so treat the timings as a floor, not field data.
+
+| Measure | Value |
+|---|---|
+| First contentful paint | 604 ms |
+| Largest contentful paint | 604 ms |
+| Cumulative layout shift | 0.008 |
+| Precached on first visit | 44 files, 2.21 MB (387 KB gzip), previously 3.4 MB (651 KB gzip) |
+
+Interaction latency (INP) and a throttled mobile run have not been measured.

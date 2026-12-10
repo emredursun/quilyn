@@ -10,6 +10,8 @@ const DSN = 'https://0123abc@o1.ingest.sentry.io/42';
 
 function load({ dsn = DSN, stored = null, hash = '#PSA/SA-M01', storageThrows = false } = {}) {
   const calls = [];
+  const lines = [];
+  const write = (level) => (line) => lines.push({ level, line });
   const listeners = {};
   const storage = new Map(stored ? [['quilyn_error_reports', stored]] : []);
   const guard = () => {
@@ -29,8 +31,9 @@ function load({ dsn = DSN, stored = null, hash = '#PSA/SA-M01', storageThrows = 
     },
     addEventListener: (type, fn) => (listeners[type] = fn),
   };
-  vm.runInNewContext(source, { window }, { filename: file });
-  return { api: window.QuilynErrors, calls, listeners, storage };
+  const console = { warn: write('warn'), error: write('error') };
+  vm.runInNewContext(source, { window, console }, { filename: file });
+  return { api: window.QuilynErrors, log: window.QuilynLog, calls, lines, listeners, storage };
 }
 const event = (call) => JSON.parse(call.options.body.split('\n')[2]);
 
@@ -92,9 +95,42 @@ test('settings offers the switch only when reports can be sent', () => {
   assert.equal(host.innerHTML, '');
   const { api, storage } = load();
   api.render(host);
-  assert.match(host.innerHTML, /Send anonymous error reports/);
+  assert.match(host.innerHTML, /Send error reports/);
   box.checked = true;
   on[0]();
   assert.equal(storage.get('quilyn_error_reports'), 'on');
   api.render(null);
+});
+
+const logged = (entry) => JSON.parse(entry.line.replace(/^quilyn /, ''));
+
+test('the logger writes one structured line with level, event, release and scrubbed context', () => {
+  const { log, lines, calls } = load({ stored: 'on' });
+  log('warn', 'module-load-failed', { module: 'SA-M01', who: 'a.person@example.com' }, new Error('offline'));
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].level, 'warn');
+  assert.deepEqual(logged(lines[0]), {
+    level: 'warn',
+    event: 'module-load-failed',
+    release: 'abc123',
+    context: { module: 'SA-M01', who: '[email]' },
+    error: 'offline',
+  });
+  assert.equal(calls.length, 0, 'warnings are never sent');
+});
+
+test('logged errors become reports only after opt-in, named by event and without the context', () => {
+  const off = load();
+  off.log('error', 'store-listener-failed', {}, new Error('boom'));
+  assert.equal(off.lines.length, 1);
+  assert.equal(off.calls.length, 0);
+
+  const on = load({ stored: 'on' });
+  on.log('error', 'mock-exam-load-failed', { track: 'PRIVATE-TRACK' }, new Error('boom'));
+  assert.equal(on.lines[0].level, 'error');
+  assert.equal(on.calls.length, 1);
+  assert.equal(event(on.calls[0]).tags.event, 'mock-exam-load-failed');
+  assert.doesNotMatch(on.calls[0].options.body, /PRIVATE-TRACK/);
+  on.log('error', 'storage-write-failed');
+  assert.equal(event(on.calls[1]).exception.values[0].value, 'storage-write-failed');
 });

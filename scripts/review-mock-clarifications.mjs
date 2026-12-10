@@ -8,7 +8,8 @@ const original = JSON.parse(
 );
 function revise(track, name, index, edit) {
   const q = bank[track][name][index];
-  if (q.answerReviewVersion === 1) return;
+  // Every Testim question named below was replaced with an original one in 2026-12.
+  if (track === 'TESTIM' || q.answerReviewVersion === 1) return;
   q.previousQuestion = original[track][name][index];
   edit(q);
   q.answerReviewVersion = 1;

@@ -274,6 +274,8 @@
       }
       return /** @type {T} */ (value);
     } catch (e) {
+      // Only the error name: a parse error message can quote the saved data.
+      if (global.QuilynLog) global.QuilynLog('warn', 'storage-read-failed', { reason: /** @type {Error} */ (e).name });
       notify('Saved progress could not be read. Export a backup before resetting your data.');
       return fallback;
     }
@@ -316,6 +318,7 @@
       watched.set(key, localStorage.getItem(key));
       return true;
     } catch (e) {
+      if (global.QuilynLog) global.QuilynLog('error', 'storage-write-failed', {}, e);
       notify('Progress could not be saved. Browser storage may be full or unavailable. Export a backup.');
       return false;
     }
@@ -389,8 +392,7 @@
   async function validateReferences(bundle) {
     validateBundle(bundle);
     var registry = /** @type {ExamRegistry} */ (await global.QuilynRuntime.json('data/registry.json'));
-    var bank = /** @type {ExamBank | null} */ (null),
-      unknown = /** @type {string[]} */ ([]);
+    var unknown = /** @type {string[]} */ ([]);
     for (var key of Object.keys(/** @type {StoredBundle} */ (bundle).state)) {
       // validateBundle() has checked this value against its key; each branch casts to that shape.
       var value = /** @type {StoredBundle} */ (bundle).state[key],
@@ -439,15 +441,18 @@
           if (!modern && question.courseKeyReviewVersion === 1) unknown.push(key + '/' + id);
         }
       } else if ((match = /^pegaMock_([^_]+)_(.+)$/.exec(key))) {
-        bank = bank || /** @type {ExamBank} */ (await global.QuilynRuntime.json('data/mock-exams.json'));
-        var exam = /** @type {ExamMockQuestion[]} */ (bank[match[1]] && bank[match[1]][match[2]]);
+        var examTrack = registry.tracks.find(function (t) {
+          return t.trackId === /** @type {RegExpExecArray} */ (match)[1];
+        });
+        // One file per track; the runtime fetches each of them once.
+        var bank = examTrack
+          ? /** @type {ExamBank} */ (await global.QuilynRuntime.json('data/mock-exams/' + match[1] + '.json'))
+          : null;
+        var exam = /** @type {ExamMockQuestion[]} */ (bank && bank[match[1]] && bank[match[1]][match[2]]);
         if (!exam) {
           unknown.push(key);
           continue;
         }
-        var examTrack = registry.tracks.find(function (t) {
-          return t.trackId === /** @type {RegExpExecArray} */ (match)[1];
-        });
         var maxTime = ((examTrack && examTrack.exam && examTrack.exam.timeMinutes) || 90) * 60;
         if (
           /** @type {ExamSavedMock} */ (value).remaining > maxTime ||

@@ -360,7 +360,9 @@
       (saved.requiresContentReview ||
         // Questions in these forms were replaced in 2026-12. A save without a signature
         // cannot show which version it answered, so it is archived instead of regraded.
-        (unsigned && global.QuilynJournal && getTrack() === 'PSA' && /^Mock Exam [456]$/.test(name)) ||
+        (unsigned &&
+          global.QuilynJournal &&
+          (getTrack() === 'TESTIM' || (getTrack() === 'PSA' && /^Mock Exam [456]$/.test(name)))) ||
         (saved.signature &&
           global.QuilynJournal &&
           saved.signature !== global.QuilynJournal.bankSignature(getTrack(), name, EXAMS[name])))
@@ -1154,7 +1156,7 @@
       '<button class="v-btn pause-btn" id="mv-pauseBtn">Pause</button>' +
       '<div class="prog"><i id="mv-prog"></i></div>' +
       '<span class="ac"><span class="ac-label">Answered </span><b id="mv-ansCount">0</b>/<span id="mv-ansTotal">0</span></span>' +
-      '<button class="v-btn exam-action-toggle" id="mv-actionToggle" aria-label="Exam actions" aria-expanded="false" aria-controls="mv-actions">More</button>' +
+      '<button class="v-btn exam-action-toggle" id="mv-actionToggle" aria-label="More exam actions" aria-expanded="false" aria-controls="mv-actions">More</button>' +
       '<div class="v-row" id="mv-actions" style="margin-left:auto">' +
       '<button class="v-btn" id="mv-quitBtn">Quit</button>' +
       '<button class="v-btn v-primary" id="mv-submitBtn">Submit Exam</button>' +
@@ -1356,44 +1358,31 @@
     });
   }
 
-  /* Cache the parsed exam bank so we fetch the (large) JSON only once */
-  /** @type {Promise<ExamBank> | null} */
-  var _examsPromise = null;
-  function loadExamBank() {
-    if (!_examsPromise) {
-      _examsPromise = /** @type {Promise<ExamBank>} */ (global.QuilynRuntime.json('data/mock-exams.json')).catch(
-        function (/** @type {unknown} */ err) {
-          console.error('Failed to load mock exams:', err);
-          _examsPromise = null;
-          throw err;
-        },
-      );
-    }
-    return _examsPromise;
-  }
-
   class PegaMockView extends HTMLElement {
     connectedCallback() {
       var self = this;
       var track = global.PegaStore.state.activeTrack;
       Promise.all([
-        loadExamBank(),
         /** @type {Promise<ExamRegistry>} */ (global.QuilynRuntime.json('data/registry.json')),
         global.QuilynRuntime.learning ? global.QuilynRuntime.learning() : Promise.resolve(),
       ])
         .then(function (results) {
-          if (!self.isConnected || global.PegaStore.state.activeTrack !== track) return;
-          configureExam(
-            results[1].tracks.find(function (t) {
-              return t.trackId === track;
-            }),
-          );
-          var data = results[0];
-          EXAMS = (data && data[track]) || {};
-          mount(self, document.getElementById('paModList'));
+          var meta = results[0].tracks.find(function (t) {
+            return t.trackId === track;
+          });
+          // One file per track (scripts/mock-banks.mjs). A saved track that no longer exists has none.
+          var bank = meta
+            ? /** @type {Promise<ExamBank>} */ (global.QuilynRuntime.json('data/mock-exams/' + track + '.json'))
+            : Promise.resolve(/** @type {ExamBank} */ ({}));
+          return bank.then(function (data) {
+            if (!self.isConnected || global.PegaStore.state.activeTrack !== track) return;
+            configureExam(meta);
+            EXAMS = data[track] || {};
+            mount(self, document.getElementById('paModList'));
+          });
         })
         .catch(function (err) {
-          console.error('Failed to load exam configuration:', err);
+          if (global.QuilynLog) global.QuilynLog('error', 'mock-exam-load-failed', { track: track }, err);
           if (self.isConnected)
             self.textContent = 'Unable to load exam settings. Connect to the internet and reopen Mock Exams.';
         });

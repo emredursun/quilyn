@@ -822,7 +822,7 @@
       '<section id="rv-empty" class="v-hide">' +
       '<div class="v-empty-state" style="text-align:center; padding: 40px; background: var(--pa-surface-alt); border-radius: 12px; border: 1px dashed var(--pa-border); margin: 20px;">' +
       '<div style="font-size: 3rem; margin-bottom: 16px;">🚧</div>' +
-      '<h3 style="margin-bottom: 8px;">Content Coming Soon</h3>' +
+      '<h2 style="margin-bottom: 8px;">Content Coming Soon</h2>' +
       '<p class="v-muted" style="max-width: 400px; margin: 0 auto;">Smart Review flashcards for this track are currently being authored and will be available in a future update.</p>' +
       '</div>' +
       '</section>' +

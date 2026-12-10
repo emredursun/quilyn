@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quilyn-v243';
+const CACHE_NAME = 'quilyn-v244';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -45,7 +45,6 @@ const STATIC_ASSETS = [
   './data/interactive-manifest.json',
   './data/content-manifest.json',
   './data/registry.json',
-  './data/mock-exams.json',
 ];
 
 /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self)).addEventListener('install', (event) => {
@@ -69,16 +68,44 @@ const STATIC_ASSETS = [
   );
 });
 
+// Mock exams are not precached: each track's file is cached when it is first opened or
+// downloaded. Copies already on the device survive an app update, including the single
+// all-tracks file that earlier versions saved.
+const MOCK_EXAM_FILE = /\/data\/mock-exams(\/[^/]+)?\.json$/;
+
+/**
+ * @param {string} event
+ * @param {unknown} error
+ */
+function warn(event, error) {
+  console.warn('quilyn ' + JSON.stringify({ level: 'warn', event, error: String(error) }));
+}
+
+/** @param {string} from name of an outdated app cache */
+async function keepMockExams(from) {
+  const old = await caches.open(from);
+  const current = await caches.open(CACHE_NAME);
+  for (const request of await old.keys()) {
+    if (!MOCK_EXAM_FILE.test(request.url) || (await current.match(request))) continue;
+    const response = await old.match(request);
+    if (response) await current.put(request, response);
+  }
+}
+
+async function removeOldCaches() {
+  const names = await caches.keys();
+  for (const name of names.filter((key) => /^quilyn-v\d+$/.test(key) && key !== CACHE_NAME)) {
+    // A full disk must not stop the update.
+    await keepMockExams(name).catch((error) => warn('sw-mock-copy-failed', error));
+    await caches.delete(name);
+  }
+}
+
 /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self)).addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys.filter((key) => /^quilyn-v\d+$/.test(key) && key !== CACHE_NAME).map((key) => caches.delete(key)),
-        ),
-      )
-      .then(() => /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self)).clients.claim()),
+    removeOldCaches().then(() =>
+      /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self)).clients.claim(),
+    ),
   );
 });
 
@@ -95,8 +122,11 @@ function cacheKey(request) {
     /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self)).skipWaiting();
 });
 
-/** @param {Request} key */
-async function cachedResponse(key) {
+/**
+ * @param {Request} key
+ * @returns {Promise<Response | undefined>} from the app cache or a downloaded track
+ */
+async function findCached(key) {
   const current = await caches.open(CACHE_NAME);
   const response = await current.match(key);
   if (response) return response;
@@ -116,7 +146,29 @@ async function cachedResponse(key) {
       if (cached) return cached;
     }
   }
-  return new Response('This content has not been downloaded for offline use.', { status: 503 });
+}
+
+/**
+ * Downloads made by earlier versions hold every track's exams in one file.
+ * @param {Request} key
+ */
+async function fromFullBank(key) {
+  const match = /^(.*\/data\/mock-exams)\/([^/]+)\.json$/.exec(key.url);
+  if (!match) return;
+  const full = await findCached(new Request(match[1] + '.json'));
+  if (!full) return;
+  const exams = /** @type {Record<string, unknown>} */ (await full.json())[match[2]];
+  if (exams)
+    return new Response(JSON.stringify({ [match[2]]: exams }), { headers: { 'Content-Type': 'application/json' } });
+}
+
+/** @param {Request} key */
+async function cachedResponse(key) {
+  return (
+    (await findCached(key)) ||
+    (await fromFullBank(key)) ||
+    new Response('This content has not been downloaded for offline use.', { status: 503 })
+  );
 }
 
 /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self)).addEventListener('fetch', (event) => {
@@ -145,11 +197,5 @@ async function cachedResponse(key) {
   event.respondWith(response);
   // Register the lifetime extension synchronously; cache/quota failures must
   // not turn successful network responses into failures for the user.
-  event.waitUntil(
-    response
-      .then(() => cacheWrite)
-      .catch((error) => {
-        console.warn('Quilyn: cache update failed', error);
-      }),
-  );
+  event.waitUntil(response.then(() => cacheWrite).catch((error) => warn('sw-cache-update-failed', error)));
 });

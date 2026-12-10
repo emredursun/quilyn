@@ -51,7 +51,9 @@
           this.tracks = data.tracks || [];
           this.render();
         })
-        .catch((/** @type {unknown} */ err) => console.error('Track Switcher failed to load registry:', err));
+        .catch((/** @type {unknown} */ err) => {
+          if (global.QuilynLog) global.QuilynLog('error', 'registry-load-failed', { from: 'track-switcher' }, err);
+        });
 
       // Close dropdown on outside click
       /** @type {((e: Event) => void) | undefined} */

@@ -96,7 +96,7 @@ if ('serviceWorker' in navigator && window.location.protocol !== 'file:' && !loc
         });
       },
       function (err) {
-        console.log('PWA ServiceWorker registration failed: ', err);
+        if (window.QuilynLog) window.QuilynLog('warn', 'sw-registration-failed', {}, err);
       },
     );
   });

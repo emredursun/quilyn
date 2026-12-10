@@ -124,7 +124,7 @@
       try {
         fn(proxyState);
       } catch (e) {
-        console.error(e);
+        if (global.QuilynLog) global.QuilynLog('error', 'store-listener-failed', {}, e);
       }
     });
   }

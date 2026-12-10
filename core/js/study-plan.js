@@ -1164,6 +1164,7 @@
     var saved = preferences(track).positions[module],
       toolbar = document.createElement('div');
     toolbar.className = 'sp-lesson-tools';
+    toolbar.setAttribute('role', 'group');
     toolbar.setAttribute('aria-label', 'Lesson status');
     var canResume = !!(saved && (saved.section || saved.tab !== 'guide'));
     toolbar.innerHTML =

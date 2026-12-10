@@ -1,5 +1,7 @@
 # Quilyn doğrulama ve yayın kapısı
 
+> Tarihsel kayıt (1 Ekim 2026). Güncel yayın kapısı bu belge değil: [runbook, Release](runbook.md#release).
+
 Son ölçümler ve açık yayın kapıları: [1 Ekim yayın kontrolleri](release/2026-10-01.md). PSSA'nın kalan 19 modülü ve üç tam uzunlukta pratik mock eklendi; fiziksel cihaz ve gerçek ekran okuyucu oturumları hâlâ bekliyor.
 
 Tarih: 1 Ekim 2026. Bu belge otomatik kontrolleri, tarayıcı senaryolarını ve henüz doğrulanmamış alanları ayırır.

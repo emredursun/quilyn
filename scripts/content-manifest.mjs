@@ -22,7 +22,7 @@ const tracks = registry.tracks.map((track) => {
   }
   const files = [
     'data/registry.json',
-    'data/mock-exams.json',
+    `data/mock-exams/${track.trackId}.json`,
     'data/interactive-manifest.json',
     ...moduleFiles,
     ...scripts,

@@ -22,6 +22,7 @@ const scripts = readdirSync(join(root, 'scripts'))
 for (const file of [...sourceFiles, ...interactiveFiles, 'sw.js', ...scripts]) run(['--check', file]);
 console.log(`Syntax verified: ${sourceFiles.length + interactiveFiles.length + scripts.length + 1} JavaScript files.`);
 run(['scripts/study-estimates.mjs', '--check']);
+run(['scripts/mock-banks.mjs', '--check']);
 run(['scripts/validate-content.mjs']);
 run(['scripts/build-istqb.mjs', '--check']);
 run(['scripts/audit-quiz-bias.mjs', '--check']);

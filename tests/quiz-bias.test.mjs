@@ -202,7 +202,8 @@ test('source corrections preserve old attempts for review rather than silently r
         );
       }
   }
-  assert.equal(affected, 8);
+  // Three PSA/TAPI forms; the Testim forms' reviewed questions were replaced outright in 2026-12.
+  assert.equal(affected, 3);
 });
 test('mock start archives original answers and displays the content-change notice before a new attempt', () => {
   const { j } = setup();

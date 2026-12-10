@@ -30,14 +30,20 @@ for (const hash of ['#plan', '#history', '#library']) {
   });
 }
 
-for (const name of ['Mock Exam 4', 'Mock Exam 5', 'Mock Exam 6'])
-  test(`an unsigned save of rewritten PSA ${name} is archived, not regraded`, async (t) => {
-    const key = `pegaMock_PSA_${name}`;
-    const questions = bank.PSA[name];
+for (const [track, name] of [
+  ['PSA', 'Mock Exam 4'],
+  ['PSA', 'Mock Exam 5'],
+  ['PSA', 'Mock Exam 6'],
+  ['TESTIM', 'Mock Exam 1'],
+  ['TESTIM', 'Mock Exam 6'],
+])
+  test(`an unsigned save of rewritten ${track} ${name} is archived, not regraded`, async (t) => {
+    const key = `pegaMock_${track}_${name}`;
+    const questions = bank[track][name];
     const app = await start(t, {
       hash: '#mock',
       storage: {
-        ...universal('PSA'),
+        ...universal(track),
         [key]: {
           name,
           optionOrderVersion: 1,
@@ -48,7 +54,7 @@ for (const name of ['Mock Exam 4', 'Mock Exam 5', 'Mock Exam 6'])
       },
     });
     await app.find('#mv-examGrid .examcard');
-    const card = app.$$('#mv-examGrid .examcard')[Object.keys(bank.PSA).indexOf(name)];
+    const card = app.$$('#mv-examGrid .examcard')[Object.keys(bank[track]).indexOf(name)];
     app.click(card);
     await app.waitFor(() => /content changed/.test(app.$('#mv-bankDisclosure').textContent), 'the notice');
     assert.equal(app.window.localStorage.getItem(key), null);
