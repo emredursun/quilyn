@@ -1,36 +1,42 @@
 const fs = require('fs');
 const assert = require('assert');
 const registry = JSON.parse(fs.readFileSync('data/registry.json', 'utf8'));
-const track = registry.tracks.find(t => t.trackId === 'PSSA');
+const track = registry.tracks.find((t) => t.trackId === 'PSSA');
 assert(track, 'SSA track is registered');
-assert.equal(Object.values(track.exam.blueprint).reduce((a, b) => a + b, 0), 100);
+assert.equal(
+  Object.values(track.exam.blueprint).reduce((a, b) => a + b, 0),
+  100,
+);
 const moduleIds = new Set();
 const questionIds = new Set();
 let topicCount = 0;
-for (const meta of track.modules.filter(m => m.ready !== false)) {
+for (const meta of track.modules.filter((m) => m.ready !== false)) {
   assert(!moduleIds.has(meta.id), 'Unique module ID');
   moduleIds.add(meta.id);
   const data = JSON.parse(fs.readFileSync(meta.file, 'utf8'));
   assert.equal(data.moduleId, meta.id, 'Stable IDs for progress and SRS');
   assert.equal(data.examDomain, meta.examDomain);
-  const sources = new Set(data.topics.map(t => t.url));
+  const sources = new Set(data.topics.map((t) => t.url));
   topicCount += sources.size;
   assert(data.studyGuide.length >= data.topics.length);
   for (const question of data.practiceQuiz) {
     assert(!questionIds.has(question.questionId), 'Unique SRS card ID');
     questionIds.add(question.questionId);
     assert(sources.has(question.sourceUrl), 'Question links to a module topic');
-    const options = new Set(question.options.map(o => o.id));
+    const options = new Set(question.options.map((o) => o.id));
     assert.equal(options.size, question.options.length);
     assert(question.correctOptions.length > 0);
     assert.equal(new Set(question.correctOptions).size, question.correctOptions.length);
-    assert(question.correctOptions.every(a => options.has(a)));
+    assert(question.correctOptions.every((a) => options.has(a)));
     assert.equal(question.type, question.correctOptions.length === 1 ? 'single-select' : 'multi-select');
     assert(question.rationale);
     assert(question.hint === undefined || typeof question.hint === 'string');
   }
   for (const source of sources) {
-    assert(data.practiceQuiz.some(q => q.sourceUrl === source), 'Each topic has retrieval practice');
+    assert(
+      data.practiceQuiz.some((q) => q.sourceUrl === source),
+      'Each topic has retrieval practice',
+    );
   }
 }
 console.log(`SSA content verified: ${moduleIds.size} modules, ${topicCount} topics, ${questionIds.size} questions.`);
@@ -51,6 +57,6 @@ for (const questions of Object.values(forms)) {
   }
   assert.equal(covered.size, 25, 'Each form covers all modules');
   for (const [domain, percent] of Object.entries(track.exam.blueprint)) {
-    assert.equal(domains[domain], percent * 60 / 100, 'Blueprint matches official weighting');
+    assert.equal(domains[domain], (percent * 60) / 100, 'Blueprint matches official weighting');
   }
 }

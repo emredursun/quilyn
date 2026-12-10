@@ -1,6 +1,6 @@
 # Quilyn — Free Certification Exam Prep
 
-A free, offline-capable study app for IT certification exams — **ISTQB CTFL v4.0**, **Pega** (PCBA, PCSA, PCSSA), **Tricentis Tosca** (AS1, AS2, API testing, TDS1, TDS2, AE1, and mobile test automation), and **Tricentis Testim** (Product Consultant). Structured study guides, practice questions, mock exams, and spaced-repetition review. No account required, no tracking, works offline.
+A free, offline-capable study app for IT certification exams — **ISTQB CTFL v4.0**, **Pega** (PCBA, PCSA, PCSSA), **Tricentis Tosca** (AS1, AS2, API testing, TDS1, TDS2, AE1, and mobile test automation), and **Tricentis Testim** (Product Consultant). Structured study guides, practice questions, mock exams, and spaced-repetition review. No account required, no analytics, works offline.
 
 **[Live App →](https://emredursun.github.io/quilyn/)**
 
@@ -59,62 +59,82 @@ python3 -m http.server 8000
 
 ---
 
-## Development checks and implementation
+## Development
 
-Use Node 24 (see `.nvmrc`). No package installation is needed; checks use Node's built-in APIs.
+Use Node 24 (see `.nvmrc`) and run `npm ci` once. The app itself has no runtime dependencies; the packages are development tools.
 
 ```bash
-npm run check             # JS syntax, content integrity, regression tests
-npm run validate:content  # Registry, module and mock-question validation
-npm test                 # Regression tests only
+npm run lint             # ESLint
+npm run format:check     # Prettier (npm run format to fix)
+npm run typecheck        # TypeScript strict mode over JSDoc types
+npm run check            # JS syntax, content integrity, regression tests
+npm run coverage         # Tests with coverage thresholds
+npm run build            # Minified site, security headers and health.json in _site/
 npm run manifest:content # Regenerate assets and manifests after content changes
 ```
 
-The Quality GitHub Actions workflow runs `npm run check` on pushes and pull requests.
+The Quality GitHub Actions workflow runs all of these on every push and pull request. Build-time settings are listed in [.env.example](.env.example); none is needed for local work.
 
-- [Implementation backlog, dependencies and acceptance criteria](docs/implementation-plan.md)
+The coverage figure covers `core/js/` and `sw.js`. The generated exercise scripts in `core/interactives/`, `tools/` and `scripts/` are outside it. The automated accessibility check (axe-core in jsdom) finds markup problems only; colour contrast and screen reader behaviour are not covered by it.
+
+## Deployment
+
+The [live app](https://emredursun.github.io/quilyn/) is GitHub Pages serving the `main` branch as it is: no build step, no custom security headers, and it publishes whether or not the Quality workflow passed.
+
+A Cloudflare Pages deployment of the built site, which runs only after every check passed, is written but **not configured yet**: the repository has no Cloudflare secrets. Until they are added, the workflow's deploy job fails on `main` and is skipped on other branches. Setup steps are in the [runbook](docs/runbook.md#first-time-setup).
+
+- [Roadmap](docs/roadmap.md)
+- [Runbook: environments, release checks, rollback, setup](docs/runbook.md)
+- [Changelog](CHANGELOG.md)
 - [Design system and interaction specification](docs/design-system-spec.md)
-- [Verification matrix and release gate](docs/verification-plan.md)
-- [Product and engineering audit](docs/enterprise-audit.md)
+- [Verification plan of 2026-10-01](docs/verification-plan.md) (historical; the current release checks are in the runbook)
 
-The implementation is recorded in [Implementation results](docs/implementation-results.md). Local tests and browser scenarios passed; real-device accessibility, controlled performance measurements, editorial review and the first remote CI run remain release gates.
+## Privacy
+
+No account and no analytics. Progress stays in your browser; export or delete it from Settings. The site's host sees ordinary web requests, as with any website.
+
+Error reports are off unless you switch them on in Settings (the switch is shown only where the site has them configured; the current live site does not). When on, a report is sent to [Sentry](https://sentry.io/) and contains:
+
+- the error type and message, with email addresses and URL query strings removed and cut to 300 characters
+- the code locations (file, function, line and column) of the error
+- the app version, the environment name, the type of screen you were on and, for errors the app logs itself, a short event name
+- a random report id and the time
+
+It never contains your progress or answers. Sending it is an HTTP request, so Sentry also receives your IP address and your browser's User-Agent. Whether Sentry stores the IP address is a setting of the Sentry project ([runbook](docs/runbook.md#first-time-setup)).
 
 ## Project structure
 
 ```
 quilyn/
-├── index.html                    App shell & entry point
+├── index.html                    App shell and entry point
 ├── manifest.json                 PWA manifest
 ├── sw.js                         Service worker (offline caching)
 ├── core/
-│   ├── css/
-│   │   ├── theme.css             Legacy layout & global styles
-│   │   └── views.css             Mock Exam & Smart Review view styles
-│   └── js/
-│       ├── store.js              Reactive state (ES6 Proxy + localStorage)
-│       ├── engine.js             SPA router & module view injector
-│       ├── quiz-engine.js        Practice quiz with keyboard shortcuts
-│       ├── mock-view.js          Timed mock exam view
-│       ├── review-view.js        SRS flashcard view
-│       ├── track-switcher.js     Track selector component
-│       ├── app-shell.js          Theme, nav, search & settings wiring
-│       ├── search.js             Global module search overlay
-│       └── settings.js           Progress backup/restore & heatmap
-├── icon.svg                      App icon / favicon
-└── data/
-    ├── registry.json             Track & module manifest
-    ├── mock-exams.json           Mock exam question bank
-    ├── business-architect/       19 PCBA module JSON files
-    ├── system-architect/         48 PCSA module JSON files
-    ├── senior-system-architect/  First 6 PCSSA modules (Application Development Intermediate)
-    ├── tosca-as1/                Tricentis Tosca AS1 section JSON files
-    ├── tosca-as2/                Tricentis Tosca AS2 section JSON files
-    ├── tosca-api/                Tricentis Tosca API Testing section JSON files
-    ├── tosca-tds1/               Tricentis Tosca TDS1 (Test Design Specialist L1) section JSON files
-    ├── tosca-tds2/               Tricentis Tosca TDS2 (Test Design Specialist L2) section JSON files
-    ├── tosca-ae1/                Tricentis Tosca AE1 (Automation Engineer L1) section JSON files
-    ├── tosca-mobile/             Tricentis Tosca Mobile (Getting Started with Mobile Test Automation) section JSON files
-    └── tosca-testim/             Tricentis Testim Product Consultant section JSON files
+│   ├── css/                      Design tokens, layout and per-view styles
+│   ├── js/                       Plain browser scripts, no framework
+│   │   ├── config.js             Environment values (rewritten by the build)
+│   │   ├── error-report.js       Structured logger and opt-in error reports
+│   │   ├── runtime.js            Content loading, on-demand features, dialogs
+│   │   ├── progress.js, store.js Saved progress and app state
+│   │   ├── engine.js             Router and lesson views
+│   │   ├── mock-view.js          Timed mock exams
+│   │   ├── review-view.js        Spaced-repetition review
+│   │   └── …                     Home, search, settings, study plan, history, library, offline
+│   └── interactives/             Generated lesson exercise scripts
+├── data/
+│   ├── registry.json             Tracks and modules
+│   ├── mock-exams.json           Mock exam bank (authoring source)
+│   ├── mock-exams/               Generated: one exam file per track, the files the app loads
+│   ├── istqb-ctfl/               Generated CTFL chapters (source: scripts/istqb/)
+│   ├── business-architect/       PCBA modules
+│   ├── system-architect/         PCSA modules
+│   ├── senior-system-architect/  PCSSA modules
+│   └── tosca-*/                  Tosca (AS1, AS2, API, TDS1, TDS2, AE1, mobile) and Testim sections
+├── learn/                        Generated static reading pages
+├── scripts/                      Content generators, audits and the site build
+├── tests/                        Regression tests (node --test)
+├── types/                        Types of the browser globals and JSON data
+└── docs/                         Roadmap, runbook and reports
 ```
 
 All content is authored as original study notes (concept cards, summaries, practice questions). Official third-party course materials — Tricentis exercise workbooks, transcripts, and Tosca subset (`.tsu`) files — are **not** included in this repository; the relevant modules link to the official Tricentis Academy courses instead.
@@ -123,11 +143,11 @@ All content is authored as original study notes (concept cards, summaries, pract
 
 ## Adding content
 
-1. Create a module JSON in `data/business-architect/` or `data/system-architect/` following the schema of existing files (`studyGuide`, `examPitfalls`, `practiceQuiz`, `quickRecap`).
+1. Create a module JSON in the track's folder under `data/`, following the schema of existing files (`studyGuide`, `examPitfalls`, `practiceQuiz`, `quickRecap`). CTFL is generated: edit `scripts/istqb/` and run `npm run build:istqb` instead.
 2. Register it in `data/registry.json` with `"ready": true`.
-
-3. Run `npm run manifest:content` to regenerate interactive assets, provenance inventory and offline packages.
-4. Run `npm run check` before publishing.
+3. Add mock exam questions to `data/mock-exams.json`, never to the generated files in `data/mock-exams/`.
+4. Run `npm run manifest:content` to regenerate the per-track exam files, interactive assets, provenance inventory and offline packages.
+5. Run `npm run check` before publishing.
 
 The UI renders registered content automatically.
 
