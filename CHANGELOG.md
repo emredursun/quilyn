@@ -15,9 +15,10 @@
 - The 300 KB initial-load budget now measures the built files that are actually shipped.
 
 ### Fixed
-- 35 questions in Pega System Architect Mock Exam 5 replaced with original questions
-  written from official Pega material. Unfinished attempts without a version stamp are
-  archived instead of being scored against the new questions.
+- 147 questions in Pega System Architect Mock Exams 4, 5 and 6 that came from third-party
+  quiz and exam-dump sites replaced with original questions written from official Pega
+  material. Unfinished attempts without a version stamp are archived instead of being
+  scored against the new questions.
 - Questions with more than five options now show a letter for every option, and options
   up to G (or 1 to 8) can be picked from the keyboard.
 - Study plan, history and library open even if the saved track no longer exists.

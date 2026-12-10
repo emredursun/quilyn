@@ -8,17 +8,13 @@ The single current tracker. Older plans in this folder are history.
 - [x] Coverage of app source at or above the target in `scripts/coverage.mjs`
 - [x] Build, security headers and deploy gated on checks
 - [x] Opt-in error reporting and an automated health alert
-- [x] Replace the 35 exact2pass questions in PSA Mock Exam 5
+- [x] Replace all 147 third-party sourced PSA mock questions with original ones
 - [x] Runbook and changelog
 
 Outside this milestone, needs the owner's accounts: Cloudflare Pages and Sentry setup
 ([runbook](runbook.md#first-time-setup)).
 
 ## Next milestone: content follow-ups
-
-- Open decision for the owner: 112 more PSA mock questions cite third-party practice or dump
-  sites (proprofs 46, marks4sure 43, open-exam-prep 10, processexam 6, pass4success 4,
-  certshero 2, pass4future 1). This contradicts the originality statement in the README.
 
 - Testim (moved here by the owner on 2026-12-10): ten answer differences wait for grading evidence from Tricentis Academy.
   Locations and assessments: `reports/testim-course-bank-followup.md`,

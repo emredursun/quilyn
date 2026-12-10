@@ -358,9 +358,9 @@
     if (
       saved &&
       (saved.requiresContentReview ||
-        // 35 questions in this form were replaced in 2026-12. A save without a signature
+        // Questions in these forms were replaced in 2026-12. A save without a signature
         // cannot show which version it answered, so it is archived instead of regraded.
-        (unsigned && global.QuilynJournal && getTrack() === 'PSA' && name === 'Mock Exam 5') ||
+        (unsigned && global.QuilynJournal && getTrack() === 'PSA' && /^Mock Exam [456]$/.test(name)) ||
         (saved.signature &&
           global.QuilynJournal &&
           saved.signature !== global.QuilynJournal.bankSignature(getTrack(), name, EXAMS[name])))

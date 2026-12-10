@@ -30,30 +30,33 @@ for (const hash of ['#plan', '#history', '#library']) {
   });
 }
 
-test('an unsigned save of the rewritten PSA form is archived, not regraded', async (t) => {
-  const name = 'Mock Exam 5';
-  const key = `pegaMock_PSA_${name}`;
-  const questions = bank.PSA[name];
-  const app = await start(t, {
-    hash: '#mock',
-    storage: {
-      ...universal('PSA'),
-      [key]: {
-        name,
-        optionOrderVersion: 1,
-        answers: questions.map(() => [0]),
-        checked: questions.map(() => true),
-        remaining: 600,
+for (const name of ['Mock Exam 4', 'Mock Exam 5', 'Mock Exam 6'])
+  test(`an unsigned save of rewritten PSA ${name} is archived, not regraded`, async (t) => {
+    const key = `pegaMock_PSA_${name}`;
+    const questions = bank.PSA[name];
+    const app = await start(t, {
+      hash: '#mock',
+      storage: {
+        ...universal('PSA'),
+        [key]: {
+          name,
+          optionOrderVersion: 1,
+          answers: questions.map(() => [0]),
+          checked: questions.map(() => true),
+          remaining: 600,
+        },
       },
-    },
+    });
+    await app.find('#mv-examGrid .examcard');
+    const card = app.$$('#mv-examGrid .examcard')[Object.keys(bank.PSA).indexOf(name)];
+    app.click(card);
+    await app.waitFor(() => /content changed/.test(app.$('#mv-bankDisclosure').textContent), 'the notice');
+    assert.equal(app.window.localStorage.getItem(key), null);
   });
-  await app.find('#mv-examGrid .examcard');
-  const card = app.$$('#mv-examGrid .examcard')[Object.keys(bank.PSA).indexOf(name)];
-  app.click(card);
-  await app.waitFor(() => /content changed/.test(app.$('#mv-bankDisclosure').textContent), 'the notice');
-  assert.equal(app.window.localStorage.getItem(key), null);
-});
 
-test('no mock question comes from the removed dump source', () => {
-  assert.doesNotMatch(JSON.stringify(bank), /exact2pass/i);
+test('PSA mock questions cite only official Pega sources', () => {
+  for (const [name, questions] of Object.entries(bank.PSA))
+    for (const q of questions)
+      if (q.src) assert.match(q.src, /^https:\/\/(academy|docs)\.pega\.com\//, `${name}: ${q.src}`);
+  assert.doesNotMatch(JSON.stringify(bank), /exact2pass|proprofs|marks4sure|processexam|certshero|pass4/i);
 });

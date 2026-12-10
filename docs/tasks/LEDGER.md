@@ -3,6 +3,7 @@
 | ID | Title | Size | Route line (D, risk, route, workers, spawns) | Status | Owner (session/subagent) | Branch | Worktree | Spec |
 |----|-------|------|----------------------------------------------|--------|--------------------------|--------|----------|------|
 | T-001 | Production readiness: every domain at least 95% | L | started before AIDD setup; not scored | in_review | main session | `readiness/95-percent` | main checkout | [roadmap](../roadmap.md) |
+| T-002 | Rewrite 112 third-party sourced PSA mock questions | L | D=4 risk=1 parts=3 reads=y route=R2 workers=general-purpose:sonnet/medium x3, reviewer:opus/medium x3 spawns=6/7 | verified | main session | `readiness/95-percent` | main checkout | `.aidd/T-002/` |
 
 ## Decisions
 
