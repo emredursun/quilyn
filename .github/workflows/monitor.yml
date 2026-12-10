@@ -1,0 +1,43 @@
+name: Monitor
+
+# Uptime and health alert. A failed run opens an issue (and GitHub emails the owner).
+# Set the repository variable PRODUCTION_URL to the live address, without a trailing slash.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      URL: ${{ vars.PRODUCTION_URL || 'https://emredursun.github.io/quilyn' }}
+    steps:
+      - name: Check the live site
+        run: |
+          set -euo pipefail
+          fetch() { curl --fail --silent --show-error --max-time 20 --retry 3 --retry-delay 10 "$URL/$1"; }
+          fetch "" | grep -q "<title>Quilyn"
+          fetch "sw.js" | grep -q "CACHE_NAME"
+          fetch "data/registry.json" | jq -e . > /dev/null
+          # health.json exists only on built deployments, not on the legacy GitHub Pages site.
+          if [ -n "${{ vars.PRODUCTION_URL }}" ]; then
+            fetch "health.json" | jq -e '.status == "ok"' > /dev/null
+          fi
+      - name: Open an alert issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Production health check failed"
+          open=$(gh issue list --state open --search "$title in:title" --json number --jq 'length')
+          if [ "$open" = "0" ]; then
+            gh issue create --title "$title" --body "The live site check failed: $RUN_URL. Follow docs/runbook.md."
+          fi

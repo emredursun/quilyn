@@ -1,8 +1,17 @@
 /* Mobile drawer: backdrop, scroll lock and focus across shadow DOM. */
-(function(w) {
+(function (w) {
   'use strict';
-  var drawer, main, toggle, backdrop, close, scrollY = null;
+  var /** @type {HTMLElement} */ drawer,
+    /** @type {HTMLElement} */ main,
+    /** @type {HTMLElement} */ toggle,
+    /** @type {HTMLButtonElement} */ backdrop,
+    /** @type {HTMLButtonElement} */ close,
+    /** @type {number | null} */ scrollY = null;
   var media = w.matchMedia('(max-width: 860px)');
+  /**
+   * @param {boolean} open
+   * @param {boolean} [restore]
+   */
   function setOpen(open, restore) {
     if (!drawer) return;
     open = open && media.matches;
@@ -32,49 +41,83 @@
       if (media.matches && (restore || drawer.contains(document.activeElement))) toggle.focus();
     }
   }
+  /**
+   * @param {Element | ShadowRoot} root
+   * @returns {HTMLElement[]}
+   */
   function focusables(root) {
-    var items = [];
-    Array.from(root.children).forEach(function(el) {
-      if (el.matches('button,a[href],input,select,[tabindex="0"]') && !el.disabled &&
-          el.getClientRects().length && w.getComputedStyle(el).visibility !== 'hidden') items.push(el);
+    var /** @type {HTMLElement[]} */ items = [];
+    Array.from(root.children).forEach(function (el) {
+      if (
+        el.matches('button,a[href],input,select,[tabindex="0"]') &&
+        !(/** @type {HTMLButtonElement} */ (el).disabled) &&
+        el.getClientRects().length &&
+        w.getComputedStyle(el).visibility !== 'hidden'
+      )
+        items.push(/** @type {HTMLElement} */ (el));
       items.push.apply(items, focusables(el.shadowRoot || el));
     });
     return items;
   }
   w.QuilynMobileNav = {
-    close: function() { setOpen(false, false); },
-    init: function() {
-      drawer = document.getElementById('paSidebar');
-      main = document.querySelector('.pa-main');
-      toggle = document.getElementById('paMenuToggle');
+    close: function () {
+      setOpen(false, false);
+    },
+    init: function () {
+      drawer = /** @type {HTMLElement} */ (document.getElementById('paSidebar'));
+      main = /** @type {HTMLElement} */ (document.querySelector('.pa-main'));
+      toggle = /** @type {HTMLElement} */ (document.getElementById('paMenuToggle'));
       close = document.createElement('button');
-      close.id = 'quilyn-sidebar-close'; close.className = 'pa-btn quilyn-sidebar-close';
-      close.textContent = 'Close menu'; close.type = 'button'; drawer.prepend(close);
+      close.id = 'quilyn-sidebar-close';
+      close.className = 'pa-btn quilyn-sidebar-close';
+      close.textContent = 'Close menu';
+      close.type = 'button';
+      drawer.prepend(close);
       drawer.setAttribute('aria-label', 'Learning navigation');
-      backdrop = document.createElement('button'); backdrop.className = 'quilyn-menu-backdrop';
-      backdrop.type = 'button'; backdrop.tabIndex = -1;
+      backdrop = document.createElement('button');
+      backdrop.className = 'quilyn-menu-backdrop';
+      backdrop.type = 'button';
+      backdrop.tabIndex = -1;
       backdrop.setAttribute('aria-label', 'Close navigation menu');
-      document.querySelector('.pa-app').appendChild(backdrop);
+      /** @type {HTMLElement} */ (document.querySelector('.pa-app')).appendChild(backdrop);
       toggle.setAttribute('aria-controls', 'paSidebar');
-      toggle.onclick = function() { setOpen(!drawer.classList.contains('open')); };
-      close.onclick = backdrop.onclick = function() { setOpen(false, true); };
-      drawer.addEventListener('click', function(e) {
-        if (e.composedPath().some(function(el) { return el.tagName === 'A' && el.hasAttribute('href'); })) setOpen(false, true);
+      toggle.onclick = function () {
+        setOpen(!drawer.classList.contains('open'));
+      };
+      close.onclick = backdrop.onclick = function () {
+        setOpen(false, true);
+      };
+      drawer.addEventListener('click', function (e) {
+        if (
+          /** @type {Element[]} */ (e.composedPath()).some(function (el) {
+            return el.tagName === 'A' && el.hasAttribute('href');
+          })
+        )
+          setOpen(false, true);
       });
-      drawer.addEventListener('keydown', function(e) {
+      drawer.addEventListener('keydown', function (e) {
         if (!media.matches || !drawer.classList.contains('open') || e.defaultPrevented) return;
-        if (e.key === 'Escape') { e.preventDefault(); setOpen(false, true); }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          setOpen(false, true);
+        }
         if (e.key === 'Tab') {
-          var items = focusables(drawer), active = e.composedPath()[0];
-          if (e.shiftKey && active === items[0]) { e.preventDefault(); items[items.length-1].focus(); }
-          else if (!e.shiftKey && active === items[items.length-1]) { e.preventDefault(); items[0].focus(); }
+          var items = focusables(drawer),
+            active = e.composedPath()[0];
+          if (e.shiftKey && active === items[0]) {
+            e.preventDefault();
+            items[items.length - 1].focus();
+          } else if (!e.shiftKey && active === items[items.length - 1]) {
+            e.preventDefault();
+            items[0].focus();
+          }
         }
       });
-      w.addEventListener('resize', function() {
+      w.addEventListener('resize', function () {
         if (!media.matches) setOpen(false, false);
         else drawer.inert = !drawer.classList.contains('open');
       });
       setOpen(false, false);
-    }
+    },
   };
 })(window);

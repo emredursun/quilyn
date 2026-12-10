@@ -10,11 +10,15 @@ function run(args) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
-const sourceFiles = readdirSync(join(root, 'core/js')).filter(file => file.endsWith('.js'))
-  .map(file => join('core/js', file));
-const interactiveFiles = readdirSync(join(root, 'core/interactives')).filter(file => file.endsWith('.js')).map(file => join('core/interactives',file));
-const scripts = readdirSync(join(root, 'scripts')).filter(file => file.endsWith('.mjs'))
-  .map(file => join('scripts', file));
+const sourceFiles = readdirSync(join(root, 'core/js'))
+  .filter((file) => file.endsWith('.js'))
+  .map((file) => join('core/js', file));
+const interactiveFiles = readdirSync(join(root, 'core/interactives'))
+  .filter((file) => file.endsWith('.js'))
+  .map((file) => join('core/interactives', file));
+const scripts = readdirSync(join(root, 'scripts'))
+  .filter((file) => file.endsWith('.mjs'))
+  .map((file) => join('scripts', file));
 for (const file of [...sourceFiles, ...interactiveFiles, 'sw.js', ...scripts]) run(['--check', file]);
 console.log(`Syntax verified: ${sourceFiles.length + interactiveFiles.length + scripts.length + 1} JavaScript files.`);
 run(['scripts/study-estimates.mjs', '--check']);
@@ -28,7 +32,9 @@ run(['scripts/content-quality.mjs', '--check']);
 run(['scripts/library-index.mjs', '--check']);
 run(['scripts/static-pages.mjs', '--check']);
 run(['scripts/content-manifest.mjs', '--check']);
-const tests = readdirSync(join(root, 'tests')).filter(file => /\.test\.(?:cjs|mjs|js)$/.test(file))
-  .sort().map(file => join('tests', file));
+const tests = readdirSync(join(root, 'tests'))
+  .filter((file) => /\.test\.(?:cjs|mjs|js)$/.test(file))
+  .sort()
+  .map((file) => join('tests', file));
 if (!tests.length) throw new Error('No regression tests found.');
 run(['--test', ...tests]);

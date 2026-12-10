@@ -1,6 +1,6 @@
 # Quilyn — Free Certification Exam Prep
 
-A free, offline-capable study app for IT certification exams — **ISTQB CTFL v4.0**, **Pega** (PCBA, PCSA, PCSSA), **Tricentis Tosca** (AS1, AS2, API testing, TDS1, TDS2, AE1, and mobile test automation), and **Tricentis Testim** (Product Consultant). Structured study guides, practice questions, mock exams, and spaced-repetition review. No account required, no tracking, works offline.
+A free, offline-capable study app for IT certification exams — **ISTQB CTFL v4.0**, **Pega** (PCBA, PCSA, PCSSA), **Tricentis Tosca** (AS1, AS2, API testing, TDS1, TDS2, AE1, and mobile test automation), and **Tricentis Testim** (Product Consultant). Structured study guides, practice questions, mock exams, and spaced-repetition review. No account required, no analytics, works offline.
 
 **[Live App →](https://emredursun.github.io/quilyn/)**
 
@@ -59,25 +59,31 @@ python3 -m http.server 8000
 
 ---
 
-## Development checks and implementation
+## Development
 
-Use Node 24 (see `.nvmrc`). No package installation is needed; checks use Node's built-in APIs.
+Use Node 24 (see `.nvmrc`) and run `npm ci` once. The app itself has no runtime dependencies; the packages are development tools.
 
 ```bash
-npm run check             # JS syntax, content integrity, regression tests
-npm run validate:content  # Registry, module and mock-question validation
-npm test                 # Regression tests only
+npm run lint             # ESLint
+npm run format:check     # Prettier (npm run format to fix)
+npm run typecheck        # TypeScript strict mode over JSDoc types
+npm run check            # JS syntax, content integrity, regression tests
+npm run coverage         # Tests with coverage thresholds
+npm run build            # Minified site, security headers and health.json in _site/
 npm run manifest:content # Regenerate assets and manifests after content changes
 ```
 
-The Quality GitHub Actions workflow runs `npm run check` on pushes and pull requests.
+The Quality GitHub Actions workflow runs all of these and deploys only when they pass. Build-time settings are listed in [.env.example](.env.example); none is needed for local work.
 
-- [Implementation backlog, dependencies and acceptance criteria](docs/implementation-plan.md)
+- [Roadmap](docs/roadmap.md)
+- [Runbook: environments, release, rollback, setup](docs/runbook.md)
+- [Changelog](CHANGELOG.md)
 - [Design system and interaction specification](docs/design-system-spec.md)
 - [Verification matrix and release gate](docs/verification-plan.md)
-- [Product and engineering audit](docs/enterprise-audit.md)
 
-The implementation is recorded in [Implementation results](docs/implementation-results.md). Local tests and browser scenarios passed; real-device accessibility, controlled performance measurements, editorial review and the first remote CI run remain release gates.
+## Privacy
+
+No account and no analytics. Progress stays in your browser; export or delete it from Settings. Error reports are off unless you switch them on in Settings (shown only where the site has them configured). A report contains the error message, code location, app version and screen type, sent to Sentry. It never contains your progress or answers.
 
 ## Project structure
 
@@ -91,6 +97,8 @@ quilyn/
 │   │   ├── theme.css             Legacy layout & global styles
 │   │   └── views.css             Mock Exam & Smart Review view styles
 │   └── js/
+│       ├── config.js             Environment values (rewritten by the build)
+│       ├── error-report.js       Opt-in error reports
 │       ├── store.js              Reactive state (ES6 Proxy + localStorage)
 │       ├── engine.js             SPA router & module view injector
 │       ├── quiz-engine.js        Practice quiz with keyboard shortcuts

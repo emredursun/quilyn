@@ -7,108 +7,128 @@
   'use strict';
 
   /* ── Module → domain map (same as review.html) ─────────────────── */
+  /** @type {Record<string, string>} */
   var MOD_DOMAIN = {
-    'SA-M01':'Application Development','SA-M02':'Case Management','SA-M03':'Security',
-    'SA-M04':'Application Development','SA-M05':'Pega GenAI','SA-M06':'Application Development',
-    'SA-M07':'Data & Integration','SA-M08':'Data & Integration','SA-M09':'Data & Integration',
-    'SA-M10':'User Experience','SA-M11':'User Experience','SA-M12':'Case Management',
-    'SA-M13':'Case Management','SA-M14':'Case Management','SA-M15':'Case Management',
-    'SA-M16':'Case Management','SA-M17':'Case Management','SA-M18':'Security',
-    'SA-M19':'Application Development','SA-M20':'Application Development',
-    'SA-M21':'Application Development','SA-M22':'Application Development',
-    'SA-M23':'Application Development','SA-M24':'Case Management','SA-M25':'Case Management',
-    'SA-M26':'Data & Integration','SA-M27':'Data & Integration','SA-M28':'Case Management',
-    'SA-M29':'Case Management','SA-M30':'Case Management','SA-M31':'Case Management',
-    'SA-M32':'Case Management','SA-M33':'Application Development','SA-M34':'Data & Integration',
-    'SA-M35':'Data & Integration','SA-M36':'Data & Integration','SA-M37':'Data & Integration',
-    'SA-M38':'Data & Integration','SA-M39':'Data & Integration','SA-M40':'Security',
-    'SA-M41':'Security','SA-M42':'User Experience','SA-M43':'User Experience',
-    'SA-M44':'Application Development','SA-M45':'DevOps','SA-M46':'DevOps',
-    'SA-M47':'Insights','SA-M48':'Application Development',
-    'BA-M01':'Case Management','BA-M02':'Application Development','BA-M03':'Application Development',
-    'BA-M04':'Application Development','BA-M05':'Application Development','BA-M06':'Pega GenAI',
-    'BA-M07':'Application Development','BA-M08':'Case Management','BA-M09':'Data & Integration',
-    'BA-M10':'User Experience','BA-M11':'Case Management','BA-M12':'Case Management',
-    'BA-M13':'Case Management','BA-M14':'Data & Integration','BA-M15':'Security',
-    'BA-M16':'User Experience','BA-M17':'Insights','BA-M18':'DevOps','BA-M19':'DevOps'
+    'SA-M01': 'Application Development',
+    'SA-M02': 'Case Management',
+    'SA-M03': 'Security',
+    'SA-M04': 'Application Development',
+    'SA-M05': 'Pega GenAI',
+    'SA-M06': 'Application Development',
+    'SA-M07': 'Data & Integration',
+    'SA-M08': 'Data & Integration',
+    'SA-M09': 'Data & Integration',
+    'SA-M10': 'User Experience',
+    'SA-M11': 'User Experience',
+    'SA-M12': 'Case Management',
+    'SA-M13': 'Case Management',
+    'SA-M14': 'Case Management',
+    'SA-M15': 'Case Management',
+    'SA-M16': 'Case Management',
+    'SA-M17': 'Case Management',
+    'SA-M18': 'Security',
+    'SA-M19': 'Application Development',
+    'SA-M20': 'Application Development',
+    'SA-M21': 'Application Development',
+    'SA-M22': 'Application Development',
+    'SA-M23': 'Application Development',
+    'SA-M24': 'Case Management',
+    'SA-M25': 'Case Management',
+    'SA-M26': 'Data & Integration',
+    'SA-M27': 'Data & Integration',
+    'SA-M28': 'Case Management',
+    'SA-M29': 'Case Management',
+    'SA-M30': 'Case Management',
+    'SA-M31': 'Case Management',
+    'SA-M32': 'Case Management',
+    'SA-M33': 'Application Development',
+    'SA-M34': 'Data & Integration',
+    'SA-M35': 'Data & Integration',
+    'SA-M36': 'Data & Integration',
+    'SA-M37': 'Data & Integration',
+    'SA-M38': 'Data & Integration',
+    'SA-M39': 'Data & Integration',
+    'SA-M40': 'Security',
+    'SA-M41': 'Security',
+    'SA-M42': 'User Experience',
+    'SA-M43': 'User Experience',
+    'SA-M44': 'Application Development',
+    'SA-M45': 'DevOps',
+    'SA-M46': 'DevOps',
+    'SA-M47': 'Insights',
+    'SA-M48': 'Application Development',
+    'BA-M01': 'Case Management',
+    'BA-M02': 'Application Development',
+    'BA-M03': 'Application Development',
+    'BA-M04': 'Application Development',
+    'BA-M05': 'Application Development',
+    'BA-M06': 'Pega GenAI',
+    'BA-M07': 'Application Development',
+    'BA-M08': 'Case Management',
+    'BA-M09': 'Data & Integration',
+    'BA-M10': 'User Experience',
+    'BA-M11': 'Case Management',
+    'BA-M12': 'Case Management',
+    'BA-M13': 'Case Management',
+    'BA-M14': 'Data & Integration',
+    'BA-M15': 'Security',
+    'BA-M16': 'User Experience',
+    'BA-M17': 'Insights',
+    'BA-M18': 'DevOps',
+    'BA-M19': 'DevOps',
   };
 
+  /** @type {Record<string, string>} */
   var DCOLORS = {
-    'Case Management':        '#4f7cff',
-    'Data & Integration':     '#22d3ee',
-    'Application Development':'#7a5cff',
-    'Security':               '#ff5d6c',
-    'User Experience':        '#1fc77d',
-    'Pega GenAI':             '#f59e0b',
-    'DevOps':                 '#e879f9',
-    'Insights':               '#34d399'
+    'Case Management': '#4f7cff',
+    'Data & Integration': '#22d3ee',
+    'Application Development': '#7a5cff',
+    Security: '#ff5d6c',
+    'User Experience': '#1fc77d',
+    'Pega GenAI': '#f59e0b',
+    DevOps: '#e879f9',
+    Insights: '#34d399',
   };
-
-  /* ── State helpers ──────────────────────────────────────────────── */
-  var LMS_KEY = 'pega_lms_state';
-  var UNIVERSAL_KEY = 'pega_universal_state';
-
-  function loadLMS() {
-    try { var r = localStorage.getItem(LMS_KEY); return r ? JSON.parse(r) : null; } catch(e) { return null; }
-  }
-
-  function getActiveTrackId() {
-    var h = (location.hash || '').replace(/^#/, '').split('/');
-    var candidate = h[0];
-    var tracks = window.QuilynRegistry && window.QuilynRegistry.tracks;
-    if (tracks && tracks.some(function(t) { return t.trackId === candidate; })) return candidate;
-    return window.QuilynActiveTrackId || null;
-  }
-
-  /* SRS lives inside pega_universal_state, keyed by track */
-  function loadSRS() {
-    try {
-      var raw = localStorage.getItem(UNIVERSAL_KEY);
-      if (!raw) return null;
-      var state = JSON.parse(raw);
-      var track = getActiveTrackId() || 'PSA';
-      return (state.tracks && state.tracks[track] && state.tracks[track].srs) || null;
-    } catch(e) { return null; }
-  }
-
-  function getTrackProgress(trackId) {
-    var lms = loadLMS();
-    if (!lms || !lms.userProgress || !lms.userProgress[trackId]) return null;
-    return lms.userProgress[trackId];
-  }
-
-  function countDueToday() {
-    var srs = loadSRS();
-    if (!srs || !srs.cards) return 0;
-    var today = new Date().toISOString().slice(0, 10);
-    return Object.keys(srs.cards).filter(function(k) {
-      return srs.cards[k].dueDate <= today;
-    }).length;
-  }
 
   /* ── SVG helper ─────────────────────────────────────────────────── */
+  /**
+   * @param {string} id
+   * @param {string} [cls]
+   */
   function icon(id, cls) {
     return '<svg class="i' + (cls ? ' ' + cls : '') + '"><use href="#i-' + id + '"/></svg>';
   }
 
   /* ── Tab emoji → SVG swap ───────────────────────────────────────── */
+  /** @type {Record<string, string>} */
   var TAB_ICONS = {
-    'Study Guide':   'book',
+    'Study Guide': 'book',
     'Exam Pitfalls': 'alert',
     'Practice Quiz': 'target',
-    'Quick Recap':   'zap'
+    'Quick Recap': 'zap',
   };
 
   function decorateTabs() {
     var tabs = document.querySelectorAll('.pa-tabs button:not([data-enh])');
-    tabs.forEach(function(btn) {
+    tabs.forEach(function (btn) {
       var txt = btn.textContent.trim();
-      Object.keys(TAB_ICONS).forEach(function(label) {
+      Object.keys(TAB_ICONS).forEach(function (label) {
         if (txt.indexOf(label) >= 0) {
           btn.setAttribute('data-enh', '1');
-          var short = {'Study Guide':'Study','Exam Pitfalls':'Pitfalls','Practice Quiz':'Quiz','Quick Recap':'Recap'}[label];
-          btn.setAttribute('aria-label',label);
-          btn.innerHTML = icon(TAB_ICONS[label]) + '<span class="tab-label-full">' + label + '</span><span class="tab-label-short" aria-hidden="true">' + short + '</span>';
+          var short = {
+            'Study Guide': 'Study',
+            'Exam Pitfalls': 'Pitfalls',
+            'Practice Quiz': 'Quiz',
+            'Quick Recap': 'Recap',
+          }[label];
+          btn.setAttribute('aria-label', label);
+          btn.innerHTML =
+            icon(TAB_ICONS[label]) +
+            '<span class="tab-label-full">' +
+            label +
+            '</span><span class="tab-label-short" aria-hidden="true">' +
+            short +
+            '</span>';
         }
       });
     });
@@ -117,13 +137,21 @@
   /* ── Domain color-coding on home cards ──────────────────────────── */
   function decorateCards() {
     var cards = document.querySelectorAll('.pa-card:not([data-enh])');
-    cards.forEach(function(card) {
+    cards.forEach(function (card) {
       var go = card.getAttribute('href') || card.getAttribute('data-go') || '';
       var parts = go.replace(/^#/, '').split('/');
       var moduleId = parts[1] || '';
-      var currentTrack = window.QuilynRegistry && window.QuilynRegistry.tracks.find(function(t) { return t.trackId === parts[0]; });
-      var meta = currentTrack && currentTrack.modules.find(function(m) { return m.id === moduleId; });
-      var domain = meta && meta.examDomain || MOD_DOMAIN[moduleId];
+      var currentTrack =
+        window.QuilynRegistry &&
+        window.QuilynRegistry.tracks.find(function (t) {
+          return t.trackId === parts[0];
+        });
+      var meta =
+        currentTrack &&
+        currentTrack.modules.find(function (m) {
+          return m.id === moduleId;
+        });
+      var domain = (meta && meta.examDomain) || MOD_DOMAIN[moduleId];
       if (!domain) return;
 
       var color = DCOLORS[domain] || '#6d8bff';
@@ -133,8 +161,11 @@
       /* Thin left accent bar */
       var bar = document.createElement('span');
       bar.className = 'pa-card-domain-bar';
-      bar.style.cssText = 'position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:' +
-        'var(--pa-r-lg) 0 0 var(--pa-r-lg);background:' + color + ';opacity:.7';
+      bar.style.cssText =
+        'position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:' +
+        'var(--pa-r-lg) 0 0 var(--pa-r-lg);background:' +
+        color +
+        ';opacity:.7';
       card.appendChild(bar);
 
       /* Domain chip under the title */
@@ -143,9 +174,16 @@
         var chip = document.createElement('span');
         chip.className = 'pa-domain-chip';
         chip.textContent = domain;
-        chip.style.cssText = 'display:inline-block;font-size:10px;font-weight:600;' +
+        chip.style.cssText =
+          'display:inline-block;font-size:10px;font-weight:600;' +
           'letter-spacing:.3px;padding:1px 7px;border-radius:999px;margin-left:7px;' +
-          'background:' + color + '22;color:' + color + ';border:1px solid ' + color + '44;' +
+          'background:' +
+          color +
+          '22;color:' +
+          color +
+          ';border:1px solid ' +
+          color +
+          '44;' +
           'vertical-align:middle;text-transform:none;font-variant-numeric:normal';
         cnum.appendChild(chip);
       }
@@ -163,7 +201,8 @@
   }
 
   /* ── Observer: re-decorate on engine content changes ────────────── */
-  var _debounce = null;
+  /** @type {number | undefined} */
+  var _debounce = /** @type {number | undefined} */ (/** @type {unknown} */ (null));
   function scheduleDecorate() {
     clearTimeout(_debounce);
     _debounce = setTimeout(decorate, 60);
@@ -173,12 +212,12 @@
     decorate();
     var content = document.getElementById('paContent');
     if (content && window.MutationObserver) {
-      new MutationObserver(function(muts) {
-        var changed = muts.some(function(m){ return m.addedNodes.length > 0; });
+      new MutationObserver(function (muts) {
+        var changed = muts.some(function (m) {
+          return m.addedNodes.length > 0;
+        });
         if (changed) scheduleDecorate();
       }).observe(content, { childList: true, subtree: false });
     }
   });
-
-
 })();

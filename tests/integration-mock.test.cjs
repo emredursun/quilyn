@@ -1,0 +1,323 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { start, readJSON } = require('./helpers/app.cjs');
+
+const bank = readJSON('data/mock-exams.json');
+const NAME = 'Mock Exam 1';
+const questions = bank.TAS1[NAME];
+const KEY = `pegaMock_TAS1_${NAME}`;
+const onTrack = (activeTrack) => ({
+  pega_universal_state: { activeTrack, tracks: {}, lms: { userProgress: {} }, quiz: {} },
+});
+
+async function openList(t, track = 'TAS1', options = {}) {
+  const app = await start(t, { hash: '#mock', storage: onTrack(track), ...options });
+  await app.find('#mv-examGrid .examcard');
+  return app;
+}
+const visible = (app, id) => !app.$(`#mv-${id}`).classList.contains('v-hide');
+const card = (app, i) => app.$(`#mv-questions .q[data-i="${i}"]`);
+const option = (app, i, j) => app.$(`.opt[data-j="${j}"]`, card(app, i));
+const wrongIndex = (q) => q.o.findIndex((_, j) => !q.a.includes(j));
+const answerRight = (app, i, set = questions) => set[i].a.forEach((j) => app.click(option(app, i, j)));
+const answerWrong = (app, i, set = questions) => app.click(option(app, i, wrongIndex(set[i])));
+
+async function begin(app, mode = 'practice') {
+  app.change('#mv-mode', mode);
+  app.click('#mv-examGrid .examcard');
+  await app.waitFor(() => visible(app, 'exam'), 'the exam screen');
+}
+
+test('the exam list shows every bank for the track with its coverage table', async (t) => {
+  const app = await openList(t);
+  assert.equal(app.document.title, 'Mock Exams — Quilyn');
+  assert.equal(app.text('#paCrumbs'), 'Mock Exams');
+  assert.equal(app.$$('.examcard').length, Object.keys(bank.TAS1).length);
+  assert.match(app.text('.examcard'), /Mini Practice 1/);
+  assert.match(app.text('.examcard'), new RegExp(`${questions.length} questions · 10 min · 65% practice target`));
+  assert.match(app.text('.examcard .best'), /Not attempted/);
+  assert.equal(app.$$('#mv-domTable tbody tr').length, new Set(questions.map((q) => q.d)).size);
+  assert.match(app.text('#paModList'), /Mini Practice 1Not attempted/);
+  assert.equal(app.$('#paNavMock').getAttribute('aria-current'), 'page');
+});
+
+test('answer, check, pause, resume, submit and review a full attempt', async (t) => {
+  const app = await openList(t);
+  await begin(app);
+  assert.match(app.text('#mv-examTitle'), /Learning mode — answer all 5 questions/);
+  assert.equal(app.text('#mv-timer'), '10:00');
+  assert.equal(app.$$('#mv-questions .q').length, questions.length);
+
+  // Check Answer is only available once something is selected, then locks the question.
+  const check = app.$('.check-btn', card(app, 0));
+  assert.equal(check.disabled, true);
+  answerWrong(app, 0);
+  assert.equal(check.disabled, false);
+  app.click(check);
+  assert.match(app.$('.verdict', card(app, 0)).textContent, /✗ Incorrect — correct answer: /);
+  assert.ok(option(app, 0, questions[0].a[0]).classList.contains('correct'));
+  answerRight(app, 0);
+  assert.deepEqual(app.stored(KEY).answers[0], [wrongIndex(questions[0])]);
+
+  for (let i = 1; i < questions.length - 1; i++) answerRight(app, i);
+  assert.equal(app.text('#mv-ansCount'), String(questions.length - 1));
+
+  app.click('#mv-pauseBtn');
+  assert.match(app.text('#mv-pauseLayer'), /Exam Paused/);
+  assert.equal(app.text('#mv-pauseBtn'), 'Resume');
+  app.click('#mv-resumeLayer');
+  assert.equal(app.$('#mv-pauseLayer'), null);
+  assert.equal(app.text('#mv-pauseBtn'), 'Pause');
+  // Escape also resumes, and the header button toggles both ways.
+  app.click('#mv-pauseBtn');
+  app.key('Escape');
+  assert.equal(app.$('#mv-pauseLayer'), null);
+  app.click('#mv-pauseBtn');
+  app.click('#mv-pauseBtn');
+  assert.equal(app.$('#mv-pauseLayer'), null);
+
+  // Submitting with a gap asks first; Cancel keeps the exam open.
+  app.click('#mv-submitBtn');
+  assert.match(app.document.body.textContent, /1 question\(s\) unanswered\. Submit anyway\?/);
+  app.click('#mv-confirmCancel');
+  assert.ok(visible(app, 'exam'));
+  app.click('#mv-submitBtn2');
+  app.click('#mv-confirmOk');
+
+  const correct = questions.length - 2;
+  const pct = Math.round((correct / questions.length) * 100);
+  assert.ok(visible(app, 'results'));
+  assert.equal(app.text('#mv-resScore'), `${correct} / ${questions.length}`);
+  assert.equal(app.text('#mv-resPct'), `${pct}% (pass mark 65%)`);
+  assert.equal(app.text('#mv-resPill'), pct >= 65 ? 'PASS' : 'FAIL');
+  assert.match(app.text('#mv-resTime'), /Time used: 0m 0\ds/);
+  assert.equal(app.$$('#mv-domBreak .dombar').length, new Set(questions.map((q) => q.d)).size);
+  assert.equal(app.window.localStorage.getItem(KEY), null, 'the finished session is cleared');
+  assert.equal(app.stored('quilyn_learning').attempts.at(-1).status, 'completed');
+  await app.waitFor(() => app.stored('pega_universal_state').tracks.TAS1?.mock?.[NAME] === pct, 'the best score');
+
+  app.click('#mv-reviewBtn');
+  assert.ok(visible(app, 'exam'));
+  assert.equal(app.text('#mv-timer'), 'Review');
+  assert.equal(app.text('#mv-quitBtn'), 'Back to results');
+  assert.equal(app.$$('#mv-questions .q.reviewed').length, questions.length);
+  assert.equal(app.$$('#mv-questions .q.no').length, 2);
+  assert.ok(app.text('#mv-questions').includes(questions[1].r.slice(0, 60)));
+  app.click('#mv-quitBtn');
+  assert.ok(visible(app, 'results'));
+
+  app.click('#mv-homeBtn');
+  assert.ok(visible(app, 'home'));
+  assert.equal(app.text('.examcard .best'), `Best: ${pct}%`);
+  assert.match(app.text('#paModList'), new RegExp(`${pct}%`));
+});
+
+test('a perfect attempt passes and can be retaken from the results screen', async (t) => {
+  const app = await openList(t);
+  await begin(app);
+  questions.forEach((_, i) => answerRight(app, i));
+  app.click('#mv-submitBtn');
+  assert.equal(app.text('#mv-resPill'), 'PASS');
+  assert.equal(app.text('#mv-resScore'), '5 / 5');
+  app.click('#mv-retryBtn');
+  assert.ok(visible(app, 'exam'));
+  assert.equal(app.text('#mv-ansCount'), '0');
+});
+
+test('leaving and returning offers to resume the saved answers or start fresh', async (t) => {
+  const app = await openList(t);
+  await begin(app);
+  answerRight(app, 0);
+  app.click(app.$('.check-btn', card(app, 0)));
+  answerWrong(app, 1);
+
+  app.go('#home');
+  await app.see('YOUR LEARNING WORKSPACE');
+  app.go('#mock');
+  await app.see('In progress');
+
+  app.click('.examcard');
+  assert.match(app.document.body.textContent, /Resume saved progress\?Learning mode · 2 of 5 answered/);
+  app.key('Escape');
+  assert.equal(app.$('#mv-rdResume'), null);
+
+  app.click('.examcard');
+  app.click('#mv-rdResume');
+  assert.equal(app.text('#mv-ansCount'), '2');
+  assert.ok(card(app, 0).classList.contains('reviewed'));
+  assert.match(app.$('.verdict', card(app, 0)).textContent, /✓ Correct/);
+  assert.ok(option(app, 1, wrongIndex(questions[1])).classList.contains('sel'));
+
+  // The sidebar entry opens the same exam, here starting over.
+  app.go('#home');
+  await app.see('All modules');
+  app.go('#mock');
+  await app.see('In progress');
+  app.click('#paModList .pa-shell-sidebar-item');
+  app.click('#mv-rdFresh');
+  assert.equal(app.text('#mv-ansCount'), '0');
+  assert.deepEqual(app.stored(KEY).answers.flat(), []);
+});
+
+test('quitting asks for confirmation and clears the saved session', async (t) => {
+  const app = await openList(t);
+  await begin(app);
+  answerRight(app, 0);
+  app.click('#mv-actionToggle');
+  assert.equal(app.$('#mv-actionToggle').getAttribute('aria-expanded'), 'true');
+  app.key('Escape', {}, app.$('#mv-actionToggle'));
+  assert.equal(app.$('#mv-actionToggle').getAttribute('aria-expanded'), 'false');
+  app.click('#mv-actionToggle');
+  app.document.body.dispatchEvent(new app.window.Event('pointerdown', { bubbles: true }));
+  assert.equal(app.$('#mv-actionToggle').getAttribute('aria-expanded'), 'false');
+
+  app.click('#mv-quitBtn');
+  assert.match(app.document.body.textContent, /Quit this exam\? Your saved progress will be cleared\./);
+  app.key('Escape');
+  assert.equal(app.$('#mv-confirmOk'), null);
+  app.click('#mv-quitBtn');
+  app.click('#mv-confirmOk');
+  assert.ok(visible(app, 'home'));
+  assert.equal(app.window.localStorage.getItem(KEY), null);
+  assert.equal(app.stored('quilyn_learning').attempts.at(-1).status, 'abandoned');
+});
+
+test('the timer warns, then submits automatically when time runs out', async (t) => {
+  const app = await openList(t);
+  await begin(app);
+  const pauseResume = () => {
+    app.click('#mv-pauseBtn');
+    app.click('#mv-resumeLayer');
+  };
+  app.advanceClock(6 * 60000);
+  pauseResume();
+  assert.equal(app.$('#mv-timer').className, 'timer warn');
+  app.advanceClock(210000);
+  pauseResume();
+  assert.equal(app.$('#mv-timer').className, 'timer crit');
+  app.advanceClock(60000);
+  app.click('#mv-pauseBtn');
+  assert.ok(visible(app, 'results'));
+  assert.match(app.text('#mv-resTime'), /Time used: 10m 00s \(time expired — auto-submitted\)/);
+});
+
+test('simulation mode hides answers and cannot be paused, and keeps its deadline on resume', async (t) => {
+  const app = await openList(t);
+  await begin(app, 'simulation');
+  assert.match(app.text('#mv-examTitle'), /Exam simulation/);
+  assert.ok(app.$('#mv-pauseBtn').classList.contains('v-hide'));
+  assert.ok(app.$$('.check-wrap').every((el) => el.hidden));
+  assert.equal(app.$('.rat', card(app, 0)).textContent.trim(), 'Rationale:');
+  answerRight(app, 0);
+  const deadline = app.stored(KEY).deadline;
+  assert.ok(deadline > Date.now());
+
+  app.go('#home');
+  await app.see('All modules');
+  app.go('#mock');
+  await app.see('In progress');
+  app.click('.examcard');
+  assert.match(app.document.body.textContent, /Exam simulation · 1 of 5 answered/);
+  app.click('#mv-rdResume');
+  assert.equal(app.stored(KEY).deadline, deadline);
+
+  questions.forEach((_, i) => i && answerRight(app, i));
+  app.click('#mv-submitBtn');
+  app.click('#mv-reviewBtn');
+  assert.ok(app.text('#mv-questions').includes(questions[0].r.slice(0, 60)));
+  app.click('#mv-quitBtn');
+  assert.ok(app.$('#mv-pauseBtn').classList.contains('v-hide'));
+});
+
+test('a multi-answer question toggles choices and needs the whole set', async (t) => {
+  const [track, name, index] = Object.entries(bank)
+    .flatMap(([trackId, exams]) =>
+      Object.entries(exams).map(([exam, set]) => [trackId, exam, set.findIndex((q) => q.a.length > 1)]),
+    )
+    .find((entry) => entry[2] >= 0);
+  const q = bank[track][name][index];
+  const app = await openList(t, track);
+  app.click(app.$$('.examcard')[Object.keys(bank[track]).indexOf(name)]);
+  await app.waitFor(() => visible(app, 'exam'), 'the exam screen');
+  app.click(option(app, index, q.a[0]));
+  app.click(option(app, index, q.a[0]));
+  assert.equal(app.text('#mv-ansCount'), '0');
+  q.a.forEach((j) => app.click(option(app, index, j)));
+  app.click(app.$('.check-btn', card(app, index)));
+  assert.equal(app.$('.verdict', card(app, index)).textContent, '✓ Correct');
+});
+
+test('CTFL offers an extended timer and reports K-levels', async (t) => {
+  const app = await openList(t, 'CTFL');
+  const spec = readJSON('data/registry.json').tracks.find((x) => x.trackId === 'CTFL').exam;
+  assert.match(app.text('.examcard'), new RegExp(`40 questions · ${spec.timeMinutes} min`));
+  app.change('#mv-duration', String(spec.extendedTimeMinutes));
+  assert.match(app.text('.examcard'), new RegExp(`40 questions · ${spec.extendedTimeMinutes} min`));
+  await begin(app);
+  assert.equal(app.text('#mv-timer'), `${spec.extendedTimeMinutes}:00`);
+  app.click('#mv-submitBtn');
+  app.click('#mv-confirmOk');
+  assert.equal(app.text('#mv-resScore'), '0 / 40');
+  assert.match(app.text('#mv-domBreak'), /K-level breakdown/);
+  assert.ok(app.text('#mv-revision').length > 0, 'a revision plan is suggested');
+});
+
+test('a change from another tab freezes the exam until the learner returns to the list', async (t) => {
+  const app = await openList(t);
+  await begin(app);
+  answerRight(app, 0);
+  app.window.dispatchEvent(new app.window.StorageEvent('storage', { key: KEY, newValue: '{}' }));
+  assert.match(app.text('#mv-exam [role="alert"]'), /This exam changed in another tab/);
+  assert.equal(app.$('#mv-submitBtn').disabled, true);
+  assert.ok(option(app, 1, 0).classList.contains('disabled'));
+  app.click(app.button('Return to practice list'));
+  assert.ok(visible(app, 'home'));
+});
+
+test('hiding the page saves the exam in progress', async (t) => {
+  const app = await openList(t);
+  await begin(app);
+  app.advanceClock(30000);
+  app.window.dispatchEvent(new app.window.Event('pagehide'));
+  assert.ok(app.stored(KEY).remaining <= 570);
+});
+
+test('a saved attempt from changed exam content is archived rather than resumed', async (t) => {
+  const stale = {
+    name: NAME,
+    optionOrderVersion: 1,
+    answers: questions.map(() => [0]),
+    checked: questions.map(() => false),
+    remaining: 100,
+    durationMinutes: 10,
+    mode: 'practice',
+    attemptId: 'stale-attempt',
+    startedAt: '2026-01-01T00:00:00.000Z',
+    deadline: 0,
+    signature: 'previous-content',
+    flags: questions.map(() => false),
+    index: 0,
+    view: 'list',
+  };
+  const app = await openList(t, 'TAS1', { storage: { ...onTrack('TAS1'), [KEY]: stale } });
+  app.click('.examcard');
+  assert.match(app.text('#mv-bankDisclosure'), /This exam content changed/);
+  assert.equal(app.window.localStorage.getItem(KEY), null);
+  assert.ok(Object.keys(app.window.localStorage).some((key) => key.startsWith('quilyn_recovery_')));
+});
+
+test('a failed exam download explains what to do', async (t) => {
+  const app = await start(t, {
+    hash: '#mock',
+    intercept: (file) => (file === 'data/mock-exams.json' ? 503 : undefined),
+    ready: false,
+  });
+  await app.see('Unable to load exam settings. Connect to the internet and reopen Mock Exams.');
+  assert.ok(app.logged.some((line) => line.includes('Content unavailable (503)')));
+
+  app.intercept = null;
+  app.go('#home');
+  await app.see('YOUR LEARNING WORKSPACE');
+  app.go('#mock');
+  await app.find('.examcard');
+});
