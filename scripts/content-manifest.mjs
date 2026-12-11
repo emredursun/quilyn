@@ -24,6 +24,8 @@ const tracks = registry.tracks.map((track) => {
     'data/registry.json',
     `data/mock-exams/${track.trackId}.json`,
     'data/interactive-manifest.json',
+    // Search and the library need it, and the app does not precache it.
+    'data/library-index.json',
     ...moduleFiles,
     ...scripts,
   ].map((path) => {

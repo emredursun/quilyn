@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quilyn-v245';
+const CACHE_NAME = 'quilyn-v246';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -29,7 +29,6 @@ const STATIC_ASSETS = [
   './core/css/home.css',
   './core/js/library.js',
   './core/css/library.css',
-  './data/library-index.json',
   './core/js/store.js',
   './core/js/quiz-engine.js',
   './core/js/engine.js',
@@ -68,10 +67,10 @@ const STATIC_ASSETS = [
   );
 });
 
-// Mock exams are not precached: each track's file is cached when it is first opened or
-// downloaded. Copies already on the device survive an app update, including the single
-// all-tracks file that earlier versions saved.
-const MOCK_EXAM_FILE = /\/data\/mock-exams(\/[^/]+)?\.json$/;
+// Mock exams and the search index are not precached: each file is cached when it is first
+// used (mock exams also when a track is downloaded). Copies already on the device survive
+// an app update, including the single all-tracks exam file that earlier versions saved.
+const ON_DEMAND_FILE = /\/data\/(mock-exams(\/[^/]+)?|library-index)\.json$/;
 
 /**
  * @param {string} event
@@ -82,11 +81,11 @@ function warn(event, error) {
 }
 
 /** @param {string} from name of an outdated app cache */
-async function keepMockExams(from) {
+async function keepOnDemandFiles(from) {
   const old = await caches.open(from);
   const current = await caches.open(CACHE_NAME);
   for (const request of await old.keys()) {
-    if (!MOCK_EXAM_FILE.test(request.url) || (await current.match(request))) continue;
+    if (!ON_DEMAND_FILE.test(request.url) || (await current.match(request))) continue;
     const response = await old.match(request);
     if (response) await current.put(request, response);
   }
@@ -96,7 +95,7 @@ async function removeOldCaches() {
   const names = await caches.keys();
   for (const name of names.filter((key) => /^quilyn-v\d+$/.test(key) && key !== CACHE_NAME)) {
     // A full disk must not stop the update.
-    await keepMockExams(name).catch((error) => warn('sw-mock-copy-failed', error));
+    await keepOnDemandFiles(name).catch((error) => warn('sw-content-copy-failed', error));
     await caches.delete(name);
   }
 }

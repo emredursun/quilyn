@@ -112,14 +112,18 @@ secret is committed; `.env` is ignored by git.
 
 ## Performance baseline
 
-Measured 2026-12-10 on the built site (`_site/`), served locally on a desktop at 1024 px
-wide with no network or CPU throttling, so treat the timings as a floor, not field data.
+Measured 2026-12-11 on the built site (`_site/`), served locally without compression, in
+Chromium emulating a phone: 390 px wide, CPU slowed 4x, 150 ms round trip, 1.6 Mbit/s down.
+Median of three first visits ([raw numbers](reports/performance-mobile-2026-12-11.json)).
+This is a lab result, not field data.
 
-| Measure | Value |
-|---|---|
-| First contentful paint | 604 ms |
-| Largest contentful paint | 604 ms |
-| Cumulative layout shift | 0.008 |
-| Precached on first visit | 44 files, 2.21 MB (387 KB gzip), previously 3.4 MB (651 KB gzip) |
+| Measure | Value | "Good" limit |
+|---|---|---|
+| First contentful paint | 1.3 s | 1.8 s |
+| Largest contentful paint | 2.5 s (runs: 2.8, 2.5, 2.5) | 2.5 s |
+| Cumulative layout shift | 0 | 0.1 |
+| Slowest interaction (INP proxy) | 96 ms (runs: 200, 72, 96) | 200 ms |
+| Precached on first visit | 44 files, 527 KB (previously 2.21 MB) | 650 KB, enforced by a test |
 
-Interaction latency (INP) and a throttled mobile run have not been measured.
+The search index (1.7 MB) is downloaded the first time search or the library is opened, or
+with an offline track download.
