@@ -50,8 +50,8 @@ test('all static lesson URLs have unique metadata, substantial HTML content, can
         title = html.match(/<title>(.*?)<\/title>/)[1];
       assert.ok(!titles.has(title), title);
       titles.add(title);
-      assert.ok(html.includes('href="https://emredursun.github.io/quilyn/' + path + '"'));
-      assert.ok(sitemap.includes('https://emredursun.github.io/quilyn/' + path));
+      assert.ok(html.includes('href="https://quilyn.pages.dev/' + path + '"'));
+      assert.ok(sitemap.includes('https://quilyn.pages.dev/' + path));
       assert.ok(html.includes('index.html#' + t.trackId + '/' + m.id));
       for (const s of d.studyGuide) assert.ok(html.includes('id="' + s.sectionId + '"'));
       assert.doesNotMatch(html, /Version undefined|Reviewed undefined|<script>/);

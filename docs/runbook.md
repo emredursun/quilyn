@@ -101,8 +101,8 @@ Progress is stored per origin, so it does **not** follow users to a new address.
 1. Keep GitHub Pages running while learners move.
 2. Announce the new address and ask users to use **Settings → Export Progress** on the old
    site, then **Import** on the new one.
-3. After the new site is confirmed, update the canonical URL (`index.html`, `robots.txt`,
-   `sitemap.xml`, `scripts/static-pages.mjs`) and run `npm run manifest:content`.
+3. Done on 2026-12-11: canonical URLs, `robots.txt` and the sitemap point to
+   `https://quilyn.pages.dev/`.
 4. Only then consider turning GitHub Pages off.
 
 ## Secrets

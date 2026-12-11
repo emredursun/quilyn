@@ -646,7 +646,7 @@
       encodeURIComponent('Content feedback: ' + activeTrackId + '/' + meta.id) +
       '&amp;body=' +
       encodeURIComponent(
-        'Lesson: https://emredursun.github.io/quilyn/#' +
+        'Lesson: https://quilyn.pages.dev/#' +
           activeTrackId +
           '/' +
           meta.id +

@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url)),
-  base = 'https://emredursun.github.io/quilyn/';
+  base = 'https://quilyn.pages.dev/';
 const registry = JSON.parse(readFileSync(resolve(root, 'data/registry.json')));
 const esc = (v) =>
   String(v ?? '')

@@ -27,4 +27,3 @@ Cloudflare Pages and Sentry were set up on 2026-12-11
 
 - Verify on physical iOS and Android devices, Safari, Firefox and a screen reader.
 - Re-measure performance on the deployed Cloudflare site.
-- Move canonical URLs after the hosting switch.
