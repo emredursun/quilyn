@@ -6,6 +6,10 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const registry = JSON.parse(readFileSync(resolve(root, 'data/registry.json')));
 const interactives = JSON.parse(readFileSync(resolve(root, 'data/interactive-manifest.json')));
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
+const describe = (path) => {
+  const bytes = readFileSync(resolve(root, path));
+  return { path, bytes: bytes.length, sha256: hash(bytes) };
+};
 const tracks = registry.tracks.map((track) => {
   const moduleFiles = track.modules.filter((m) => m.ready !== false).map((m) => m.file);
   const scripts = new Set();
@@ -24,14 +28,9 @@ const tracks = registry.tracks.map((track) => {
     'data/registry.json',
     `data/mock-exams/${track.trackId}.json`,
     'data/interactive-manifest.json',
-    // Search and the library need it, and the app does not precache it.
-    'data/library-index.json',
     ...moduleFiles,
     ...scripts,
-  ].map((path) => {
-    const bytes = readFileSync(resolve(root, path));
-    return { path, bytes: bytes.length, sha256: hash(bytes) };
-  });
+  ].map(describe);
   return {
     id: track.trackId,
     name: track.trackName,
@@ -41,7 +40,18 @@ const tracks = registry.tracks.map((track) => {
     files,
   };
 });
-const result = JSON.stringify({ version: 1, tracks }, null, 2) + '\n';
+// The search index serves every track, so it is a package of its own: downloaded once next to
+// whichever track is downloaded first, and kept out of the track versions.
+const searchFiles = [describe('data/library-index.json')];
+const search = {
+  id: 'search-index',
+  name: 'Search index',
+  modules: 0,
+  version: hash(JSON.stringify(searchFiles)).slice(0, 16),
+  bytes: searchFiles[0].bytes,
+  files: searchFiles,
+};
+const result = JSON.stringify({ version: 1, tracks, search }, null, 2) + '\n';
 const target = resolve(root, 'data/content-manifest.json');
 if (process.argv.includes('--check')) {
   if (readFileSync(target, 'utf8') !== result) {

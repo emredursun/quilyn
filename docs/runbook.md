@@ -126,4 +126,4 @@ This is a lab result, not field data.
 | Precached on first visit | 44 files, 527 KB (previously 2.21 MB) | 650 KB, enforced by a test |
 
 The search index (1.7 MB) is downloaded the first time search or the library is opened, or
-with an offline track download.
+once with the first offline track download (shared by all tracks).

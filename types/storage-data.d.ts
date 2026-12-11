@@ -68,6 +68,8 @@ interface OfflineTrack {
 
 interface OfflineManifest {
   tracks: OfflineTrack[];
+  // Shared by all tracks; downloaded with the first one.
+  search?: OfflineTrack;
 }
 
 // One downloaded package, as recorded in the `quilyn-package-index` cache.
