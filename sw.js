@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quilyn-v246';
+const CACHE_NAME = 'quilyn-v247';
 const STATIC_ASSETS = [
   './',
   './index.html',

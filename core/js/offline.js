@@ -186,6 +186,12 @@
             },
             controller.signal,
           );
+          if (manifest.search)
+            try {
+              await download(manifest.search, function () {}, controller.signal);
+            } catch (e) {
+              status.textContent += ' Search is not available offline yet: download again to retry.';
+            }
         } catch (e) {
           status.textContent =
             /** @type {Error} */ (e).name === 'AbortError' ? 'Download cancelled.' : /** @type {Error} */ (e).message;
