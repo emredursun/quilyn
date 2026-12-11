@@ -15,6 +15,8 @@
 - A small structured logger for load, storage and service worker failures.
 
 ### Changed
+- Canonical URLs, sitemap, social preview tags and copied lesson links point to
+  https://quilyn.pages.dev/.
 - Testim: the practice questions that had been copied from course Knowledge Checks
   (Mock Exam 6, module quizzes and their copies in Mock Exams 1 to 5) are replaced with
   original questions testing the same facts. Unfinished mock attempts without a version

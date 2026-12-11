@@ -119,7 +119,7 @@
       module +
       '\nSection: ' +
       (section || 'not specified') +
-      '\nLesson: https://emredursun.github.io/quilyn/#' +
+      '\nLesson: https://quilyn.pages.dev/#' +
       track +
       '/' +
       module +
