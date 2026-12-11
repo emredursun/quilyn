@@ -5,10 +5,15 @@ Owner and only on-call: the repository owner. Problems arrive as a GitHub issue 
 
 ## Current state
 
-Cloudflare Pages and Sentry are **not configured yet**. The live site is GitHub Pages serving
-`main` without a build (https://emredursun.github.io/quilyn/), independently of the `Quality`
-workflow. The Cloudflare steps below apply once the secrets exist; until then the deploy job
-fails on `main`, and rolling back means `git revert` and a push to `main`.
+Configured on 2026-12-11. The live site is https://quilyn.pages.dev (Cloudflare Pages, deployed
+by the `Quality` workflow). Error reports go to a Sentry project in the EU region with IP
+address storage turned off. The hourly `Monitor` workflow checks the live site.
+
+GitHub Pages still serves `main` at https://emredursun.github.io/quilyn/ so learners can move
+their progress (see [Moving from GitHub Pages](#moving-from-github-pages)).
+
+A new `pages.dev` address can take a while to resolve, and some company networks or security
+tools block it. Check from another network before treating it as an outage.
 
 ## Environments
 
@@ -71,7 +76,8 @@ keep the old cached app until they press **Update app**, so bump `CACHE_NAME` in
 
 Cloudflare (needs the owner's account):
 
-1. Create a Pages project named `quilyn` using **Direct Upload**, production branch `main`.
+1. Create the Pages project:
+   `npx wrangler@4.173.0 pages project create quilyn --production-branch main`.
 2. Create an API token with the permission *Account → Cloudflare Pages → Edit*.
 3. In GitHub → Settings → Secrets and variables → Actions, add the secrets
    `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
@@ -84,11 +90,15 @@ Sentry (optional):
 3. Add the DSN as the repository variable `SENTRY_DSN`. A DSN is public by design.
 4. Add an alert rule "a new issue is created" that emails you.
 
+A changed variable or secret takes effect at the next deploy (re-run the latest `Quality` run
+on `main`). The app is cached by version, so a browser that already has this version keeps the
+old settings until the next release bumps `CACHE_NAME`.
+
 ## Moving from GitHub Pages
 
 Progress is stored per origin, so it does **not** follow users to a new address.
 
-1. Keep GitHub Pages running while Cloudflare is verified.
+1. Keep GitHub Pages running while learners move.
 2. Announce the new address and ask users to use **Settings → Export Progress** on the old
    site, then **Import** on the new one.
 3. After the new site is confirmed, update the canonical URL (`index.html`, `robots.txt`,

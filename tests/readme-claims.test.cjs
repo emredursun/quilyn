@@ -13,10 +13,11 @@ test('the privacy section says what an error report sends, including what any re
   assert.match(privacy, /never contains your progress or answers/);
 });
 
-test('the deployment section says the live site is GitHub Pages and Cloudflare is not configured', () => {
+test('the deployment section names Cloudflare as the live site and keeps the old address', () => {
   const deployment = section('Deployment');
-  assert.match(deployment, /GitHub Pages serving the `main` branch/);
-  assert.match(deployment, /not configured yet/);
+  assert.match(deployment, /\[live app\]\(https:\/\/quilyn\.pages\.dev\/\) is on Cloudflare Pages/);
+  assert.match(deployment, /only after every check passed/);
+  assert.match(deployment, /emredursun\.github\.io\/quilyn\/, is still served by GitHub Pages/);
 });
 
 test('the old verification plan is not presented as the release gate', () => {

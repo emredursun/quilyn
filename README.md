@@ -2,7 +2,7 @@
 
 A free, offline-capable study app for IT certification exams — **ISTQB CTFL v4.0**, **Pega** (PCBA, PCSA, PCSSA), **Tricentis Tosca** (AS1, AS2, API testing, TDS1, TDS2, AE1, and mobile test automation), and **Tricentis Testim** (Product Consultant). Structured study guides, practice questions, mock exams, and spaced-repetition review. No account required, no analytics, works offline.
 
-**[Live App →](https://emredursun.github.io/quilyn/)**
+**[Live App →](https://quilyn.pages.dev/)**
 
 > Built as personal study material while preparing for these certifications, now shared as open source so others revising the same exams can benefit.
 
@@ -79,9 +79,9 @@ The coverage figure covers `core/js/` and `sw.js`. The generated exercise script
 
 ## Deployment
 
-The [live app](https://emredursun.github.io/quilyn/) is GitHub Pages serving the `main` branch as it is: no build step, no custom security headers, and it publishes whether or not the Quality workflow passed.
+The [live app](https://quilyn.pages.dev/) is on Cloudflare Pages. The Quality workflow builds the site and deploys `main` only after every check passed; other branches get their own preview address. Setup, release and rollback steps are in the [runbook](docs/runbook.md).
 
-A Cloudflare Pages deployment of the built site, which runs only after every check passed, is written but **not configured yet**: the repository has no Cloudflare secrets. Until they are added, the workflow's deploy job fails on `main` and is skipped on other branches. Setup steps are in the [runbook](docs/runbook.md#first-time-setup).
+The older address, https://emredursun.github.io/quilyn/, is still served by GitHub Pages from `main` as it is (no build step, no custom security headers) so that learners can export their progress there and import it on the new site.
 
 - [Roadmap](docs/roadmap.md)
 - [Runbook: environments, release checks, rollback, setup](docs/runbook.md)
@@ -93,7 +93,7 @@ A Cloudflare Pages deployment of the built site, which runs only after every che
 
 No account and no analytics. Progress stays in your browser; export or delete it from Settings. The site's host sees ordinary web requests, as with any website.
 
-Error reports are off unless you switch them on in Settings (the switch is shown only where the site has them configured; the current live site does not). When on, a report is sent to [Sentry](https://sentry.io/) and contains:
+Error reports are off unless you switch them on in Settings (the switch is shown only where the site has them configured; the old GitHub Pages address does not). When on, a report is sent to [Sentry](https://sentry.io/) and contains:
 
 - the error type and message, with email addresses and URL query strings removed and cut to 300 characters
 - the code locations (file, function, line and column) of the error
