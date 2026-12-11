@@ -11,8 +11,8 @@ The single current tracker. Older plans in this folder are history.
 - [x] Replace all 147 third-party sourced PSA mock questions with original ones
 - [x] Runbook and changelog
 
-Outside this milestone, needs the owner's accounts: Cloudflare Pages and Sentry setup
-([runbook](runbook.md#first-time-setup)).
+Cloudflare Pages and Sentry were set up on 2026-12-11
+([runbook](runbook.md#current-state)).
 
 ## Next milestone: content follow-ups
 

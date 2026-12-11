@@ -6,7 +6,8 @@
 - Opt-in error reports (off by default; no progress, answers or personal data).
 - Build step (`npm run build`) that minifies the app and writes security headers and `health.json`.
 - Cloudflare Pages deployment that runs only after all checks pass, with preview URLs per
-  branch. Not configured yet: the live site is still GitHub Pages from `main`.
+  branch. Live at https://quilyn.pages.dev since 2026-12-11, with error reports connected;
+  GitHub Pages stays up while learners move their progress.
 - Hourly health check that opens a GitHub issue when the live site fails.
 - Lint, format, strict type and coverage checks in CI.
 - Runbook and roadmap.
