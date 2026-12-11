@@ -17,6 +17,8 @@ const PUBLISHED = [
   'manifest.json',
   'sw.js',
   'robots.txt',
+  // Google Search Console ownership proof; removing it un-verifies the site.
+  'google1f7847b1b71b4523.html',
   'sitemap.xml',
   'icon.svg',
   'favicon.ico',
