@@ -121,6 +121,16 @@ test('the service worker precache holds no mock exam file', async () => {
   );
 });
 
+test('the search index is fetched on first use, then works offline and survives an update', async () => {
+  const sw = worker();
+  await sw.lifecycle('install');
+  assert.equal(sw.added.includes(SCOPE + 'data/library-index.json'), false);
+  await sw.save('quilyn-v245', 'data/library-index.json', '{"entries":[]}');
+  await sw.lifecycle('activate');
+  sw.network.online = false;
+  assert.deepEqual(await (await sw.get('data/library-index.json')).json(), { entries: [] });
+});
+
 test('a visited track keeps working offline; an unvisited one says it is not downloaded', async () => {
   const sw = worker();
   await sw.get('data/mock-exams/PBA.json');

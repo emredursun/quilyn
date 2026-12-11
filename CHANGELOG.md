@@ -15,6 +15,8 @@
 - A small structured logger for load, storage and service worker failures.
 
 ### Changed
+- The first visit downloads about 1.7 MB less: the search index is now fetched when
+  search or the library is first opened. Offline track downloads include it.
 - Canonical URLs, sitemap, social preview tags and copied lesson links point to
   https://quilyn.pages.dev/.
 - Testim: the practice questions that had been copied from course Knowledge Checks

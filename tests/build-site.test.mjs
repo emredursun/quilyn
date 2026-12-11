@@ -25,6 +25,18 @@ test('the shipped initial shell fits the 300 KB budget', () => {
   });
 });
 
+test('everything downloaded on the first visit fits the 650 KB budget', () => {
+  built({}, (read, out) => {
+    const list = read('sw.js').match(/STATIC_ASSETS\s*=\s*\[([\s\S]*?)\]/);
+    assert.ok(list, 'precache list found in the built service worker');
+    const files = [...list[1].matchAll(/["']\.\/([^"']*)["']/g)].map((m) => m[1] || 'index.html');
+    assert.ok(files.length > 20, `only ${files.length} precached files were read`);
+    const bytes = files.reduce((sum, file) => sum + statSync(join(out, file)).size, 0);
+    assert.ok(bytes <= 650000, `Precache ${bytes} bytes exceeds 650 KB uncompressed budget`);
+    console.log(`Precache: ${files.length} files, ${(bytes / 1000).toFixed(1)} KB uncompressed.`);
+  });
+});
+
 test('production build writes config, health file and security headers', () => {
   const env = {
     QUILYN_ENV: 'production',
