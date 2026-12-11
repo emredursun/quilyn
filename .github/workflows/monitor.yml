@@ -17,16 +17,21 @@ jobs:
     timeout-minutes: 5
     env:
       URL: ${{ vars.PRODUCTION_URL || 'https://emredursun.github.io/quilyn' }}
+      BUILT: ${{ vars.PRODUCTION_URL != '' }}
     steps:
       - name: Check the live site
         run: |
           set -euo pipefail
           fetch() { curl --fail --silent --show-error --max-time 20 --retry 3 --retry-delay 10 "$URL/$1"; }
-          fetch "" | grep -q "<title>Quilyn"
-          fetch "sw.js" | grep -q "CACHE_NAME"
+          # Read each page in full before testing it: grep -q stops reading at the first match,
+          # and with pipefail curl's write error (exit 23) would fail a healthy site.
+          page=$(fetch "")
+          grep -q "<title>Quilyn" <<< "$page"
+          worker=$(fetch "sw.js")
+          grep -q "CACHE_NAME" <<< "$worker"
           fetch "data/registry.json" | jq -e . > /dev/null
           # health.json exists only on built deployments, not on the legacy GitHub Pages site.
-          if [ -n "${{ vars.PRODUCTION_URL }}" ]; then
+          if [ "$BUILT" = "true" ]; then
             fetch "health.json" | jq -e '.status == "ok"' > /dev/null
           fi
       - name: Open an alert issue

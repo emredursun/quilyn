@@ -52,3 +52,10 @@ test('with both secrets the deploy step is switched on', () => {
   }
   assert.match(workflow, /name: Deploy to Cloudflare Pages\n {8}if: steps\.cloudflare\.outputs\.configured == 'true'/);
 });
+
+test('the health check never pipes a download into grep -q, which fails healthy sites', () => {
+  const monitor = fs.readFileSync('.github/workflows/monitor.yml', 'utf8');
+  assert.match(monitor, /set -euo pipefail/);
+  assert.doesNotMatch(monitor, /fetch [^\n]*\|\s*grep -q/);
+  assert.doesNotMatch(monitor, /run: \|[\s\S]*\$\{\{ vars\./, 'repository variables reach the script through env');
+});
