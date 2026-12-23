@@ -3,7 +3,7 @@ interface PegaQuizApi {
   render(
     container: HTMLElement,
     questions: ExamQuizQuestion[],
-    onComplete?: ((pct: number, score: number, total: number) => void) | null,
+    onComplete?: ((pct: number, score: number, total: number, hasDomainCoverage: boolean) => void) | null,
     pill?: HTMLElement | null,
     transient?: boolean,
     context?: ExamQuizContext,

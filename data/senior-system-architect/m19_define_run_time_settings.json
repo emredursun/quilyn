@@ -109,10 +109,14 @@
           "description": "Store a changing endpoint in a text Application Setting and provide a value for every production level where the connector runs. The D_pxGetApplicationSettingValue Data Page retrieves the value for the current level. If the connector field supports Global Resource Settings, point it to the Data Page property that exposes the endpoint. Check the field's configuration help for the supported reference."
         },
         {
+          "type": "text",
+          "text": "In Dev Studio, create a Text Application Setting. Set Owning Ruleset to LibraryInt and Identifier to CatalogEndpoint. Choose an unlocked ruleset version in the separate Add to ruleset field. Set level 2 (Development) to https://dev.catalog.example/soap and level 3 (Quality assurance) to https://qa.catalog.example/soap. In the Connect SOAP rule, enter =D_pxGetApplicationSettingValue[OwningRuleset:\"LibraryInt\",Purpose:\"CatalogEndpoint\"].pySettingValue in Service endpoint URL. The leading equals sign marks a Global Resource Settings reference. The Data Page selects the value for the system’s production level. Keep authentication in the connector configuration."
+        },
+        {
           "type": "exercise",
           "title": "Promote a connector without changing the address in the Rule",
-          "prompt": "A library lookup must call a sandbox service in development and a different service in QA. Plan the setting and connector reference, and propose a target check that detects a mistaken promotion.",
-          "solution": "Create an endpoint setting with separate development and QA values. Use the supported reference for the connector field and confirm that the target system uses the intended production level. In QA, run a synthetic lookup and verify which endpoint received the request. Fail the promotion check if the setting is missing, resolves to the development address, or resolves to any endpoint outside that environment. Keep authentication in the connector’s authentication configuration."
+          "prompt": "The unchanged Connect SOAP rule is promoted from level 2 to level 3. Predict the two URLs. How would you prove the promoted rule calls the QA service?",
+          "solution": "Run the Data Page with OwningRuleset LibraryInt and Purpose CatalogEndpoint in each environment. Inspect pySettingValue. It should be https://dev.catalog.example/soap at level 2 and https://qa.catalog.example/soap at level 3. Submit a synthetic request in QA and confirm that the QA endpoint received it. If the result is wrong, check the system level, the setting’s values and the spelling of both reference parameters."
         },
         {
           "type": "links",
@@ -125,6 +129,10 @@
             {
               "label": "Configuring dynamic references to external systems",
               "url": "https://docs.pega.com/bundle/platform/page/platform/data-integration/using-global-resource-settings.html"
+            },
+            {
+              "label": "Global Resource Settings syntax for Platform ’25",
+              "url": "https://docs.pega.com/r/platform-25/platform/data-integration/using-global-resource-settings.html"
             }
           ]
         }

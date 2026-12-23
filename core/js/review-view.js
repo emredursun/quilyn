@@ -379,6 +379,11 @@
     renderQ(0);
   }
 
+  /** @param {{ moduleId: string, q: ExamQuizQuestion }} entry */
+  function cardDomain(entry) {
+    return entry.q.examDomain || MOD_DOMAIN[entry.moduleId] || 'General';
+  }
+
   var cardGraded = false;
   /**
    * @param {number} idx
@@ -390,7 +395,7 @@
     var q = entry.q;
     var isMulti = q.type === 'multi-select';
     var box = srs.cards[key] ? srs.cards[key].box : 1;
-    var domain = MOD_DOMAIN[entry.moduleId] || 'General';
+    var domain = cardDomain(entry);
     currentSelected = [];
     currentQ = q;
     currentKey = key;
@@ -711,7 +716,7 @@
     if (dg)
       dg.innerHTML = DOMAINS.map(function (dom) {
         var keys = Object.keys(cardBank).filter(function (k) {
-          return (MOD_DOMAIN[cardBank[k].moduleId] || 'General') === dom;
+          return cardDomain(cardBank[k]) === dom;
         });
         var count = keys.filter(mastered).length;
         var pct = keys.length ? Math.round((count / keys.length) * 100) : 0;
@@ -1004,7 +1009,7 @@
         DOMAINS = Array.from(
           new Set(
             Object.keys(cardBank).map(function (k) {
-              return MOD_DOMAIN[cardBank[k].moduleId] || 'General';
+              return cardDomain(cardBank[k]);
             }),
           ),
         ).sort();

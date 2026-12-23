@@ -132,7 +132,7 @@
   /**
    * @param {HTMLElement} container
    * @param {ExamQuizQuestion[]} questions
-   * @param {((pct: number, score: number, total: number) => void) | null} [onComplete]
+   * @param {((pct: number, score: number, total: number, hasDomainCoverage: boolean) => void) | null} [onComplete]
    * @param {HTMLElement | null} [pill]
    * @param {boolean} [transient]
    * @param {ExamQuizContext} [context]
@@ -272,6 +272,52 @@
         msg =
           'Topic practice is a starting check, not module mastery. Explain your reasoning and try a new example on a later day.';
 
+      /** @type {Map<string, { correct: number, total: number }>} */
+      var domains = new Map();
+      if (
+        !transient &&
+        questions.every(function (q) {
+          return q.examDomain;
+        })
+      ) {
+        questions.forEach(function (q, index) {
+          var name = /** @type {string} */ (q.examDomain);
+          var counts = domains.get(name) || { correct: 0, total: 0 };
+          counts.total++;
+          if (correctFlags[index]) counts.correct++;
+          domains.set(name, counts);
+        });
+      }
+      var resultsByDomain = Array.from(domains);
+      var hasDomainCoverage = resultsByDomain.every(function (entry) {
+        return entry[1].correct > 0;
+      });
+      var domainResults = '';
+      if (resultsByDomain.length) {
+        msg =
+          pct >= 70 && hasDomainCoverage
+            ? 'Review requirements met.'
+            : 'To complete the review, score at least 70% and answer at least one question correctly in each domain.';
+        domainResults =
+          '<h3>Results by exam domain</h3><ul>' +
+          resultsByDomain
+            .map(function (entry) {
+              var counts = entry[1];
+              return (
+                '<li>' +
+                esc(entry[0]) +
+                ' · ' +
+                counts.correct +
+                ' of ' +
+                counts.total +
+                (counts.correct < counts.total ? ' · Review suggested' : '') +
+                '</li>'
+              );
+            })
+            .join('') +
+          '</ul>';
+      }
+
       // Collect wrong questions for retry mode
       var wrongQuestions = questions.filter(function (q, i) {
         return !correctFlags[i];
@@ -295,10 +341,11 @@
         '<div class="sub">' +
         msg +
         '</div>' +
+        domainResults +
         retryHtml;
       result.classList.add('show');
       result.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      if (writable && !completed && typeof onComplete === 'function') onComplete(pct, score, total);
+      if (writable && !completed && typeof onComplete === 'function') onComplete(pct, score, total, hasDomainCoverage);
       completed = true;
 
       var retryBtn = result.querySelector('.pa-retry-wrong');

@@ -280,32 +280,28 @@
         },
         {
           "type": "text",
-          "text": "Use OAuth 2.0. To load one action, replace the identifiers in GET /assignments/{id}/actions/{actionID}. The path identifies the resource. The x-origin-channel header describes the channel and can affect circumstanced processing. The pageName query parameter can name a top-level View other than pyDetails."
+          "text": "Use OAuth 2.0. To read a specific action, substitute both IDs in GET /assignments/{assignmentID}/actions/{actionID}. This endpoint documents two viewType values. Other DX endpoints can accept different query parameters or values. Verify the contract for the operation you call."
         },
         {
           "type": "table",
           "headers": [
-            "viewType",
-            "What to expect"
+            "viewType for this GET request",
+            "Metadata in uiResources"
           ],
           "rows": [
             [
-              "Page",
-              "Full page with widgets"
+              "form",
+              "Read-only form without page-specific metadata"
             ],
             [
-              "Form",
-              "The action area"
-            ],
-            [
-              "Fields",
-              "Fields without layout"
-            ],
-            [
-              "None",
-              "Case data without UI metadata"
+              "page (default)",
+              "Read-only full page"
             ]
           ]
+        },
+        {
+          "type": "note",
+          "text": "The Academy overview also describes Fields (fields without layout) and None (Case data only). Check each endpoint for supported values. On endpoints that support it, pageName selects an alternate top-level View. The x-origin-channel header identifies the source channel."
         },
         {
           "type": "text",
@@ -342,9 +338,9 @@
         },
         {
           "type": "exercise",
-          "title": "Read a partial response",
-          "prompt": "A custom form requests viewType=Fields. It receives field definitions without a layout. After another operator saves, the client submits its older version. Which part needs fixing?",
-          "solution": "Fields deliberately omits layout. Request Form for an action layout. A stale optimistic update is a separate problem. Handle 409 by reading current state and reconciling changes before using the fresh ETag. Changing viewType cannot resolve the conflict."
+          "title": "Request the form and reconcile a stale edit",
+          "prompt": "The client calls GET /assignments/{assignmentID}/actions/{actionID} and needs the action form without page-specific metadata. Which viewType should it send? Later an update returns 409 because another operator saved first. How should the client recover?",
+          "solution": "Send viewType=form and read uiResources. A 409 caused by a stale ETag is a separate update issue. Fetch current data, reconcile the edit and submit with the fresh ETag in If-Match after confirming the change."
         },
         {
           "type": "links",
@@ -353,6 +349,10 @@
             {
               "label": "The Constellation DX API",
               "url": "https://academy.pega.com/topic/constellation-dx-api/v2/in/92306/93056"
+            },
+            {
+              "label": "GET Assignment action contract",
+              "url": "https://docs.pega.com/r/dx-api/platform/dx-api/endpoints-get-assignments-assignmentid-actions-actionid.html"
             }
           ]
         }
@@ -392,7 +392,7 @@
           "items": [
             {
               "label": "Portals and landing pages",
-              "url": "https://academy.pega.com/topic/portals-and-landing-pages/v6"
+              "url": "https://academy.pega.com/topic/portals-and-landing-pages/v7"
             },
             {
               "label": "Creating field groups in Constellation Views",
@@ -836,37 +836,37 @@
     {
       "questionId": "SSA-M25-Q11",
       "type": "single-select",
-      "scenario": "A client provides its own arrangement of controls but needs the field definitions for an Assignment action. It should receive as little additional UI structure as possible. Which viewType fits?",
+      "scenario": "A client calls GET /assignments/{assignmentID}/actions/{actionID}. It needs the read-only form metadata and should omit page-specific metadata. Which viewType should it send?",
       "options": [
         {
           "id": "A",
-          "text": "Fields"
+          "text": "fields"
         },
         {
           "id": "B",
-          "text": "Form"
+          "text": "form"
         },
         {
           "id": "C",
-          "text": "None"
+          "text": "none"
         },
         {
           "id": "D",
-          "text": "Page"
+          "text": "page"
         }
       ],
       "correctOptions": [
-        "A"
+        "B"
       ],
-      "rationale": "Fields requests field metadata without prescribing layout. None would remove the metadata the client needs.",
-      "hint": "Separate the definition of a field from its placement on a page.",
+      "rationale": "The Assignment action GET supports form and page. The form value returns the form metadata without the enclosing page.",
+      "hint": "Use the values documented for this endpoint.",
       "sourceUrl": "https://academy.pega.com/topic/constellation-dx-api/v2/in/92306/93056",
       "lessonSection": "topic-5",
       "optionExplanations": {
-        "A": "This returns the field definitions while leaving their arrangement to the client.",
-        "B": "The action area includes layout that the client plans to supply.",
-        "C": "Case data alone does not describe the fields to render.",
-        "D": "The page includes widgets and more structure than the client needs."
+        "A": "Fields is described in the general DX overview and is unavailable for this GET endpoint.",
+        "B": "form returns the read-only form metadata without the page metadata.",
+        "C": "None is unavailable for this GET endpoint.",
+        "D": "page is supported and returns the full page metadata."
       },
       "explanationReviewedOn": "2026-12-23"
     }

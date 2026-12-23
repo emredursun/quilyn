@@ -260,3 +260,30 @@ test('if the review feature cannot be downloaded the view says so', async (t) =>
   app.go('#review');
   await app.find('#rv-btn-start');
 });
+
+test('Smart Review keeps the applied review question domain in the mistakes filter', async (t) => {
+  const track = registry.tracks.find((entry) => entry.trackId === 'PSSA');
+  const review = track.modules.find((m) => m.id === 'SSA-M26');
+  const data = readJSON(review.file);
+  const question = data.practiceQuiz.find((q) => q.examDomain === 'Data and Integration');
+  const app = await open(t, {
+    storage: { pega_universal_state: { ...state().pega_universal_state, activeTrack: 'PSSA' } },
+    intercept: (path) => {
+      if (path === 'data/registry.json') {
+        return JSON.stringify({ ...registry, tracks: [{ ...track, modules: [review] }] });
+      }
+      if (path === review.file) return JSON.stringify({ ...data, practiceQuiz: [question] });
+    },
+  });
+  assert.match(app.text('#rv-domain-grid'), /Data and Integration/);
+  app.click('#rv-btn-start');
+  await app.see(question.scenario);
+  app.click(app.$$('.qcard .opt')[question.options.findIndex((o) => !question.correctOptions.includes(o.id))]);
+  app.click('.cbtn[data-conf="unsure"]');
+  app.go('#mistakes');
+  await app.find('#jl-domain');
+  assert.deepEqual(
+    Array.from(app.$('#jl-domain').options, (o) => o.textContent),
+    ['All domains', 'Data and Integration'],
+  );
+});

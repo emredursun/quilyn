@@ -235,7 +235,7 @@
       track: track,
       moduleId: module || '',
       questionId: q.questionId,
-      domain: domain || 'General',
+      domain: q.examDomain || domain || 'General',
       type: q.type,
       scenario: q.scenario,
       options: q.options.map(function (o) {

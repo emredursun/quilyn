@@ -63,8 +63,9 @@
    * @param {string} trackId
    * @param {string} moduleId
    * @param {number} scorePercent
+   * @param {boolean} [hasDomainCoverage]
    */
-  function recordQuiz(trackId, moduleId, scorePercent) {
+  function recordQuiz(trackId, moduleId, scorePercent, hasDomainCoverage) {
     var s = trackState(trackId);
     var recs = s.userProgress[trackId].quizRecords;
     /** @type {QlQuizRecord} */
@@ -78,8 +79,7 @@
       lastAttempted: new Date().toISOString(),
       scoreHistory: history,
     };
-    // A score of 70%+ marks the module complete (PCBA-style pass threshold).
-    if (scorePercent >= 70) {
+    if (scorePercent >= 70 && hasDomainCoverage !== false) {
       var completed = s.userProgress[trackId].completedModules;
       if (completed.indexOf(moduleId) < 0) completed.push(moduleId);
     }
@@ -641,7 +641,14 @@
       (data.platformVersion ? 'Version ' + esc(data.platformVersion) : 'Version not documented') +
       ' · ' +
       (data.sourceReviewedOn ? 'Reviewed ' + esc(data.sourceReviewedOn) : 'Review date not documented') +
-      ' · Module mastery: 70% quiz score</p>' +
+      ' · Module mastery: 70% quiz score' +
+      (data.practiceQuiz?.length &&
+      data.practiceQuiz.every(function (q) {
+        return q.examDomain;
+      })
+        ? ' and a correct answer in each exam domain'
+        : '') +
+      '</p>' +
       '<p class="quilyn-provenance"><a href="#library">Browse concepts</a> · <a target="_blank" rel="noopener noreferrer" href="https://github.com/emredursun/quilyn/issues/new?title=' +
       encodeURIComponent('Content feedback: ' + activeTrackId + '/' + meta.id) +
       '&amp;body=' +
@@ -1208,8 +1215,8 @@
         selected,
         scope
           ? null
-          : function (pct) {
-              recordQuiz(activeTrackId, meta.id, pct);
+          : function (pct, _score, _total, hasDomainCoverage) {
+              recordQuiz(activeTrackId, meta.id, pct, hasDomainCoverage);
               renderSidebar(); // reflect completion immediately
             },
         pill,

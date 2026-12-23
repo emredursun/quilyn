@@ -17,8 +17,11 @@
 - A small structured logger for load, storage and service worker failures.
 
 ### Changed
+- Corrected the PCSSA ’25 Assignment action API example and clarified the integration resource
+  setting and grant access exercises. The applied review now reports results in all six exam
+  domains and requires at least one correct answer per domain alongside the 70% overall score.
 - Reworked all 69 PCSSA ’25 topics with worked examples, self-checks, exam pitfalls and
-  short recaps. The track now has 240 graded practice questions. The three existing
+  short recaps. The track now has 243 graded practice questions. The three existing
   practice mocks retain their questions and scoring.
 - The PCSSA ’25 lessons on run-time settings and Constellation include worked examples for
   integration resource settings, custom Portals, Field Groups, and DX API requests.

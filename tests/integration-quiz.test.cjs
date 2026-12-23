@@ -200,3 +200,34 @@ test('a change from another tab locks the quiz instead of overwriting it', async
   assert.ok(app.$$('#paQuizMount button').every((b) => b.disabled));
   assert.ok(option(app, 0, questions[0].options[0].id).classList.contains('disabled'));
 });
+
+test('SSA applied review reports and records the missed domain even above 70%', async (t) => {
+  const review = registry.tracks.find((track) => track.trackId === 'PSSA').modules.find((m) => m.id === 'SSA-M26');
+  const items = readJSON(review.file).practiceQuiz;
+  const app = await start(t, { hash: '#PSSA/SSA-M26/quiz' });
+  await app.find('.pa-q');
+  const missedDomain = 'Data and Integration';
+  items.forEach((q, i) => answer(app, i, q.examDomain === missedDomain ? [wrongId(q)] : q.correctOptions));
+
+  assert.equal(app.text('.pa-result .big'), '10 / 12 (83%)');
+  assert.match(app.text('.pa-result'), /Data and Integration · 0 of 2 · Review suggested/);
+  assert.equal(app.$$('.pa-result li').length, 6);
+  assert.equal(app.stored('pega_lms_state').userProgress.PSSA.completedModules.includes(review.id), false);
+
+  app.go('#mistakes');
+  await app.find('#jl-domain');
+  assert.deepEqual(
+    Array.from(app.$('#jl-domain').options, (o) => o.textContent),
+    ['All domains', missedDomain],
+  );
+  app.change('#jl-domain', missedDomain);
+  await app.see('1 miss(es)');
+
+  app.go('#PSSA/SSA-M26/quiz');
+  await app.find('.pa-quiz-reset');
+  app.click('.pa-quiz-reset');
+  await app.find('.pa-q:not(.answered)');
+  items.forEach((q, i) => answer(app, i, q.correctOptions));
+  assert.match(app.text('.pa-result'), /Review requirements met/);
+  assert.equal(app.stored('pega_lms_state').userProgress.PSSA.completedModules.includes(review.id), true);
+});

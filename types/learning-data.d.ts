@@ -39,6 +39,7 @@ interface QlFeedback {
 /** A practice quiz question from a module file. */
 interface QlQuizQuestion extends QlFeedback {
   questionId: string;
+  examDomain?: string;
   type: string;
   scenario: string;
   options: QlOption[];

@@ -98,6 +98,7 @@
       ' of ' +
       d.total +
       '</strong> available modules mastered <span>· 70%+ quiz score</span></p>' +
+      (d.track.trackId === 'PSSA' ? '<p>Applied review also requires a correct answer in every exam domain.</p>' : '') +
       (d.total < (d.track.plannedModuleCount || d.track.modules.length)
         ? '<p>' +
           d.total +

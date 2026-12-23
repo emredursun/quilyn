@@ -91,9 +91,11 @@ for (const domain of Object.keys(track.exam.blueprint)) {
     reviewData.studyGuide.some((section) => section.sectionId === sectionId),
     `Review covers ${domain}`,
   );
+  const practice = reviewData.practiceQuiz.filter((q) => q.examDomain === domain);
+  assert.equal(practice.length, 2, `Review has two scored decisions for ${domain}`);
   assert(
-    reviewData.practiceQuiz.some((q) => q.lessonSection === sectionId),
-    `Review has practice for ${domain}`,
+    practice.every((q) => q.lessonSection === sectionId),
+    `Feedback points to ${domain}`,
   );
 }
 const offline = JSON.parse(fs.readFileSync('data/content-manifest.json', 'utf8')).tracks.find((t) => t.id === 'PSSA');

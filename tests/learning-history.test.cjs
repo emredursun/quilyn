@@ -334,7 +334,7 @@ test('all PSSA lesson targets resolve and sourced mock feedback matches its orig
       if (m.examDomain) lookup.set(m.id + '/' + q.questionId, q);
     }
   }
-  assert.equal(practiceCount, 240);
+  assert.equal(practiceCount, 243);
   assert.equal(lookup.size, 231, 'Applied review stays outside the mock source pool');
   for (const qs of Object.values(bank.PSSA))
     for (const q of qs) {
