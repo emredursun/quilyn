@@ -900,6 +900,12 @@
     doSubmit(auto);
   }
 
+  function dismissExamDialogs() {
+    document.querySelectorAll('[data-quilyn-view="mock"]').forEach(function (el) {
+      el.remove();
+    });
+  }
+
   /**
    * @param {string} msg
    * @param {() => void} onOk
@@ -930,11 +936,12 @@
       'Exam confirmation',
     );
     /** @type {HTMLElement} */ (overlay.querySelector('#mv-confirmOk')).onclick = function () {
-      document.body.removeChild(overlay);
+      if (!overlay.isConnected) return;
+      overlay.remove();
       onOk();
     };
     /** @type {HTMLElement} */ (overlay.querySelector('#mv-confirmCancel')).onclick = function () {
-      document.body.removeChild(overlay);
+      overlay.remove();
     };
   }
 
@@ -982,6 +989,7 @@
     clearInterval(/** @type {number} */ (timerId));
     deadline = 0;
     examFinished = true;
+    dismissExamDialogs();
     if (recordExam('completed')) clearState();
 
     var qs = EXAMS[/** @type {string} */ (current)];
@@ -1381,8 +1389,12 @@
       showConfirm(
         'Quit this exam? Your saved progress will be cleared.',
         function () {
-          if (externalConflict) return;
+          if (externalConflict || examFinished) return;
           syncRemaining();
+          if (remaining <= 0) {
+            doSubmit(true);
+            return;
+          }
           clearInterval(/** @type {number} */ (timerId));
           if (recordExam('abandoned')) clearState();
           else saveState();
@@ -1426,9 +1438,7 @@
     mountedTrack = null;
     var layer = document.getElementById('mv-pauseLayer');
     if (layer) layer.remove();
-    document.querySelectorAll('[data-quilyn-view="mock"]').forEach(function (el) {
-      el.remove();
-    });
+    dismissExamDialogs();
   }
 
   class PegaMockView extends HTMLElement {

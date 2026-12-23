@@ -20,6 +20,7 @@
 - A small structured logger for load, storage and service worker failures.
 
 ### Changed
+- Preserve completed mock exam results if the timer expires with a Quit confirmation open.
 - Separate the searchable module directory from Study Path. Each module has its own overview,
   and reference modules link directly to their material. Smart Review and Mock Exams have
   dedicated landing pages. Exam setup explains the selected mode before starting the timer.

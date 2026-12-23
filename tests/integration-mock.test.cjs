@@ -207,6 +207,40 @@ test('the timer warns, then submits automatically when time runs out', async (t)
   assert.match(app.text('#mv-resTime'), /Time used: 10m 00s \(time expired — auto-submitted\)/);
 });
 
+test('auto-submit dismisses Quit and a stale confirmation cannot overwrite the result', async (t) => {
+  const app = await openList(t);
+  await begin(app, 'simulation');
+  answerRight(app, 0);
+  app.click('#mv-quitBtn');
+  const staleConfirm = app.$('#mv-confirmOk');
+  assert.ok(staleConfirm);
+
+  app.advanceClock(10 * 60000 + 1000);
+  await app.waitFor(() => visible(app, 'results'), 'auto-submitted results');
+  const completed = app.stored('quilyn_learning').attempts.at(-1);
+  assert.equal(completed.status, 'completed');
+  assert.match(app.text('#mv-resTime'), /time expired — auto-submitted/);
+
+  staleConfirm.click();
+  assert.deepEqual(app.stored('quilyn_learning').attempts.at(-1), completed);
+  assert.equal(app.$('#mv-confirmOk'), null);
+  assert.equal(app.window.localStorage.getItem(KEY), null);
+  assert.ok(visible(app, 'results'));
+  await app.waitFor(() => !app.$('.pa-app').inert, 'interactive results');
+});
+
+test('Quit confirmed after the deadline and before the next timer tick auto-submits', async (t) => {
+  const app = await openList(t);
+  await begin(app, 'simulation');
+  app.click('#mv-quitBtn');
+  app.advanceClock(10 * 60000 + 1000);
+  app.click('#mv-confirmOk');
+
+  assert.ok(visible(app, 'results'));
+  assert.match(app.text('#mv-resTime'), /time expired — auto-submitted/);
+  assert.equal(app.stored('quilyn_learning').attempts.at(-1).status, 'completed');
+});
+
 test('simulation mode hides answers and cannot be paused, and keeps its deadline on resume', async (t) => {
   const app = await openList(t);
   await begin(app, 'simulation');
