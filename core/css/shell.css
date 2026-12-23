@@ -37,50 +37,6 @@ body:is([data-view='folio'], [data-view='path']) #paContent {
   max-width: none;
   padding: 0;
 }
-.track-choice {
-  max-width: 900px;
-  margin-inline: auto;
-}
-.track-choice h1 {
-  margin: 0;
-  font: 400 clamp(2rem, 5vw, 3.8rem) / 1.1 var(--q-display);
-}
-.track-choice h1 + p {
-  color: var(--pa-muted);
-}
-.track-choice ul {
-  display: grid;
-  gap: 12px;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.track-choice button[data-choose-track] {
-  justify-content: flex-start;
-  width: 100%;
-  height: 100%;
-  min-height: 60px;
-  padding: 12px 16px;
-  border: 1px solid var(--q-line);
-  border-radius: 10px;
-  background: var(--pa-surface-1);
-  text-align: start;
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-.track-choice button[data-choose-track]:hover {
-  background: var(--pa-nav-hover-bg);
-}
-@media (min-width: 580px) {
-  .track-choice ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (min-width: 960px) {
-  .track-choice ul {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
 body {
   --bar-h: 76px;
   --gutter: 5.2vw;
@@ -127,11 +83,32 @@ body[data-view='path'] {
   color: inherit;
   min-height: 44px;
 }
-.pa-topbar .brand-mark {
+.pa-topbar .insignia {
+  position: relative;
   display: block;
   flex: none;
   width: 1em;
   height: 1em;
+  border-radius: 100%;
+  border: 0.18em solid currentColor;
+}
+.pa-topbar .insignia:after {
+  content: '';
+  position: absolute;
+  background: currentColor;
+  width: 0.53em;
+  height: 0.18em;
+  left: 40%;
+  top: 85%;
+  border-radius: 0 5px 0 5px;
+  transform: rotate(43deg);
+}
+.pa-topbar .insignia:before {
+  content: '';
+  position: absolute;
+  background: #e9572a;
+  clip-path: polygon(0 100%, 38% 30%, 100% 0, 68% 63%);
+  inset: 13%;
 }
 #paCrumbs {
   position: absolute;
@@ -141,6 +118,8 @@ body[data-view='path'] {
   clip-path: inset(50%);
 }
 .pa-topbar .pa-nav {
+  display: grid;
+  grid-template-columns: repeat(2, 6.5rem);
   padding: 0;
   gap: clamp(16px, 2.2vw, 36px);
   border: 0;
@@ -177,8 +156,16 @@ body[data-view='path'] {
   background: #d84a21;
 }
 .pa-topbar .pa-topbar-tools {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
   justify-self: end;
   gap: 8px;
+}
+#paBookmarksLink {
+  grid-column: 2;
+}
+.pa-topbar #paMenuToggle {
+  grid-column: 3;
 }
 .pa-topbar .pa-icon-btn {
   display: inline-flex;
@@ -195,6 +182,58 @@ body[data-view='path'] {
 .pa-topbar .pa-icon-btn:hover,
 .pa-topbar .pa-icon-btn[aria-current='page'] {
   background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.track-workspace {
+  background: var(--bar-paper);
+  color: var(--bar-ink);
+  border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+.track-workspace-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 1rem;
+  padding-inline: var(--gutter);
+}
+#paWorkspaceName {
+  margin: 0;
+  padding-block: 0.6rem;
+  font: 650 0.9375rem / 1.3 var(--pa-font);
+  overflow-wrap: anywhere;
+}
+.track-nav {
+  display: grid;
+  grid-auto-flow: column;
+  gap: clamp(0.9rem, 2.4vw, 2.4rem);
+}
+.track-nav a {
+  display: grid;
+  align-content: center;
+  position: relative;
+  min-width: 44px;
+  min-height: 50px;
+  padding: 5px 2px;
+  color: inherit;
+  text-align: center;
+  font: 650 0.9375rem / 1.2 var(--pa-font);
+  text-decoration: none;
+}
+.track-nav a:hover {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.track-nav a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+.track-nav a[aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: #d84a21;
+}
+body:has([data-assessment-focus]:not(.v-hide)) .track-workspace {
+  display: none;
 }
 .pa-app .pa-sidebar {
   position: fixed;
@@ -322,9 +361,6 @@ body.quilyn-menu-open {
   border-top: 1px solid var(--q-line);
   padding: 10px 0;
 }
-.pa-track-switch {
-  margin-bottom: 18px;
-}
 .drawer-tools button,
 .drawer-links a {
   display: flex;
@@ -400,7 +436,7 @@ html {
     position: fixed;
     inset: auto 0 0;
     z-index: 38;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0;
     width: 100%;
     height: var(--bar-dock);
@@ -426,7 +462,7 @@ html {
     z-index: 39;
     right: env(safe-area-inset-right);
     bottom: 0;
-    width: calc((100% - env(safe-area-inset-left) - env(safe-area-inset-right)) / 5);
+    width: calc((100% - env(safe-area-inset-left) - env(safe-area-inset-right)) / 3);
     height: var(--bar-dock);
     padding-bottom: env(safe-area-inset-bottom);
     border: 0;
@@ -445,9 +481,6 @@ html {
     left: calc(50% - 9px);
     right: calc(50% - 9px);
   }
-  .pa-topbar .pa-nav-link .pa-nav-label-detail {
-    display: none;
-  }
   .pa-topbar #paMenuToggle small,
   .pa-topbar .pa-nav .i {
     display: block;
@@ -461,14 +494,32 @@ html {
     width: 20px;
   }
   .pa-topbar .pa-topbar-tools {
+    grid-template-columns: repeat(2, 44px);
     gap: 4px;
   }
   .pa-topbar .wordmark {
     font-size: 26px;
   }
+  .track-workspace-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+  }
+  #paWorkspaceName {
+    padding-block: 0.55rem 0.25rem;
+  }
+  .track-nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .track-nav a {
+    min-height: 44px;
+    font-size: 0.85rem;
+  }
 }
 @media print {
   .pa-topbar,
+  .track-workspace,
   .pa-sidebar,
   .quilyn-menu-backdrop {
     display: none !important;
@@ -480,9 +531,6 @@ html {
 
 .drawer-tools,
 .drawer-links {
-  --pa-font-primary: var(--pa-font);
-}
-.pa-track-switch {
   --pa-font-primary: var(--pa-font);
 }
 body .pa-topbar .pa-nav a.pa-nav-link:not(.active):hover {

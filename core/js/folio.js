@@ -15,8 +15,7 @@
     ['TMOB', 'Mobile Test\nAutomation'],
     ['TAS2', 'Automation\nSpecialist 2'],
   ]);
-  /** @type {{ list: boolean, at: number, offset: number } | null} */
-  let lastPresentation = null;
+  let lastList = true;
   /** @type {(() => void) | null} */
   let stopWatching = null;
 
@@ -45,9 +44,20 @@
       href: '#' + esc(encodeURIComponent(id)),
     };
   }
+  /** @param {QlTrack[]} tracks */
+  function booksFor(tracks) {
+    return tracks.map(edition).sort((a, b) => a.number - b.number);
+  }
+  /** @param {QlTrack} track */
+  function trackLabel(track) {
+    const book = edition(track);
+    return book.publisher + ' / ' + book.title.replaceAll('\n', ' ');
+  }
   /** @param {ReturnType<typeof edition>} book */
   function art(book) {
-    const i = book.number % editions.size;
+    const i = book.number;
+    if (i === editions.size)
+      return 'style="--artbook:none;--pos:0%;--by:0%;--bh:100%;--paper-stock:#173e58;--letter:#fff4dd"';
     return (
       'style="--artbook:var(' +
       (i < 3 ? '--prints' : '--more') +
@@ -63,6 +73,10 @@
       ([2, 4, 6, 8, 10].includes(i) ? '#181c24' : '#fff4dd') +
       '"'
     );
+  }
+  /** @param {ReturnType<typeof edition>} book */
+  function jacket(book) {
+    return `<span class="case"><span class="jacket"><small>${esc(book.publisher)}</small> <strong>${esc(book.title)}</strong></span></span>`;
   }
   /**
    * @param {ReturnType<typeof edition>[]} books
@@ -158,20 +172,20 @@
    */
   function mount(container, tracks, activeId) {
     stopWatching?.();
-    const books = tracks.map(edition).sort((a, b) => a.number - b.number);
+    const books = booksFor(tracks);
     const last = lastReading(books, activeId);
     const saved = global.history?.state?.quilynFolio;
-    const presentation = saved || lastPresentation;
     const fallback = last ? books.indexOf(last.book) : Math.min(1, books.length - 1);
-    let at = Number.isInteger(presentation?.at) && books[presentation.at] ? presentation.at : fallback;
-    let list = presentation?.list === true;
+    let at = Number.isInteger(saved?.at) && books[saved.at] ? saved.at : fallback;
+    let list = saved ? saved.list === true : lastList;
+    lastList = list;
     /** @type {{ href: string, resume: boolean } | null} */
     let activeLink = saved?.activated || null;
     const chevron = icon('chevron-right');
     const rows = books
       .map(
         (book) =>
-          `<a href="${book.href}"><span class="tileart" ${art(book)}></span><span class="rowcopy"><small>${esc(book.publisher)} · ${book.track.modules.filter((m) => m.ready !== false).length} modules</small> <strong>${esc(book.title)}</strong></span>${chevron}</a>`,
+          `<li><a href="${book.href}"><span class="book-preview" aria-hidden="true" ${art(book)}>${jacket(book)}</span><span class="rowcopy"><small>${esc(book.publisher)}</small> <strong>${esc(book.title.replaceAll('\n', ' '))}</strong></span>${icon('arrow-right')}</a></li>`,
       )
       .join('');
     let label = books.length + ' preparation tracks',
@@ -187,9 +201,9 @@
       const tab = pos.tab === 'guide' && pos.section ? 'resume' : encodeURIComponent(pos.tab);
       action = `<a class="call" href="${book.href}/${esc(encodeURIComponent(module.id))}/${esc(tab)}">${pos.tab === 'guide' ? 'Continue reading' : 'Continue learning'} ${chevron}</a>`;
     }
-    container.innerHTML = `<div class="q-folio">
+    container.innerHTML = `<div class="q-folio" data-presentation="${list ? 'list' : 'shelf'}">
       <div class="catalog">
-        <div class="library-title"><h1>My library</h1>
+        <div class="library-title"><h1>${list ? 'Preparation tracks' : 'My library'}</h1>
           <div class="view-select" role="group" aria-label="Library view">
             <button type="button" data-view="shelf" aria-label="Shelf view" aria-pressed="true">${icon('book')}<span>Shelf</span></button>
             <button type="button" data-view="list" aria-label="List view" aria-pressed="false">${icon('menu')}<span>List</span></button>
@@ -200,7 +214,7 @@
           <button type="button" class="flip-book" data-shift="1" aria-label="Next books">${chevron}</button>
         </div>
         <div class="ledge"></div>
-        <div class="flatlist" hidden>${rows}</div>
+        <ul class="flatlist" role="list" hidden>${rows}</ul>
       </div>
       <div class="continue"><span class="booktag">${icon('book')}</span><section><small>${label}</small><h2>${heading}</h2></section>${action}</div>
     </div>`;
@@ -210,22 +224,25 @@
     /** @param {{ href: string, resume: boolean } | null} [activated] */
     function remember(activated) {
       if (activated !== undefined) activeLink = activated;
-      lastPresentation = { list, at, offset: global.scrollY || 0 };
       if (global.history)
         global.history.replaceState(
           {
             ...global.history.state,
-            quilynFolio: { ...lastPresentation, activated: activeLink },
+            quilynFolio: { list, at, offset: global.scrollY || 0, activated: activeLink },
           },
           '',
         );
     }
 
     function applyView() {
+      root.dataset.presentation = list ? 'list' : 'shelf';
+      const heading = root.querySelector('.library-title h1');
+      if (heading) heading.textContent = list ? 'Preparation tracks' : 'My library';
       root.querySelectorAll('.view-select button').forEach((el) => {
         el.setAttribute('aria-pressed', String((el.getAttribute('data-view') === 'list') === list));
       });
-      root.querySelectorAll('.volumes,.ledge,.continue').forEach((el) => el.toggleAttribute('hidden', list));
+      root.querySelectorAll('.volumes,.ledge').forEach((el) => el.toggleAttribute('hidden', list));
+      root.querySelector('.continue')?.toggleAttribute('hidden', list && !last);
       root.querySelector('.flatlist')?.toggleAttribute('hidden', !list);
     }
     function show() {
@@ -237,7 +254,7 @@
           .slice(start, start + 3)
           .map(
             (book, i) =>
-              `<a class="volume${start + i === at ? ' front' : ''}" href="${book.href}" ${art(book)} title="${esc(book.track.trackName)}"><span class="case"><span class="jacket"><small>${esc(book.publisher)}</small> <strong>${esc(book.title)}</strong></span></span></a>`,
+              `<a class="volume${start + i === at ? ' front' : ''}" href="${book.href}" ${art(book)} title="${esc(book.track.trackName)}">${jacket(book)}</a>`,
           )
           .join(''),
       );
@@ -267,6 +284,7 @@
       if (button.dataset.shift) shift(Number(button.dataset.shift));
       else if (button.dataset.view) {
         list = button.dataset.view === 'list';
+        lastList = list;
         applyView();
         if (button.classList.contains('call')) /** @type {HTMLElement} */ (root.querySelector('.flatlist a'))?.focus();
         remember(null);
@@ -281,11 +299,12 @@
     };
     show();
     dragShelf(/** @type {HTMLElement} */ (root.querySelector('.volumes')), shift);
-    if (list) applyView();
-    const offset = Number.isFinite(presentation?.offset) ? Math.max(0, presentation.offset) : 0;
+    applyView();
+    const offset = Number.isFinite(saved?.offset) ? Math.max(0, saved.offset) : 0;
     global.scrollTo?.(0, offset);
+    if (!saved) remember(null);
     const previous = activeLink;
-    const links = Array.from(root.querySelectorAll(list ? '.flatlist a' : '.volume, .continue a'));
+    const links = Array.from(root.querySelectorAll(list ? '.flatlist a, .continue a' : '.volume, .continue a'));
     const activated =
       previous &&
       (links.find((el) => el.getAttribute('href') === previous.href) ||
@@ -296,7 +315,6 @@
       let timer = 0;
       const scroll = () => {
         if (!root.isConnected || global.location.hash !== route) return;
-        lastPresentation = { list, at, offset: global.scrollY };
         clearTimeout(timer);
         timer = global.setTimeout(() => {
           if (root.isConnected && global.location.hash === route) remember();
@@ -321,5 +339,5 @@
       };
     }
   }
-  global.QuilynFolio = { mount };
+  global.QuilynFolio = { mount, trackLabel };
 })(window);

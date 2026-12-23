@@ -77,7 +77,29 @@
    * @param {string} query
    */
   function search(query) {
-    return global.QuilynLibrary ? global.QuilynLibrary.search(registry, catalogue, currentTrack, query) : [];
+    var needle = query.trim().toLowerCase();
+    if (!needle) return [];
+    var tracks = (registry?.tracks || [])
+      .map(function (track) {
+        return {
+          track: track.trackId,
+          title: global.QuilynFolio?.trackLabel(track) || track.trackName,
+          officialName: track.trackName,
+          href: '#' + encodeURIComponent(track.trackId),
+          kind: 'Preparation track',
+          moduleTitle: '',
+        };
+      })
+      .filter(function (item) {
+        return [item.title, item.officialName, item.track].some(function (text) {
+          return text.toLowerCase().includes(needle);
+        });
+      })
+      .sort(function (a, b) {
+        return Number(b.track === currentTrack) - Number(a.track === currentTrack);
+      });
+    var content = global.QuilynLibrary ? global.QuilynLibrary.search(registry, catalogue, currentTrack, query) : [];
+    return [...tracks, ...content].slice(0, 20);
   }
 
   /**
@@ -86,8 +108,7 @@
    */
   function renderResults(query, resultsEl) {
     if (!query.trim()) {
-      resultsEl.innerHTML =
-        '<div class="pa-srch-hint">Search modules, topics and concepts across all tracks. Your current track appears first.</div>';
+      resultsEl.innerHTML = '<div class="pa-srch-hint">Search preparation tracks, modules, topics and concepts.</div>';
       return;
     }
     if (!registry) {
@@ -102,7 +123,7 @@
     resultsEl.innerHTML =
       (catalogue
         ? ''
-        : '<div class="pa-srch-hint">Topics and concepts are unavailable. Showing module matches.</div>') +
+        : '<div class="pa-srch-hint">Topics and concepts are unavailable. Showing preparation tracks and modules.</div>') +
       found
         .map(function (item) {
           var track = /** @type {QlRegistry} */ (registry).tracks.find(function (t) {
@@ -119,7 +140,11 @@
             highlight(item.title, query.trim()) +
             '</span>' +
             '<span class="pa-srch-track">' +
-            esc(item.kind + ' · ' + (item.moduleTitle || (track && track.trackName) || item.track)) +
+            esc(
+              item.kind === 'Preparation track'
+                ? item.kind
+                : item.kind + ' · ' + (item.moduleTitle || (track && track.trackName) || item.track),
+            ) +
             '</span></a>'
           );
         })
@@ -172,7 +197,7 @@
       '<button type="button" class="pa-srch-close" aria-label="Esc, close search">Esc</button>' +
       '</div>' +
       '<div id="pa-srch-results" class="pa-srch-results" aria-live="polite">' +
-      '<div class="pa-srch-hint">Search modules, topics and concepts across all tracks. Your current track appears first.</div>' +
+      '<div class="pa-srch-hint">Search preparation tracks, modules, topics and concepts.</div>' +
       '</div>' +
       '</div>';
 

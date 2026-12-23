@@ -63,8 +63,7 @@ test('home has no detectable accessibility violations', async (t) => {
   const app = await start(t);
   await app.find('.q-folio');
   await check(app, 'certification shelf');
-  app.go('#home');
-  app.click(await app.find('[data-choose-track="PSA"]'));
+  app.go('#PSA');
   await app.see('All modules');
   await check(app, 'home');
 });
@@ -119,8 +118,7 @@ for (const [screen, hash, marker] of [
   ['updates', '#updates', 'new'],
 ]) {
   test(`${screen} has no detectable accessibility violations`, async (t) => {
-    const app = await start(t, { hash });
-    if (app.$('.track-choice')) app.click('[data-choose-track="PSA"]');
+    const app = await start(t, { hash, storage: onTrack('PSA') });
     await app.see(new RegExp(marker, 'i'));
     await app.waitFor(() => !/^Loading/.test(app.text()), screen);
     await app.tick(50);

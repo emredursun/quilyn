@@ -1,4 +1,5 @@
 const { inject } = require('./helpers/source.cjs');
+const { trackRoutes } = require('./helpers/exam.cjs');
 const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
@@ -9,7 +10,7 @@ source = inject(
   /\}\)\(window\);/,
   'window.testAPI={configureExam,getHTML,practiceMinutes,practiceLabel,getPass:()=>PASS,getTime:()=>TIME_MIN}; })(window);',
 );
-const window = {};
+const window = { QuilynRoutes: trackRoutes };
 const context = { window, HTMLElement: class {}, customElements: { define() {} }, console };
 vm.runInNewContext(source, context);
 const api = window.testAPI;

@@ -60,7 +60,10 @@ test('a late home feature response cannot overwrite a newer lesson or track rout
     window: {
       PegaStore: { state: { tracks: {} } },
       QuilynProgress: { read: () => ({ events: [] }), localDay: () => '2026-10-02' },
-      QuilynRuntime: { home: () => new Promise((resolve) => (release = resolve)) },
+      QuilynRuntime: {
+        home: () => new Promise((resolve) => (release = resolve)),
+        folio: async () => ({ trackLabel: (value) => value.trackName }),
+      },
       scrollTo() {},
     },
   };
@@ -70,8 +73,7 @@ test('a late home feature response cannot overwrite a newer lesson or track rout
   context.moduleRequest++;
   node.innerHTML = 'New route';
   release({ render: () => 'Old home' });
-  await Promise.resolve();
-  await Promise.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(node.innerHTML, 'New route');
 });
 test('the mountain uses real module and tab links, no placeholder counts or unsafe file names', () => {

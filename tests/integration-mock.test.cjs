@@ -31,6 +31,7 @@ test('the exam list shows every bank for the track with its coverage table', asy
   assert.match(app.text('#mv-bankSummary'), new RegExp(Object.keys(bank.TAS1).length + ' practice set'));
   const lobby = await start(t, { hash: '#mock', storage: onTrack('TAS1') });
   await lobby.waitFor(() => lobby.$('#mv-catalogue[hidden]'), 'the exam lobby');
+  assert.equal(lobby.text('#mv-lobby .assessment-track'), 'Tricentis / Automation Specialist 1');
   lobby.click('#mv-browse');
   await lobby.waitFor(() => lobby.$('#mv-catalogue:not([hidden])'), 'the set list');
   assert.doesNotMatch(app.text('#mv-home'), /\p{Extended_Pictographic}/u);
@@ -46,6 +47,25 @@ test('the exam list shows every bank for the track with its coverage table', asy
   app.click('#mv-change-set');
   await app.waitFor(() => app.$('#mv-examGrid:not([hidden])'), 'return to set list');
   assert.equal(app.$('#paNavMock').getAttribute('aria-current'), 'location');
+});
+
+test('a set deep link loads its owning bank and keeps malformed or missing sets in that track', async (t) => {
+  const app = await start(t, { hash: '#track/TAS1/mock/sets/1', storage: onTrack('PSSA') });
+  await app.find('#mv-setup:not([hidden])');
+  assert.equal(app.window.history.state.quilynTrack, 'TAS1');
+  assert.match(app.text('#mv-brief-info'), new RegExp(questions.length + ' questions'));
+  assert.ok(app.requests.includes('data/mock-exams/TAS1.json'));
+  assert.ok(!app.requests.includes('data/mock-exams/PSSA.json'));
+  for (const set of ['0', '999', '1/extra']) {
+    const previous = app.$('#mv-set-unavailable');
+    app.go('#track/TAS1/mock/sets/' + set);
+    await app.waitFor(() => {
+      const heading = app.$('#mv-set-unavailable');
+      return heading !== previous && heading === app.document.activeElement;
+    }, 'the scoped missing-set recovery');
+    assert.equal(app.$('#mv-set-unavailable ~ a').hash, '#track/TAS1/mock/sets');
+    assert.equal(app.$('#mv-exam').classList.contains('v-hide'), true);
+  }
 });
 
 test('answer, check, pause, resume, submit and review a full attempt', async (t) => {
@@ -126,7 +146,7 @@ test('answer, check, pause, resume, submit and review a full attempt', async (t)
 
   app.click('#mv-homeBtn');
   await app.waitFor(() => visible(app, 'home'), 'the practice set list');
-  assert.equal(app.window.location.hash, '#mock/sets');
+  assert.equal(app.window.location.hash, '#track/TAS1/mock/sets');
   assert.equal(app.document.activeElement, app.$('#mv-sets-title'));
   assert.equal(app.text('.examcard .best'), `Best: ${pct}%`);
 });
@@ -228,7 +248,7 @@ test('abandoning asks for confirmation and clears the saved session', async (t) 
   app.click('#mv-quitBtn');
   app.click('#mv-confirmOk');
   await app.waitFor(() => visible(app, 'home'), 'the practice set list');
-  assert.equal(app.window.location.hash, '#mock/sets');
+  assert.equal(app.window.location.hash, '#track/TAS1/mock/sets');
   assert.equal(app.window.localStorage.getItem(KEY), null);
   assert.equal(app.stored('quilyn_learning').attempts.at(-1).status, 'abandoned');
 });
@@ -324,7 +344,7 @@ test('Save and exit keeps the simulation deadline, question view and original at
   app.advanceClock(30_000);
   app.click('#mv-saveExit');
   await app.find('.examcard[data-saved]');
-  assert.equal(app.window.location.hash, '#mock/sets');
+  assert.equal(app.window.location.hash, '#track/TAS1/mock/sets');
   assert.equal(app.$('#mv-confirmOk'), null);
   const saved = app.stored(KEY);
   assert.deepEqual(saved.answers, before.answers);
@@ -385,19 +405,57 @@ test('browser Back preserves the attempt and Forward does not restart it', async
   answerRight(app, 0);
   const before = app.stored(KEY);
   app.window.history.back();
-  await app.waitFor(() => app.window.location.hash === '#mock/sets' && visible(app, 'home'), 'the set list');
+  await app.waitFor(() => app.window.location.hash === '#track/TAS1/mock/sets' && visible(app, 'home'), 'the set list');
   assert.ok(app.$('.examcard[data-saved]'));
   assert.equal(app.stored(KEY).attemptId, before.attemptId);
   assert.equal(app.stored('quilyn_learning').attempts.at(-1).status, 'in-progress');
   app.window.history.forward();
   await app.waitFor(
-    () => app.window.location.hash === '#mock/sets/1' && app.$('.examcard[data-saved]'),
+    () => app.window.location.hash === '#track/TAS1/mock/sets/1' && app.$('.examcard[data-saved]'),
     'the saved set behind its original route',
   );
   assert.ok(visible(app, 'home'));
   assert.equal(visible(app, 'exam'), false);
   assert.deepEqual(app.stored(KEY).answers, before.answers);
   assert.equal(app.stored('quilyn_learning').attempts.length, 1);
+});
+
+test('opening a saved set directly presents that set and resumes its unchanged attempt', async (t) => {
+  const original = await openList(t);
+  await begin(original, 'simulation');
+  answerRight(original, 0);
+  const saved = original.stored(KEY);
+  const hash = '#track/TAS1/mock/sets/1';
+  const storage = {
+    ...onTrack('PSSA'),
+    [KEY]: saved,
+    quilyn_learning: original.stored('quilyn_learning'),
+  };
+  const resumed = await start(t, { hash, storage });
+  await resumed.find('#mv-setup:not([hidden])');
+  assert.equal(resumed.window.location.hash, hash);
+  assert.equal(resumed.text('#mv-brief-title'), 'Mini Practice 1');
+  assert.equal(resumed.text('#mv-brief-info'), 'Saved attempt · Exam simulation · 1 of 5 answered');
+  assert.equal(resumed.$('#mv-setup .exam-controls').hidden, true);
+  assert.equal(resumed.$('#mv-examGrid').hidden, true);
+  assert.equal(resumed.text('#mv-start'), 'Resume saved attempt');
+  assert.equal(visible(resumed, 'exam'), false);
+  resumed.click('#mv-start');
+  resumed.click('#mv-rdResume');
+  assert.equal(resumed.stored(KEY).deadline, saved.deadline);
+  assert.equal(resumed.stored(KEY).attemptId, saved.attemptId);
+  assert.deepEqual(resumed.stored(KEY).answers, saved.answers);
+
+  const restarted = await start(t, { hash, storage });
+  await restarted.find('#mv-setup:not([hidden])');
+  restarted.click('#mv-start');
+  restarted.click('#mv-rdFresh');
+  restarted.click('#mv-confirmOk');
+  assert.equal(restarted.window.location.hash, hash);
+  assert.equal(visible(restarted, 'exam'), false);
+  assert.equal(restarted.text('#mv-start'), 'Start exam');
+  assert.equal(restarted.$('#mv-setup .exam-controls').hidden, false);
+  assert.equal(restarted.stored(KEY), null);
 });
 
 test('Back after leaving results recovers the exact completed attempt as read-only history', async (t) => {
@@ -430,9 +488,10 @@ test('Back after leaving results recovers the exact completed attempt as read-on
   });
   await direct.see('Completed result');
   assert.match(direct.text('.jl-view'), /TAS1.*1 \/ 5 correct/);
+  assert.equal(direct.$('.jl-links a[href^="#track/"]').hash, '#track/TAS1/mock/sets');
   direct.go('#history/missing-result');
   await direct.see('Completed result unavailable');
-  assert.ok(direct.$('.jl-links a[href="#history"]'));
+  assert.ok(direct.$('.jl-links a[href="#shelf"]'));
 });
 
 test('a multi-answer question toggles choices and needs the whole set', async (t) => {
@@ -484,8 +543,46 @@ test('a change from another tab freezes the exam until the learner returns to th
   assert.equal(app.document.activeElement, app.button('Return to practice list'));
   app.click(app.button('Return to practice list'));
   await app.waitFor(() => app.$('#mv-examGrid:not([hidden])'), 'the practice list');
-  assert.equal(app.window.location.hash, '#mock/sets');
+  assert.equal(app.window.location.hash, '#track/TAS1/mock/sets');
 });
+
+for (const [view, hash, resume] of [
+  ['lobby', '#track/TAS1/mock', '#mv-browse'],
+  ['catalogue', '#track/TAS1/mock/sets', '.examcard[data-saved]'],
+  ['set setup', '#track/TAS1/mock/sets/1', '#mv-start'],
+]) {
+  test(`stale Resume in the ${view} cannot start another attempt after completion in a second tab`, async (t) => {
+    const active = await openList(t);
+    await begin(active, 'simulation');
+    answerRight(active, 0);
+    const saved = active.stored(KEY);
+    const stale = await start(t, {
+      hash,
+      storage: { ...onTrack('TAS1'), [KEY]: saved, quilyn_learning: active.stored('quilyn_learning') },
+    });
+    const action = await stale.find(resume);
+    assert.ok(action.hasAttribute('data-saved') || /Resume/.test(action.textContent));
+
+    active.click('#mv-submitBtn');
+    active.click('#mv-confirmOk');
+    const journal = active.window.localStorage.getItem('quilyn_learning');
+    assert.equal(active.stored('quilyn_learning').attempts.at(-1).status, 'completed');
+    stale.window.localStorage.setItem('quilyn_learning', journal);
+    stale.window.localStorage.removeItem(KEY);
+
+    stale.click(action);
+    assert.equal(stale.window.location.hash, hash);
+    assert.equal(stale.window.localStorage.getItem('quilyn_learning'), journal);
+    assert.equal(stale.stored(KEY), null);
+    assert.equal(stale.$('.exam-dialog'), null);
+    assert.equal(visible(stale, 'exam'), false);
+    assert.match(stale.text('#mv-saved-exam-notice'), /This saved exam changed in another tab/);
+    assert.equal(stale.document.activeElement, stale.$('#mv-saved-exam-notice'));
+    assert.equal(stale.$('.examcard[data-saved]'), null);
+    if (view === 'set setup') assert.equal(stale.text('#mv-start'), 'Start exam');
+    if (view === 'lobby') assert.equal(stale.text('#mv-browse'), 'Choose a practice exam');
+  });
+}
 
 for (const action of ['Resume', 'Start fresh', 'Submit']) {
   test(`stale ${action} cannot replace another tab’s exam completion`, async (t) => {

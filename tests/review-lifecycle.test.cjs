@@ -1,4 +1,5 @@
 const { inject } = require('./helpers/source.cjs');
+const { trackRoutes } = require('./helpers/exam.cjs');
 const test = require('node:test'),
   assert = require('node:assert/strict'),
   fs = require('node:fs'),
@@ -7,6 +8,7 @@ test('Smart Review replaces banks without refresh when the new element connects 
   let Element;
   const shown = [];
   const window = {
+    QuilynRoutes: trackRoutes,
     PegaStore: { state: { activeTrack: 'PSA', tracks: {} } },
     QuilynRuntime: {
       learning: async () => {},
@@ -78,6 +80,7 @@ test('late responses from the old track cannot populate a newly mounted review',
   let Element, release;
   const shown = [];
   const window = {
+    QuilynRoutes: trackRoutes,
     PegaStore: { state: { activeTrack: 'PSA', tracks: {} } },
     QuilynRuntime: {
       json: (path) =>
@@ -136,6 +139,7 @@ test('PSA review keeps legacy SRS keys but uses registry IDs for domain and less
   let Element, bank, domain;
   const cards = { 'm01::Q1': { box: 2, dueDate: '2026-10-01', totalSeen: 1, totalCorrect: 1 } };
   const window = {
+    QuilynRoutes: trackRoutes,
     PegaStore: { state: { activeTrack: 'PSA', tracks: { PSA: { srs: { cards } } } } },
     QuilynRuntime: {
       json: async (path) =>
@@ -223,6 +227,7 @@ test('review confidence hides and refuses grading when multi-select count become
     activity = 0;
   const window = {
     scrollTo() {},
+    QuilynRoutes: trackRoutes,
     PegaStore: { state: { activeTrack: 'PSA' } },
     QuilynProgress: { localDay: () => '2026-10-07', activity: () => activity++ },
     QuilynJournal: { feedbackHTML: () => '', quizQuestion: () => ({}), record: () => recorded++ },
@@ -271,6 +276,7 @@ test('each real track domain overview accounts for every loaded review card and 
   let Element;
   const grid = { innerHTML: '' };
   const window = {
+    QuilynRoutes: trackRoutes,
     PegaStore: { state: { activeTrack: 'PSA', tracks: {} } },
     QuilynProgress: { localDay: () => '2026-10-07' },
     QuilynRuntime: {

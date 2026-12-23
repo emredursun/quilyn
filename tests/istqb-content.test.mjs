@@ -1,4 +1,5 @@
 import { inject, between } from './helpers/source.cjs';
+import { trackRoutes } from './helpers/exam.cjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -358,7 +359,7 @@ test('CTFL uses 26/40 at 60 minutes and offers the provider-dependent extended t
     /\}\)\(window\);/,
     'window.api={configureExam,getHTML,practiceMinutes,pass:()=>PASS}; })(window);',
   );
-  const window = {};
+  const window = { QuilynRoutes: trackRoutes };
   vm.runInNewContext(source, { window, HTMLElement: class {}, customElements: { define() {} }, console });
   const api = window.api;
   api.configureExam(track);

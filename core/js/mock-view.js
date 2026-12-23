@@ -97,7 +97,12 @@
 
   function getTrack() {
     if (mountedTrack) return mountedTrack;
-    return global.PegaStore && global.PegaStore.state.activeTrack ? global.PegaStore.state.activeTrack : 'PSA';
+    const route = global.QuilynAssessmentRoute;
+    return (route?.area === 'mock' && route.trackId) || global.PegaStore?.state.activeTrack || 'PSA';
+  }
+  /** @param {string} [suffix] */
+  function mockHref(suffix) {
+    return global.QuilynRoutes.assessment(getTrack(), 'mock', suffix);
   }
   /**
    * @returns {Record<string, number>} best percentage per exam name
@@ -206,8 +211,8 @@
 
   function returnToSets() {
     closeActions();
-    if (location.hash === '#mock/sets') renderHome();
-    else location.hash = 'mock/sets';
+    if (global.QuilynAssessmentRoute?.page === 'sets') renderHome();
+    else location.hash = mockHref('sets');
   }
 
   /* Home screen */
@@ -237,8 +242,13 @@
         }).length +
         ' attempted';
     var browse = /** @type {HTMLButtonElement | null} */ (q('browse'));
-    var setup = /^#mock\/sets\/(\d+)$/.exec(location.hash);
-    var sets = location.hash === '#mock/sets' || !!setup;
+    var route = global.QuilynAssessmentRoute;
+    var setNumber = route?.page === 'setup' ? route.setNumber : null;
+    var unavailable =
+      route?.page === 'unavailable' ||
+      (route?.page === 'setup' &&
+        (setNumber === null || !Number.isSafeInteger(setNumber) || setNumber < 1 || setNumber > examKeys.length));
+    var sets = route?.page === 'sets' || route?.page === 'setup' || unavailable;
     var completedId = history.state?.quilynCompletedMock;
     var completed =
       completedId &&
@@ -248,7 +258,8 @@
           attempt.track === getTrack() &&
           attempt.kind === 'mock' &&
           attempt.status === 'completed' &&
-          (!setup || attempt.name === examKeys[Number(setup[1]) - 1])
+          !unavailable &&
+          (setNumber === null || attempt.name === examKeys[setNumber - 1])
         );
       });
     var returnResult = /** @type {HTMLAnchorElement | null} */ (q('completed-result'));
@@ -267,12 +278,19 @@
       browse.hidden = !examKeys.length;
       browse.textContent = 'Choose a practice exam';
       browse.onclick = function () {
-        location.hash = 'mock/sets';
+        location.hash = mockHref('sets');
       };
     }
     brief.hidden = true;
     grid.hidden = false;
-    if (examKeys.length === 0) {
+    if (unavailable) {
+      grid.innerHTML =
+        '<div class="v-empty-state"><h3 tabindex="-1" id="mv-set-unavailable">Practice set unavailable</h3>' +
+        '<p class="v-muted">This practice set is unavailable in this preparation track.</p>' +
+        '<a class="v-btn" href="' +
+        esc(mockHref('sets')) +
+        '">See practice sets</a></div>';
+    } else if (examKeys.length === 0) {
       grid.innerHTML =
         '<div class="v-empty-state">' +
         '<h3>Coming soon</h3>' +
@@ -291,6 +309,7 @@
             saved.answers.some(function (a) {
               return a.length > 0;
             }));
+        var renderedRevision = inProgress ? JSON.stringify(saved) : undefined;
         var el = document.createElement('button');
         el.type = 'button';
         el.className = 'examcard';
@@ -298,7 +317,7 @@
         if (inProgress && browse && !grid.querySelector('[data-saved]')) {
           browse.textContent = 'Resume ' + practiceLabel(name, qs.length);
           browse.onclick = function () {
-            startExam(name);
+            startExam(name, renderedRevision);
           };
           other.hidden = false;
         }
@@ -325,27 +344,38 @@
           '</span><svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg>';
         el.onclick = function () {
           if (inProgress) {
-            startExam(name);
+            startExam(name, renderedRevision);
             return;
           }
-          location.hash = 'mock/sets/' + (index + 1);
+          location.hash = mockHref('sets/' + (index + 1));
         };
-        if (setup && Number(setup[1]) === index + 1 && !inProgress) {
+        if (setNumber === index + 1) {
           brief.hidden = false;
           grid.hidden = true;
           briefTitle.textContent = practiceLabel(name, qs.length);
+          /** @type {HTMLElement} */ (brief.querySelector('.exam-controls')).hidden = !!inProgress;
           /** @type {HTMLElement} */ (q('brief-info')).textContent =
-            qs.length +
-            ' questions · ' +
-            practiceMinutes(qs.length) +
-            ' minutes · ' +
-            Math.round(PASS * 100) +
-            '% practice target';
-          /** @type {HTMLElement} */ (q('start')).onclick = function () {
-            startExam(name);
+            inProgress && saved
+              ? 'Saved attempt · ' +
+                (saved.mode === 'simulation' ? 'Exam simulation' : 'Learning mode') +
+                ' · ' +
+                saved.answers.filter((answer) => answer.length > 0).length +
+                ' of ' +
+                qs.length +
+                ' answered'
+              : qs.length +
+                ' questions · ' +
+                practiceMinutes(qs.length) +
+                ' minutes · ' +
+                Math.round(PASS * 100) +
+                '% practice target';
+          var start = /** @type {HTMLElement} */ (q('start'));
+          start.textContent = inProgress ? 'Resume saved attempt' : 'Start exam';
+          start.onclick = function () {
+            startExam(name, renderedRevision);
           };
           /** @type {HTMLElement} */ (q('change-set')).onclick = function () {
-            location.hash = 'mock/sets';
+            location.hash = mockHref('sets');
           };
         }
         /** @type {HTMLElement} */ (grid).appendChild(el);
@@ -357,7 +387,14 @@
     if (domWrap) domWrap.innerHTML = buildDomainTable();
 
     show('home');
-    (completed ? returnResult : brief.hidden ? q(sets ? 'sets-title' : 'lobby-title') : briefTitle)?.focus({
+    (unavailable
+      ? q('set-unavailable')
+      : completed
+        ? returnResult
+        : brief.hidden
+          ? q(sets ? 'sets-title' : 'lobby-title')
+          : briefTitle
+    )?.focus({
       preventScroll: true,
     });
   }
@@ -454,11 +491,16 @@
   /* Start exam (checks for saved state first) */
   /**
    * @param {string} name
+   * @param {string} [renderedRevision]
    */
-  function startExam(name) {
-    closeActions();
+  function startExam(name, renderedRevision) {
     var saved = loadState(name);
     var savedRevision = JSON.stringify(saved);
+    if (renderedRevision !== undefined && savedRevision !== renderedRevision) {
+      showSavedExamNotice('This saved exam changed in another tab. Check the latest attempt before continuing.');
+      return;
+    }
+    closeActions();
     var unsigned = !!saved && !saved.signature;
     if (saved && global.QuilynJournal)
       saved = global.QuilynJournal.migrateMockState(
@@ -505,6 +547,10 @@
         }))
     ) {
       showResumeDialog(name, saved, savedRevision);
+      return;
+    }
+    if (renderedRevision !== undefined) {
+      showSavedExamNotice('This saved exam is unavailable. Check the practice bank before starting another attempt.');
       return;
     }
     doStartExam(name, null);
@@ -598,7 +644,8 @@
           if (!savedExamIsCurrent()) return;
           if (global.QuilynJournal && !global.QuilynJournal.abandon(saved.attemptId)) return;
           if (!clearState(name)) return;
-          doStartExam(name, null);
+          if (global.QuilynAssessmentRoute?.page === 'setup') renderHome();
+          else doStartExam(name, null);
         },
         'Start fresh',
       );
@@ -1308,16 +1355,23 @@
 
   /* View HTML */
   function getHTML() {
+    var title = revisionTrack ? global.QuilynFolio?.trackLabel(revisionTrack) || revisionTrack.trackName : getTrack();
     return (
       '<div class="pa-view pa-view--mock">' +
       /* Home */
       '<section id="mv-home">' +
       '<div class="v-card">' +
       '<a class="route-action" id="mv-completed-result" hidden>View completed result</a>' +
-      '<div id="mv-lobby"><header class="assessment-scene"><a class="assessment-track" href="#home"><svg class="i" aria-hidden="true"><use href="#i-path"/></svg>' +
-      esc(revisionTrack?.trackName || getTrack()) +
-      '</a><h2 id="mv-lobby-title" tabindex="-1">Mock exams</h2><p id="mv-bankSummary"></p><button class="v-btn v-primary" id="mv-browse">Choose a practice exam</button><a id="mv-other" href="#mock/sets" hidden>All practice sets</a></header><nav class="journey-links"><a href="#history">Attempt history</a><a href="#mistakes">Mistakes notebook</a></nav></div><div id="mv-catalogue" hidden><a class="route-back" href="#mock">Back to mock exams</a><p class="v-muted">' +
-      esc(revisionTrack?.trackName || getTrack()) +
+      '<div id="mv-lobby"><header class="assessment-scene"><a class="assessment-track" href="#' +
+      esc(encodeURIComponent(getTrack())) +
+      '"><svg class="i" aria-hidden="true"><use href="#i-path"/></svg>' +
+      esc(title) +
+      '</a><h2 id="mv-lobby-title" tabindex="-1">Mock exams</h2><p id="mv-bankSummary"></p><button class="v-btn v-primary" id="mv-browse">Choose a practice exam</button><a id="mv-other" href="' +
+      esc(mockHref('sets')) +
+      '" hidden>All practice sets</a></header><nav class="journey-links"><a href="#history">Attempt history</a><a href="#mistakes">Mistakes notebook</a></nav></div><div id="mv-catalogue" hidden><a class="route-back" href="' +
+      esc(mockHref()) +
+      '">Back to mock exams</a><p class="v-muted">' +
+      esc(title) +
       '</p><div class="exam-board"><aside class="exam-brief"><h2>Before you start</h2><p id="mv-bankDisclosure" class="v-muted"></p><details class="exam-notes"><summary>Timing and practice targets</summary>' +
       '<p class="v-muted">Longer practice banks use a ' +
       TIME_MIN +
@@ -1361,7 +1415,7 @@
       '</div>' +
       '<h2 id="mv-examTitle" class="v-muted" tabindex="-1">Mock exam</h2>' +
       '<p class="v-muted">' +
-      esc(revisionTrack?.trackName || getTrack()) +
+      esc(title) +
       '</p>' +
       '<div id="mv-examSources"></div>' +
       '<div id="mv-questions"></div>' +
@@ -1374,7 +1428,7 @@
       '<div class="v-card result">' +
       '<h2 class="v-muted res-exam-name" id="mv-resTitle" tabindex="-1">Exam results</h2>' +
       '<p class="v-muted">' +
-      esc(revisionTrack?.trackName || getTrack()) +
+      esc(title) +
       '</p>' +
       '<div class="big" id="mv-resScore"></div>' +
       '<div id="mv-resPct" class="v-muted"></div>' +
@@ -1400,7 +1454,9 @@
         var sc = scores[name];
         var best = sc != null ? sc + '%' : null;
         return (
-          '<li><a href="#mock" data-exam="' +
+          '<li><a href="' +
+          esc(mockHref('sets/' + (i + 1))) +
+          '" data-exam="' +
           esc(name) +
           '" class="pa-shell-sidebar-item' +
           (best && sc >= PASS * 100 ? ' done' : '') +
@@ -1424,9 +1480,10 @@
   /* Public API */
   /**
    * @param {HTMLElement} contentEl
-   * @param {HTMLElement | null} [sidebarEl]
+   * @param {HTMLElement | null} sidebarEl
+   * @param {string} track
    */
-  function mount(contentEl, sidebarEl) {
+  function mount(contentEl, sidebarEl, track) {
     clearInterval(/** @type {number} */ (timerId));
     timerId = null;
     current = null;
@@ -1436,7 +1493,7 @@
     _root = null;
     examNav = null;
 
-    mountedTrack = global.PegaStore.state.activeTrack;
+    mountedTrack = track;
     /** @type {HTMLElement} */ (document.getElementById('paContent')).focus({ preventScroll: true });
     contentEl.innerHTML = getHTML();
     _root = /** @type {HTMLElement | null} */ (contentEl.querySelector('.pa-view--mock'));
@@ -1573,10 +1630,12 @@
   class PegaMockView extends HTMLElement {
     connectedCallback() {
       var self = this;
-      var track = global.PegaStore.state.activeTrack;
+      var route = global.QuilynAssessmentRoute;
+      var track = route?.area === 'mock' ? route.trackId : global.PegaStore?.state.activeTrack || 'PSA';
       Promise.all([
         /** @type {Promise<ExamRegistry>} */ (global.QuilynRuntime.json('data/registry.json')),
         global.QuilynRuntime.learning ? global.QuilynRuntime.learning() : Promise.resolve(),
+        global.QuilynRuntime.folio?.().catch(() => null),
       ])
         .then(function (results) {
           var meta = results[0].tracks.find(function (t) {
@@ -1587,15 +1646,15 @@
             ? /** @type {Promise<ExamBank>} */ (global.QuilynRuntime.json('data/mock-exams/' + track + '.json'))
             : Promise.resolve(/** @type {ExamBank} */ ({}));
           return bank.then(function (data) {
-            if (!self.isConnected || global.PegaStore.state.activeTrack !== track) return;
+            if (!self.isConnected || global.QuilynAssessmentRoute !== route) return;
             configureExam(meta);
             EXAMS = data[track] || {};
-            mount(self, document.getElementById('paModList'));
+            mount(self, document.getElementById('paModList'), track);
           });
         })
         .catch(function (err) {
           if (global.QuilynLog) global.QuilynLog('error', 'mock-exam-load-failed', { track: track }, err);
-          if (self.isConnected)
+          if (self.isConnected && global.QuilynAssessmentRoute === route)
             self.textContent = 'Unable to load exam settings. Connect to the internet and reopen Mock Exams.';
         });
     }

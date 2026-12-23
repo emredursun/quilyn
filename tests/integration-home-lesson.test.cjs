@@ -30,7 +30,7 @@ test('the study path links to a separate directory for the active track', async 
   await app.find('quilyn-summit');
   assert.match(app.text('.chapter-caption'), new RegExp(psa.modules[0].name));
   assert.equal(app.$('#directory'), null);
-  assert.equal(app.$('#paNavHome').getAttribute('aria-current'), 'page');
+  assert.equal(app.$('#paTrackStudy').getAttribute('aria-current'), 'page');
   assert.equal(app.text('#paCrumbs'), psa.trackName);
   app.click('.qh-camp-title a');
   await app.find('#directory .mname');

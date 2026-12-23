@@ -53,7 +53,7 @@ test('track switch mounts the newly selected bank when new connection precedes o
   let source = fs.readFileSync('core/js/mock-view.js', 'utf8');
   source = inject(
     source,
-    /mount\(\s*self\s*,\s*document\.getElementById\(\s*['"]paModList['"]\s*\)\s*\);/,
+    /mount\(\s*self\s*,\s*document\.getElementById\(\s*['"]paModList['"]\s*\)\s*,\s*track\s*\);/,
     'window.recordMount(track,Object.keys(EXAMS));',
   );
   source = inject(source, /\}\)\(window\);/, 'window.primeOldTrack=function(){mountedTrack="PSA";}; })(window);');
@@ -125,7 +125,7 @@ test('shell unmounts old views before replacing their custom elements', () => {
 
 test('review and mock transitions clear stale lesson breadcrumbs and browser titles', () => {
   const crumbs = { title: 'PSA / Old lesson', _paTrack: 'PSA', _paModule: 'Old lesson' },
-    content = {};
+    content = { querySelector: () => null };
   let disconnected = 0;
   const window = {
     _paCrumbObs: {

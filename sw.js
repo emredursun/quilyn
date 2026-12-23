@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quilyn-v257';
+const CACHE_NAME = 'quilyn-v264';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -45,7 +45,6 @@ const STATIC_ASSETS = [
   './core/js/search.js',
   './core/js/search-view.js',
   './core/js/settings.js',
-  './core/js/track-switcher.js',
   './data/interactive-manifest.json',
   './data/content-manifest.json',
   './data/registry.json',

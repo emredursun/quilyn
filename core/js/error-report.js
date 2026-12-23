@@ -140,7 +140,7 @@
   function render(host) {
     if (!host || !endpoint(config().errorDsn)) return;
     host.innerHTML =
-      '<div class="pa-settings-section"><h4>Error reports</h4>' +
+      '<div class="pa-settings-section"><h3>Error reports</h3>' +
       '<p>Optional. When on, app crashes are sent to Sentry with the error text, code location, app version and screen type. ' +
       'Your progress and answers are never included. Like any web request, Sentry also receives your IP address and browser name.</p>' +
       '<label><input type="checkbox"' +

@@ -169,7 +169,13 @@
   }
 
   function getTrack() {
-    return mountedTrack || global.PegaStore?.state.activeTrack || 'PSA';
+    const route = global.QuilynAssessmentRoute;
+    return mountedTrack || (route?.area === 'review' && route.trackId) || global.PegaStore?.state.activeTrack || 'PSA';
+  }
+
+  /** @param {string} [suffix] */
+  function reviewHref(suffix) {
+    return global.QuilynRoutes.assessment(getTrack(), 'review', suffix);
   }
 
   /**
@@ -677,7 +683,7 @@
 
   /* Dashboard */
   function renderDashboard() {
-    var progress = location.hash === '#review/progress';
+    var progress = global.QuilynAssessmentRoute?.page === 'progress';
     /** @type {HTMLElement} */ (r('lobby')).hidden = progress;
     /** @type {HTMLElement} */ (r('detail')).hidden = !progress;
     var stats = getStats();
@@ -830,7 +836,13 @@
       /* dashboard */
       '<section id="rv-dashboard" class="v-hide">' +
       '<div>' +
-      '<div id="rv-lobby"><header class="assessment-scene"><a class="assessment-track" href="#home"><svg class="i" aria-hidden="true"><use href="#i-path"/></svg><span id="rv-track"></span></a><h2 id="rv-lobby-title" tabindex="-1">Smart Review</h2><p id="rv-session-note"></p><button class="v-btn v-primary" id="rv-btn-start">Start review</button></header><nav class="journey-links"><a href="#review/progress">Review progress</a><a href="#mistakes">Mistakes notebook</a></nav></div><div id="rv-detail" hidden><a class="route-back" href="#review">Back to Smart Review</a><h2 id="rv-progress-title" class="review-heading" tabindex="-1">Review progress</h2><p id="rv-track-detail"></p>' +
+      '<div id="rv-lobby"><header class="assessment-scene"><a class="assessment-track" href="#' +
+      esc(encodeURIComponent(getTrack())) +
+      '"><svg class="i" aria-hidden="true"><use href="#i-path"/></svg><span id="rv-track"></span></a><h2 id="rv-lobby-title" tabindex="-1">Smart Review</h2><p id="rv-session-note"></p><button class="v-btn v-primary" id="rv-btn-start">Start review</button></header><nav class="journey-links"><a href="' +
+      esc(reviewHref('progress')) +
+      '">Review progress</a><a href="#mistakes">Mistakes notebook</a></nav></div><div id="rv-detail" hidden><a class="route-back" href="' +
+      esc(reviewHref()) +
+      '">Back to Smart Review</a><h2 id="rv-progress-title" class="review-heading" tabindex="-1">Review progress</h2><p id="rv-track-detail"></p>' +
       '<div class="stats-row" id="rv-stats-row"></div><div class="review-board"><div class="v-card">' +
       '<h2>Topic mastery</h2><p class="v-muted">Cards reach mastery in Box 5. These counts show your progress, not exam weights.</p>' +
       '<div class="domain-grid" id="rv-domain-grid"></div>' +
@@ -901,7 +913,17 @@
     currentKey = null;
     _root = null;
     _sidebarEl = sidebarEl || null;
-    mountedTrack = global.PegaStore?.state.activeTrack || null;
+    const route = global.QuilynAssessmentRoute;
+    mountedTrack = route?.area === 'review' ? route.trackId : global.PegaStore?.state.activeTrack || null;
+    if (route?.page === 'unavailable') {
+      contentEl.innerHTML =
+        '<section class="pa-empty"><h1 tabindex="-1">Review page unavailable</h1><p>' +
+        '<a href="' +
+        esc(reviewHref()) +
+        '">Back to Smart Review</a></p></section>';
+      contentEl.querySelector('h1')?.focus();
+      return;
+    }
 
     contentEl.innerHTML = getHTML();
     /** @type {HTMLElement} */ (document.getElementById('paContent')).focus({ preventScroll: true });
@@ -955,6 +977,7 @@
     Promise.all([
       global.QuilynRuntime.json('data/registry.json'),
       global.QuilynRuntime.learning ? global.QuilynRuntime.learning() : Promise.resolve(),
+      global.QuilynRuntime.folio?.().catch(() => null),
     ])
       .then(function (results) {
         return results[0];
@@ -965,12 +988,13 @@
           return t.trackId === activeTrackId;
         })[0];
         if (!track) throw new Error(activeTrackId + ' track not found in registry.json');
+        var title = global.QuilynFolio?.trackLabel(track) || track.trackName;
         var label = r('track');
-        if (label) label.textContent = track.trackName;
+        if (label) label.textContent = title;
         var detailLabel = r('track-detail');
         var summaryLabel = r('summary-track');
-        if (summaryLabel) summaryLabel.textContent = track.trackName;
-        if (detailLabel) detailLabel.textContent = track.trackName;
+        if (summaryLabel) summaryLabel.textContent = title;
+        if (detailLabel) detailLabel.textContent = title;
         var mods = track.modules.filter(function (m) {
           return m.ready !== false;
         });
@@ -1010,7 +1034,7 @@
         } else {
           showSec('dashboard');
           renderDashboard();
-          r(location.hash === '#review/progress' ? 'progress-title' : 'lobby-title')?.focus({ preventScroll: true });
+          r(route?.page === 'progress' ? 'progress-title' : 'lobby-title')?.focus({ preventScroll: true });
         }
       })
       .catch(function (err) {

@@ -28,7 +28,8 @@
       : undefined;
     const currentTab = position?.tab || 'guide';
     const prefix = '#' + d.track.trackId + '/' + d.next.id + '/';
-    const name = d.track.trackName.replace(/^Pega Certified /, 'Pega / ').replace(/^(Tricentis|ISTQB) /, '$1 / ');
+    const name =
+      d.trackLabel || d.track.trackName.replace(/^Pega Certified /, 'Pega / ').replace(/^(Tricentis|ISTQB) /, '$1 / ');
     const labels = ['Study guide', 'Exam pitfalls', 'Practice quiz'];
     const actions = [
       complete ? 'Revisit lesson' : d.resuming ? 'Continue lesson' : 'Start lesson',

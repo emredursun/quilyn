@@ -9,6 +9,7 @@ function shelf(phone = false, preferences = {}, registry = tracks) {
   vm.runInNewContext(fs.readFileSync('core/js/folio.js', 'utf8'), { window });
   const result = {};
   const root = {
+    dataset: {},
     querySelector(s) {
       return {
         insertAdjacentHTML(where, html) {
@@ -23,7 +24,7 @@ function shelf(phone = false, preferences = {}, registry = tracks) {
       };
     },
     querySelectorAll(s) {
-      return s === '.volumes,.ledge,.continue'
+      return s === '.volumes,.ledge'
         ? [
             {
               toggleAttribute(name, value) {
@@ -42,8 +43,13 @@ function shelf(phone = false, preferences = {}, registry = tracks) {
   result.key = (key) => root.onkeydown({ key, target: { closest: () => true }, preventDefault() {} });
   return result;
 }
-test('Folio first shelf and list expose the registry without demo data', () => {
+test('Folio defaults to the illustrated catalogue and Shelf exposes the same registry', () => {
   const view = shelf();
+  assert.equal(view.shelfHidden, true);
+  assert.equal(view.hidden, false);
+  assert.match(view.html, /data-presentation="list".*Preparation tracks/s);
+  assert.equal((view.html.match(/class="book-preview"/g) || []).length, tracks.length);
+  view.click({ view: 'shelf' });
   assert.match(view.covers, /#CTFL.*volume front" href="#PSSA".*#TDS1/s);
   assert.match(view.html, /Choose a book to start/);
   for (const track of tracks) assert.ok(view.html.includes('href="#' + track.trackId + '"'));
@@ -63,6 +69,7 @@ test('Folio first shelf and list expose the registry without demo data', () => {
 });
 test('Phone arrows and keyboard move a single book, wrap, and retain focus', () => {
   const view = shelf(true);
+  view.click({ view: 'shelf' });
   view.key('ArrowLeft');
   assert.match(view.covers, /front" href="#CTFL"/);
   assert.equal(view.focus, '.front');

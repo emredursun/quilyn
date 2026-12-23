@@ -86,6 +86,7 @@ test('due cards and weak modules come first, and a passed exam date is flagged',
     }),
   });
   assert.equal(app.text('.sp-task-next h4'), 'Scheduled review');
+  assert.equal(app.$('.sp-task-next .sp-task-actions a').hash, '#track/PBA/review');
   assert.match(app.text('.sp-agenda'), /1 previously studied cards are due/);
   assert.match(app.text('.sp-outlook'), /Your saved exam date has passed/);
 });
@@ -104,6 +105,7 @@ test('a finished track is offered recall practice', async (t) => {
     }),
   });
   assert.match(app.text('.sp-agenda'), /Full mock practice/);
+  assert.ok(app.$('.sp-agenda a[href="#track/PBA/mock"]'));
   assert.match(app.text('.sp-agenda'), /Recall: /);
 });
 

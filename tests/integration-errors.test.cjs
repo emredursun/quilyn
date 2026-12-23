@@ -80,9 +80,8 @@ async function withWorker(t, worker, options) {
 
 test('a waiting app update is offered, held back during an exam, then applied', async (t) => {
   const worker = fakeServiceWorker({ waiting: true });
-  const app = await withWorker(t, worker, { hash: '#mock/sets' });
+  const app = await withWorker(t, worker, { hash: '#track/PSA/mock/sets' });
   await app.find('#quilyn-update');
-  app.click(await app.find('[data-choose-track="PSA"]'));
   assert.deepEqual(worker.registered, ['sw.js']);
   assert.match(app.text('#quilyn-update'), /An app update is ready/);
 

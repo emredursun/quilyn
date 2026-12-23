@@ -25,7 +25,14 @@ test('a question with six options labels every option with a letter', async (t) 
 for (const hash of ['#plan', '#history', '#library']) {
   test(`${hash} still opens when the stored track no longer exists`, async (t) => {
     const app = await start(t, { hash, storage: universal('REMOVED-TRACK') });
-    if (hash !== '#library') app.click(await app.find('[data-choose-track="PSA"]'));
+    if (hash !== '#library') {
+      await app.find('.q-folio');
+      assert.equal(app.window.location.hash, '#shelf');
+      assert.equal(app.window.QuilynActiveTrackId, '');
+      app.go('#PSA');
+      await app.find('quilyn-summit');
+      app.go(hash);
+    }
     await app.find({ '#plan': '.sp-view', '#history': '.jl-view', '#library': '.lib-view' }[hash]);
     assert.notEqual(app.$('.drawer-links a[href^="#modules"]').hash, '#modules/REMOVED-TRACK');
   });

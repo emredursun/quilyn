@@ -63,4 +63,5 @@ interface QuilynRoute {
   moduleId: string | null;
   tab?: string | null;
   section?: string | null;
+  assessmentTrack?: string;
 }

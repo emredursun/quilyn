@@ -1,102 +1,66 @@
 # Quilyn screen map
 
-Approved navigation design for Quilyn. The visual system for Folio and Zirve carries through to the common shell. An independent UX architect designed the route hierarchy. A second reviewer verified the corrected prototype paths for completion, exit, first track selection, Back and focus.
+Library is the application home. Track activities are available from the selected preparation track. The navigation uses the approved Folio and Zirve visual system.
 
-## Application home and study home
+## Screen hierarchy
 
-**Library** is the application home. Opening Quilyn at the bare URL or selecting the Quilyn logo or wordmark opens the Library. Shelf and List are two presentations of the same Library. Selecting a book opens the Study Path for that preparation track and makes it the active track. Shelf pages advance with 88 px arrow targets, a mouse drag or a touch swipe. A horizontal drag advances the shelf without opening a book. Vertical touch motion continues to scroll the page.
+A Library book represents a preparation track. A module is one lesson within that track. Smart Review and Mock Exams operate on the selected track.
 
-**Study Path** is the home for the active preparation track. The Study Path link stays visible on the Library and opens the last explicitly selected preparation track in one action. Opening and browsing the Library keep the learner's active track. A separate **Continue reading** or **Continue learning** action opens the saved position it names. The global Study Path link consistently opens the track overview.
+```mermaid
+flowchart TD
+    L["Library · Shelf / List"]
+    L -->|"Choose a book"| T["Selected preparation track"]
+    T --> S["Study Path"]
+    T --> R["Smart Review"]
+    T --> E["Mock Exams"]
+    S --> M["All modules → Module overview → Lesson activities"]
+    R --> P["Review progress / Review session → Summary"]
+    E --> X["Practice sets → Setup → Attempt → Results"]
+```
 
-## Global navigation
-
-| Placement | Left to right |
+| Screen | Entry and next action |
 | --- | --- |
-| Desktop navigation | Library · Study Path · Smart Review · Mock Exams |
-| Desktop utilities | Search · Bookmarks · Menu |
-| Mobile dock | Library · Study · Review · Exams · Menu |
-| Mobile top bar | Quilyn · Search · Bookmarks |
+| Library | The bare URL, logo and Library link open the same catalogue. The illustrated List is the initial presentation. An explicit Shelf or List choice is remembered while browsing, and Back restores the view and focused book. Any book opened from Shelf, List or search lands on that track’s Study Path. |
+| Study Path | The track’s default screen. It shows the original Zirve overview and next lesson. **All modules** opens its own directory. A module opens its overview or the exact named activity from a saved item. |
+| Smart Review | A tab within the selected track. It opens that track’s illustrated review lobby with access to review progress and sessions. |
+| Mock Exams | A tab within the selected track. It opens that track’s illustrated exam lobby with access to its practice sets, saved attempts and results. |
+| Shared utilities | Search and Menu can open anywhere. Search results for books open Study Path. Results for modules, bookmarks and records open the exact item with its track. Study plan, bookmarks, history and mistakes keep their existing track scope and display that context. |
 
-Use the full destination names as accessible names at every width. Use a 76 px desktop header and a 68 px mobile header, with a separate mobile dock that includes the safe-area inset. Keep the primary order, slot widths, control positions and shell height stable across ordinary destinations at a given width. Active state changes the indicator and text color with a visible focus treatment and no width change. Use fixed positions for utilities and reserve their spacing on empty screens. Switch to the mobile arrangement before the desktop links collide in a narrow or zoomed window.
+## Navigation on desktop and mobile
 
-Use real links for navigable destinations. Mark the matching link with `aria-current="page"` where it denotes the exact destination. For a child route, preserve the parent's visual selection and expose it as the current section, with the current screen identified by its heading and breadcrumb. Menu is a button with expanded state.
+- The application header uses a 76 px desktop height and a 68 px mobile height with a separate mobile dock. The wordmark, Library link and utilities retain fixed positions within each layout. The Library entry is always available on ordinary screens. Outside a track, a **Study Path** shortcut is available when a learner has an explicitly selected track. It opens the track overview. A named **Continue reading** action keeps its separate meaning and opens the saved lesson position.
+- Inside a track, a single local navigation row shows the preparation track name and the three sibling destinations in the same order. Only this row contains Review and Exams. The track name uses the same label as the Library book. The Study Path shortcut outside the track gives way to the local Study Path link inside it.
+- On mobile, keep Library and Menu in their application positions. The contextual row remains visible above the current workspace content at the narrowest supported widths. Keep all three destinations in the row using clear wrapping, keyboard focus and at least 44 px hit targets. No assessment tab is moved into the hamburger menu. Use links with `aria-current` for current-page or parent-section state.
+- **Change track** opens the same Library. Folio uses the original large covers on Shelf and smaller covers in the navy catalogue. The track overview and both assessment lobbies retain their original artwork.
+- Active assessment sessions keep their dedicated controls and identify the track. A summary, result or answer walkthrough returns to the workspace shell with the assessment tab selected. An active mock exam can be saved and exited through its existing control. Moving between screens never marks it abandoned or changes its stored deadline.
 
-| Main destination | Selected on |
+## URLs and return behaviour
+
+| Destination | Route contract |
 | --- | --- |
-| Library | My Library, including Shelf and List |
-| Study Path | The track overview, module directory, module overview, guide, pitfalls, quiz, recap, Study Plan and Bookmarks |
-| Smart Review | Review lobby, review progress, review summary |
-| Mock Exams | Exam lobby, sets, setup, results and answer walkthrough |
+| Library | `/` or `#shelf`. Library selection always opens the chosen track overview. |
+| Study Path and lessons | Keep `#<track>`, `#modules/<track>` and the existing `#<track>/<module>/<activity>` links. These already carry their track. |
+| Track review | `#track/<id>/review` and `#track/<id>/review/progress`. |
+| Track exams | `#track/<id>/mock`, `#track/<id>/mock/sets` and `#track/<id>/mock/sets/<set>`. A linked result resolves to the exact attempt and track. |
+| Legacy aliases | Resolve `#home`, `#review`, `#mock` and their existing subroutes using the valid track saved with that history entry, then the learner’s explicitly selected track. A visit with no valid track opens Library. A known track in a link opens directly on a fresh browser. |
+| Missing target | An unknown track offers Library. A missing module returns to the correct track directory. An unavailable assessment set or result stays within that track’s assessment area and explains the specific recovery action. |
 
-Shared tools such as Attempt History, Mistakes, Concepts and What’s New have their own heading and a current item in Menu. Search, settings and Menu preserve the underlying route. Search and Bookmarks stay in the same positions in the shell. Bookmarks opens the collection. A separate **Bookmark this lesson** control belongs beside the lesson title or within its actions.
+Switching tracks starts at the new Study Path. Set IDs, review progress, attempt IDs and lesson identifiers stay with their owning track. Back and Forward resolve the track from the visited entry, restore the originating list’s filter, scroll and focus where applicable, and leave the learner’s saved assessment data intact.
 
-## Routes and direct transitions
+## Acceptance checks
 
-Track and module identifiers below are placeholders. Keep existing linked routes readable and do not move preparation content between tracks.
-
-| Screen or state | Route | Main transitions |
-| --- | --- | --- |
-| Library | `/` or `#shelf` | Select a track book → Study Path. Switch Shelf/List within Library. Continue → named saved lesson. |
-| Study Path | `#<track>`. `#home` resolves to the active track. | Continue to the suggested activity, open the current module overview or open **All modules**. |
-| Module directory | `#modules/<track>`. `#modules` resolves to the active track's directory. | Search or filter within the track. Select a module → module overview. Return to Study Path. |
-| Module overview | `#<track>/<module>/overview` | Open Study Guide, Exam Pitfalls, Practice Quiz, Quick Recap or named resume action. A reference module offers its reading material. |
-| Lesson and quiz | `#<track>/<module>/<section>`. Keep `#<track>/<module>` and `…/resume` working. | Move between available activities and back to the module overview. Quiz results offer wrong-answer practice, review of the study guide and return to the module overview. |
-| Smart Review lobby and progress | `#review`, `#review/progress` | Start a review session, view progress or open Mistakes. Progress returns to the lobby. |
-| Smart Review session and summary | Session states under `#review` | Grade → next card → summary. Exit or return to lobby. |
-| Mock Exams lobby, sets and setup | `#mock`, `#mock/sets`, `#mock/sets/<set>` | Browse or resume a saved attempt. Explicitly start the set after reviewing its mode and duration. Setup returns to sets. |
-| Mock exam attempt, results and walkthrough | Session states opened from the selected set | Pause in practice mode. **Save and exit** returns to the list. **Abandon attempt** confirms a discard. Submit → results. Review answers → walkthrough → results. Back to practice sets → sets. |
-| Study Plan | `#plan` | Open a scheduled lesson or return to Study Path. |
-| Bookmarks | `#plan/bookmarks` | Open the saved track and lesson. Back returns to the same bookmark list. |
-| Attempt History and Mistakes | `#history`, `#mistakes` | Filter and inspect records. Mistakes can launch a retry. Relevant recorded attempts must remain viewable. |
-| Concepts, What’s New and reading guides | `#library`, `#updates`, `learn/` | Open the linked material and retain a way back to the originating list or screen. |
-| Search, Settings and Menu | Overlays | Closing restores the triggering control. A chosen search result opens its exact destination. |
-
-The internal `#library` route serves **Concepts**. Keep the visible label **Library** for the certification catalog and the logo target `#shelf`.
-
-## Assessment navigation
-
-| State | Navigation behavior |
+| Scenario | Expected result |
 | --- | --- |
-| Lesson quiz, feedback and results | Keep the standard shell. Preserve selected answers, grading and the resume position according to the existing quiz rules. |
-| Smart Review session | Present dedicated session controls with track, card position, Exit and Next/Results. Exiting early preserves graded work and gives accurate partial status. |
-| Active mock attempt and pause | Present dedicated controls with set, mode, timer, progress and an explicit recovery or exit action. Practice can pause. Simulation still uses its saved deadline. |
-| Smart Review summary, mock results and answer walkthrough | Restore the standard shell. Provide a clear parent action and keep the result linked to its completed attempt. |
+| Fresh visit without learner data | A single Library catalogue. No default track is chosen. Only after selecting a book do the three track tabs appear. |
+| Choose one Library book, then a different book | Each opens its own Study Path. Switching among the three tabs changes the page while keeping the same track. No second catalogue appears. |
+| Open an assessment deep link in a new tab or reload | The named track, tab and valid set or attempt remain the same even when the most recently used track differs. |
+| Open and return from a module, search result or saved item | In-page parent links have a predictable target. Browser Back restores the original list, item or overlay and relevant focus. |
+| Leave and resume an active assessment | The correct attempt and its answers and deadline remain intact. Completed or expired attempts follow the existing assessment rules. The exact completed result remains accessible. |
+| Compare standard screens on desktop and mobile | The application header geometry stays stable at each width. Track identity and local tab selection are clear. Validate keyboard navigation, touch, zoom and 320 px layout. Check that the existing illustrations and Library presentation still match the approved visual baseline. |
 
-Browser Back is navigation. It must preserve the state the learner can resume and must never submit, quit, abandon or restart an exam as an implicit effect. If a browser action cannot show the original attempt, offer the latest valid saved session or completed result. Completion in another tab wins over a stale Resume, Start fresh or Submit. Start Fresh and explicit abandonment remain separate actions with their own confirmation.
+## Assessment and history details
 
-## Context and recovery
-
-- An unopened Library can be browsed with no track chosen. If Study Path, Smart Review or Mock Exams is requested before a track has been chosen, offer a track selection with the requested destination visible. Selecting a track continues to that destination. A stored, valid track or a track-specific deep link skips the selection step. A store default alone is insufficient to imply a learner's choice.
-- Show the active preparation track by name on track-specific screens. Switching a track via the menu keeps the task family where meaningful, so Review changes to the chosen track's Review lobby and Mock Exams changes to its Exams lobby. Set indices, lesson IDs and progress views are scoped to their track. A switch in a lesson opens the new track's Study Path.
-- Track selections and lesson deep links update the active track. Global destinations keep the active track intact. A historical entry retains the context it was opened with, including the track matching its record or assessment set.
-- On return to Library restore Shelf or List and its last position. Back from a module to the directory restores filter, scroll and the triggering module. Back from search or a record link restores the original result, filter and scroll. An in-app parent action has a predictable destination for visitors who arrive directly from an external link. Intra-module sections can replace the current history entry while retaining their deep link and parent destination.
-- Within a track, a missing or unavailable lesson can return to that track's directory. Keep source-only references accessible without requiring an assessment. An unknown track offers Library recovery. Offline and no-bank screens keep the current track visible and provide an actionable return or retry.
-- Dismissing an overlay restores its trigger. A new page focuses its content heading or, for a returned list, its prior item. Keep all global routes accessible by keyboard, reserve the same controls on desktop and mobile, and leave touch targets at least 44 CSS pixels.
-
-## Implementation and verification
-
-1. Define one route resolver for the current area, view, track, parent destination and standard or focused shell. Preserve existing hashes, lesson bookmarks and learner storage. Keep saved return context with its history entry.
-2. Apply the same header and dock to Shelf, Study Path and both assessment areas. Remove the route-dependent geometry and duplicate Library shortcut. Feed active state, contextual labels and parent links from the resolver.
-3. Connect existing module, assessment and utility renderers to the resolver. Represent mock answering and the answer walkthrough as separate phases, so only the active attempt hides global navigation. Keep stale-tab and timeout guards at the state boundaries.
-4. Verify before release using keyboard and touch Chrome. Test narrow widths at 320 and 390 px, the 768 px tablet layout, both sides of the layout breakpoint and 1024 and 1440 px desktop widths. Check stable geometry, keyboard focus, 44 px controls, reduced motion, zoom, safe areas and both themes.
-
-| Acceptance check | Expected behavior |
-| --- | --- |
-| Open the logo from any standard destination | Library opens and remembers Shelf or List. Study Path stays visible and takes one action to reopen the active track, even when its book is off screen. |
-| First visit, known track, invalid track | A track-dependent destination offers a picker when needed, returns to the requested area after selection, and honors a valid track deep link. |
-| Compare header geometry within a viewport | Header height, primary link positions and tool positions match across Library, Study Path, module, Review and Exams. The focus layout is the single documented phase-based exception. |
-| Traverse history after switching tracks | Back and Forward find the original track, module, directory filters or utility view. Reload resolves the same track context. |
-| Open and resume study material | Guide, pitfalls, quiz and recap return to their module. Reference material opens without adding assessment requirements. Resume restores the saved position. |
-| Leave and resume an assessment | Quiz drafts retain their normal resume behavior. Smart Review distinguishes partial and complete sessions. A mock assessment survives save and exit, browser Back and reload without changing the simulation deadline. A stale tab cannot overwrite a completed attempt. |
-| Read completed results | Both assessment summaries and the mock walkthrough restore global navigation. The walkthrough returns to the same result and contains no live submission action. |
-
-### Baseline evidence
-
-The 1440 px production-equivalent preview has a 104 px header in Folio and Zirve and a 76 px header in the assessment lobbies. Library hides the desktop Study Path link. The existing logo already points to Library. These are measurable shell differences, independent of the illustrations.
-
-- [Shell height, alignment and hidden Study Path](../core/css/shell.css#L40)
-- [Global logo target](../index.html#L155)
-- [Lesson toolbar visibility](../core/css/studio.css#L363)
-- [Track switching by route](../core/js/track-switcher.js#L117)
-- [Existing assessment shell hiding](../core/css/views.css#L660)
-- [Production review evidence](https://github.com/emredursun/quilyn/actions/runs/51442480138)
+- Selecting a practice set shows its setup before starting an attempt. A saved attempt opens through an explicit Resume action. Simulation continues against its original deadline, including while another screen or tab is open.
+- Practice mode can pause and be saved. Starting fresh and abandoning an attempt use their existing explicit confirmations. Back and Forward preserve work and do not write completion or abandonment. A completed record wins over stale controls.
+- Smart Review distinguishes a partial session from a complete one. Results and walkthroughs restore the track navigation, with no live submission action in the walkthrough.
+- Search, Menu and Settings use their existing focus restoration. The track name and selected tab orient the learner on real navigation links. Completed result URLs resolve the attempt owner from the saved record.

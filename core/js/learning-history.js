@@ -577,7 +577,13 @@
         return attempt.id === exactId && attempt.kind === 'mock' && attempt.status === 'completed';
       });
       root.innerHTML =
-        '<nav class="jl-links"><a href="#history">Attempt history</a></nav>' +
+        '<nav class="jl-links">' +
+        (track
+          ? '<a href="#history">Attempt history</a><a href="' +
+            esc(global.QuilynRoutes.assessment(track, 'mock', 'sets')) +
+            '">Practice sets</a>'
+          : '<a href="#shelf">Library</a>') +
+        '</nav>' +
         (exact
           ? '<h2 tabindex="-1">' +
             esc(exact.name) +
@@ -1027,8 +1033,9 @@
   }
   /**
    * @param {QlRevisionPlan} plan
+   * @param {string} [track]
    */
-  function revisionHTML(plan) {
+  function revisionHTML(plan, track) {
     return (
       '<section class="jl-revision" aria-label="Suggested revision"><h3>What to study next</h3><p>Suggestions use incorrect answers in this attempt. Unanswered questions are counted separately.</p>' +
       (plan.unanswered
@@ -1074,7 +1081,9 @@
             .join('') +
           '</ol>'
         : '<p>No targeted topic suggestions from answered questions. Review the explanations or schedule a later Smart Review session.</p>') +
-      '<p><a href="#mistakes">Open mistakes notebook</a> · <a href="#review">Smart Review</a></p></section>'
+      '<p><a href="#mistakes">Open mistakes notebook</a>' +
+      (track ? ' · <a href="' + esc(global.QuilynRoutes.assessment(track, 'review')) + '">Smart Review</a>' : '') +
+      '</p></section>'
     );
   }
 
@@ -1085,7 +1094,7 @@
    * @param {number[][]} answers
    */
   function mountRevision(target, track, questions, answers) {
-    if (target && track) target.innerHTML = revisionHTML(revisionPlan(track, questions, answers));
+    if (target && track) target.innerHTML = revisionHTML(revisionPlan(track, questions, answers), track.trackId);
   }
   /**
    * @param {ParentNode} root

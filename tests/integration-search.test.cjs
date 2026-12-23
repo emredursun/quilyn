@@ -19,7 +19,7 @@ test('searching finds a module, highlights the match and opens it', async (t) =>
   assert.equal(overlay(app).getAttribute('role'), 'dialog');
   assert.equal(app.document.activeElement.id, 'pa-srch-input');
   assert.equal(app.$('.pa-app').inert, true);
-  assert.match(app.text('#pa-srch-results'), /Search modules, topics and concepts across all tracks/);
+  assert.match(app.text('#pa-srch-results'), /Search preparation tracks, modules, topics and concepts/);
 
   type(app, meta.name);
   await app.find('.pa-srch-item');
@@ -35,13 +35,27 @@ test('searching finds a module, highlights the match and opens it', async (t) =>
   await app.find('.pa-tabs');
 });
 
+test('a preparation track search result opens its own Study Path', async (t) => {
+  const app = await start(t, { hash: '#CTFL' });
+  await openSearch(app);
+  type(app, 'Senior System Architect');
+  const book = await app.find('.pa-srch-item[href="#PSSA"]');
+  assert.match(book.textContent, /Preparation track/);
+  app.click(book);
+  await app.find('.qh-camp-title a[href="#modules/PSSA"]');
+  assert.equal(app.$('#paNavReview').hash, '#track/PSSA/review');
+  app.window.history.back();
+  await app.waitFor(() => isOpen(app), 'the originating search');
+  assert.equal(app.$('#pa-srch-input').value, 'Senior System Architect');
+});
+
 test('no matches, clearing the field, and closing by button, Escape or backdrop', async (t) => {
   const app = await start(t);
   await openSearch(app);
   type(app, 'zzzz<nothing>');
   await app.see('No learning content found for "zzzz<nothing>"', '#pa-srch-results');
   type(app, '   ');
-  await app.see('Search modules, topics and concepts across all tracks', '#pa-srch-results');
+  await app.see('Search preparation tracks, modules, topics and concepts', '#pa-srch-results');
 
   app.click('.pa-srch-close');
   assert.equal(isOpen(app), false);
@@ -62,7 +76,7 @@ test('without the concept index the search still lists modules and says so', asy
   const app = await start(t, { intercept: (file) => (file === 'data/library-index.json' ? 404 : undefined) });
   await openSearch(app);
   type(app, meta.name);
-  await app.see('Topics and concepts are unavailable. Showing module matches.', '#pa-srch-results');
+  await app.see('Topics and concepts are unavailable. Showing preparation tracks and modules.', '#pa-srch-results');
   assert.ok(app.$('.pa-srch-item'));
 });
 

@@ -79,11 +79,26 @@ test('the dashboard counts the cards available for the track', async (t) => {
   assert.equal(app.text('#rv-btn-start'), 'Review 15 Cards');
   assert.ok(app.$$('#rv-domain-grid .drow').length > 0);
   assert.equal(app.$('#rv-detail').hidden, true);
-  app.click('a[href="#review/progress"]');
+  app.click('a[href="#track/TAS1/review/progress"]');
   await app.find('#rv-detail:not([hidden])');
   assert.equal(app.document.activeElement, app.$('#rv-progress-title'));
   assert.equal(stats(app)['New Cards'], String(cards.length));
   assert.ok(!visible(app, 'card-surp'));
+});
+
+test('review progress is scoped to the track in its deep link and unavailable pages return to its lobby', async (t) => {
+  const app = await open(t, {
+    hash: '#track/TAS1/review/progress',
+    storage: { pega_universal_state: { ...state().pega_universal_state, activeTrack: 'PSSA' } },
+  });
+  assert.equal(app.window.history.state.quilynTrack, 'TAS1');
+  assert.equal(app.document.activeElement, app.$('#rv-progress-title'));
+  assert.equal(stats(app)['Total Cards'], String(cards.length));
+  assert.equal(app.$('#rv-detail .route-back').hash, '#track/TAS1/review');
+  app.go('#track/TAS1/review/missing');
+  await app.see('Review page unavailable');
+  assert.equal(app.$('.pa-empty a').hash, '#track/TAS1/review');
+  assert.equal(app.document.activeElement.textContent, 'Review page unavailable');
 });
 
 test('a full session grades by confidence, schedules the cards and summarises the result', async (t) => {
@@ -91,7 +106,7 @@ test('a full session grades by confidence, schedules the cards and summarises th
   app.click('#rv-btn-start');
   assert.ok(visible(app, 'session'));
   assert.ok(app.$('#rv-session[data-assessment-focus]:not(.v-hide)'));
-  assert.equal(app.text('#rv-session-track'), tas1.trackName);
+  assert.equal(app.text('#rv-session-track'), 'Tricentis / Automation Specialist 1');
   assert.equal(app.text('#rv-scnt-tot'), '15');
 
   // Confident and right: promoted.

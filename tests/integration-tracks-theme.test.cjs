@@ -6,98 +6,22 @@ const registry = readJSON('data/registry.json');
 const bank = readJSON('data/mock-exams.json');
 const track = (id) => registry.tracks.find((t) => t.trackId === id);
 
-const switcher = (app) => app.$('pega-track-switcher').shadowRoot;
-const trigger = (app) => switcher(app).querySelector('.trigger');
-const menuOpen = (app) => switcher(app).querySelector('.dropdown-menu').classList.contains('open');
-const pick = (app, id) => app.click(switcher(app).querySelector(`.track-option[data-id="${id}"]`));
-async function ready(app) {
-  await app.waitFor(() => trigger(app), 'the track switcher');
-}
-
-test('the track switcher lists every track and opens and closes accessibly', async (t) => {
-  const app = await start(t, { hash: '#PSA' });
-  await ready(app);
-  assert.equal(switcher(app).querySelectorAll('.track-option').length, registry.tracks.length);
-  assert.equal(trigger(app).getAttribute('aria-label'), `Learning track: ${track('PSA').trackName}`);
-  assert.equal(switcher(app).querySelector('[aria-current="true"]').dataset.id, 'PSA');
-
-  app.click(trigger(app));
-  assert.ok(menuOpen(app));
-  assert.equal(trigger(app).getAttribute('aria-expanded'), 'true');
-  app.key('Escape', {}, trigger(app));
-  assert.ok(!menuOpen(app));
-  assert.equal(switcher(app).activeElement, trigger(app));
-
-  app.click(trigger(app));
-  app.click(app.document.body);
-  assert.ok(!menuOpen(app));
-
-  // Choosing the current track only closes the menu.
-  app.click(trigger(app));
-  pick(app, 'PSA');
-  assert.ok(!menuOpen(app));
-  assert.equal(app.window.location.hash, '#PSA');
-});
-
-test('opening the track selector places its options immediately after the trigger in tab order', async (t) => {
-  const app = await start(t, { mobile: true });
-  await ready(app);
-  app.click('#paMenuToggle');
-  trigger(app).focus();
-  app.click(trigger(app));
-
-  const buttons = [...switcher(app).querySelectorAll('button:not([disabled])')];
-  assert.equal(buttons[0], trigger(app));
-  assert.equal(buttons[1], switcher(app).querySelector('.track-option'));
-  assert.ok(menuOpen(app));
-  app.key('Escape', {}, buttons[1]);
-  assert.ok(!menuOpen(app));
-  assert.equal(switcher(app).activeElement, trigger(app));
-});
-
-test('switching track updates home, progress and the stored choice', async (t) => {
-  const app = await start(t);
-  await ready(app);
-  for (const id of ['PBA', 'CTFL', 'TESTIM']) {
-    app.click(trigger(app));
-    pick(app, id);
-    if (id === 'PBA') {
-      await app.find('.qh-camp-title a');
-      assert.equal(app.window.location.hash, '#PBA');
-      app.click('.qh-camp-title a');
-    }
-    await app.find('#directory .mname');
-    assert.equal(app.window.location.hash, `#modules/${id}`);
-    assert.equal(app.$$('#directory .mname').length, track(id).modules.length);
-    assert.equal(trigger(app).getAttribute('aria-label'), `Learning track: ${track(id).trackName}`);
-    await app.see(/modules mastered/, '.module-completion');
-    await app.waitFor(() => app.stored('pega_universal_state')?.activeTrack === id, 'the choice to be saved');
-  }
-});
-
-test('a deep link to another track moves the switcher with it', async (t) => {
-  const app = await start(t);
-  await ready(app);
-  app.go('#PBA');
-  await app.waitFor(
-    () => trigger(app).getAttribute('aria-label').endsWith(track('PBA').trackName),
-    'the switcher to follow',
-  );
-});
-
-test('switching track inside Mock Exams reloads that track’s banks without leaving', async (t) => {
-  const app = await start(t, { hash: '#mock' });
-  await ready(app);
-  app.click(await app.find('[data-choose-track="PSA"]'));
+test('changing track through Library opens the new Study Path before opening its exams', async (t) => {
+  const app = await start(t, { hash: '#track/PSA/mock' });
   await app.find('.examcard');
   assert.equal(app.$$('.examcard').length, Object.keys(bank.PSA).length);
-  app.click(trigger(app));
-  pick(app, 'CTFL');
-  await app.waitFor(
-    () => app.$$('.examcard').length === Object.keys(bank.CTFL).length && app.$('#mv-duration'),
-    'CTFL',
-  );
-  assert.equal(app.window.location.hash, '#mock');
+  app.click('#paMenuToggle');
+  app.click('#paSidebar a[href="#shelf"]');
+  await app.find('.q-folio');
+  app.click('.flatlist a[href="#CTFL"]');
+  await app.find('.qh-camp-title a[href="#modules/CTFL"]');
+  assert.equal(app.window.location.hash, '#CTFL');
+  assert.equal(app.$('#mv-home'), null);
+  assert.equal(app.stored('pega_universal_state').activeTrack, 'CTFL');
+  app.click('#paNavMock');
+  await app.find('#mv-duration');
+  assert.equal(app.$$('.examcard').length, Object.keys(bank.CTFL).length);
+  assert.equal(app.window.location.hash, '#track/CTFL/mock');
 });
 
 test('the theme button toggles, persists and is applied before first paint on the next visit', async (t) => {

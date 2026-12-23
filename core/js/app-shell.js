@@ -12,6 +12,8 @@
   var htmlEl = document.documentElement;
   /** @type {QuilynShellMode | null} */
   var currentMode = null;
+  /** @type {QuilynShellContext | undefined} */
+  var currentContext;
 
   /* ── Theme ──────────────────────────────────────────────────────────── */
   function currentTheme() {
@@ -52,40 +54,70 @@
     });
   }
 
-  /* ── Nav active state ───────────────────────────────────────────────── */
+  /* ── Global and track navigation ────────────────────────────────────── */
+  function setWorkspaceLinks() {
+    var context = currentContext;
+    var track = context?.trackId || '';
+    var inside = Boolean(context?.inTrack && track);
+    var workspace = document.getElementById('paWorkspace');
+    var shortcut = document.getElementById('paNavHome');
+    var studyHref = '#' + encodeURIComponent(track);
+    if (shortcut) {
+      shortcut.hidden = inside || !track;
+      if (track) shortcut.setAttribute('href', studyHref);
+      else shortcut.removeAttribute('href');
+    }
+    ['paBookmarksLink', 'paTrackTools'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.hidden = !track;
+    });
+    if (!workspace) return;
+    workspace.hidden = !inside;
+    if (!inside) return;
+
+    document.getElementById('paTrackStudy')?.setAttribute('href', studyHref);
+    document.getElementById('paNavReview')?.setAttribute('href', global.QuilynRoutes.assessment(track, 'review'));
+    document.getElementById('paNavMock')?.setAttribute('href', global.QuilynRoutes.assessment(track, 'mock'));
+    const name = document.getElementById('paWorkspaceName');
+    if (!name) return;
+    const book = global.QuilynRegistry?.tracks.find(function (item) {
+      return item.trackId === track;
+    });
+    name.textContent = (book && global.QuilynFolio?.trackLabel(book)) || context?.trackName || track;
+    if (book && !global.QuilynFolio)
+      global.QuilynRuntime.folio()
+        .then(function (folio) {
+          if (currentContext === context) name.textContent = folio.trackLabel(book);
+        })
+        .catch(function () {
+          /* Keep the registry label when the Library feature is unavailable. */
+        });
+  }
+
   /** @param {QuilynShellMode} mode */
   function setNavActive(mode) {
-    var view = document.body?.dataset.view || '';
-    var area =
-      document.body?.dataset.area ??
-      (mode !== 'lms'
-        ? mode
-        : view === 'folio'
-          ? 'library'
-          : ['directory', 'lesson', 'overview', 'path', 'plan'].includes(view)
-            ? 'study'
-            : '');
+    var view = currentContext?.view || '';
+    var area = currentContext?.area || '';
     var hash = global.location?.hash.toLowerCase().replace(/\/+$/, '') || '';
     var childAssessment =
       mode === 'mock'
         ? document.querySelector('#mv-results:not(.v-hide), #mv-exam:not(.v-hide)')
         : mode === 'review' && document.querySelector('#rv-session:not(.v-hide), #rv-summary:not(.v-hide)');
-    document.querySelectorAll('.pa-nav a[data-nav-area]').forEach(function (a) {
-      var active = a.getAttribute('data-nav-area') === area;
+    document.querySelectorAll('.pa-nav a[data-nav-area], .track-nav a[data-nav-area]').forEach(function (a) {
+      var active = a.getAttribute('data-nav-area') === area && (area === 'library' || currentContext?.inTrack === true);
       a.classList.toggle('active', active);
       if (!active) {
         a.removeAttribute('aria-current');
         return;
       }
       var exact =
-        view === 'folio' ||
-        view === 'path' ||
-        (a.getAttribute('href') === hash && view !== 'track-picker' && !childAssessment);
+        view === 'folio' || view === 'path' || (a.getAttribute('href')?.toLowerCase() === hash && !childAssessment);
       a.setAttribute('aria-current', exact ? 'page' : 'location');
     });
     document.querySelectorAll('.drawer-links a, .pa-topbar-tools a').forEach(function (a) {
       var href = a.getAttribute('href')?.toLowerCase();
-      var exact = href === hash || (view === 'directory' && /^#modules(?:\/|$)/.test(href || ''));
+      var exact =
+        (href === hash && href !== '#shelf') || (view === 'directory' && /^#modules(?:\/|$)/.test(href || ''));
       if (exact) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
@@ -139,20 +171,11 @@
     setCrumbs('Smart Review');
     document.title = 'Smart Review — Quilyn';
     contentEl.innerHTML = '<pega-review-view>Loading Smart Review…</pega-review-view>';
+    var view = contentEl.querySelector('pega-review-view');
     if (global.QuilynRuntime && global.QuilynRuntime.review)
       global.QuilynRuntime.review().catch(function (/** @type {Error} */ err) {
-        var view = /** @type {HTMLElement} */ (contentEl).querySelector('pega-review-view');
-        if (view) view.textContent = err.message;
+        if (view?.isConnected) view.textContent = err.message;
       });
-  }
-
-  /* ── Rewrite stale nav hrefs to hash routes ─────────────────────────── */
-  function patchNavHrefs() {
-    document.querySelectorAll('.pa-nav a').forEach(function (a) {
-      var href = a.getAttribute('href') || '';
-      if (href.indexOf('mock-exams.html') >= 0) a.setAttribute('href', '#mock');
-      if (href.indexOf('review.html') >= 0) a.setAttribute('href', '#review');
-    });
   }
 
   /* ── Boot (runs after DOMContentLoaded, after engine.js registered) ─── */
@@ -183,9 +206,8 @@
       });
     }
 
-    patchNavHrefs();
     /** @type {NodeListOf<HTMLAnchorElement>} */ (
-      document.querySelectorAll('.pa-nav [data-nav-area="mock"], .pa-nav [data-nav-area="review"]')
+      document.querySelectorAll('.track-nav [data-nav-area="mock"], .track-nav [data-nav-area="review"]')
     ).forEach(function (link) {
       link.addEventListener('click', function (event) {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
@@ -196,7 +218,7 @@
           !document.querySelector('[data-assessment-focus]:not(.v-hide)')
         ) {
           event.preventDefault();
-          global.QuilynShell.renderMode(currentMode);
+          global.QuilynShell.renderMode(currentMode, currentContext);
         }
       });
     });
@@ -207,8 +229,9 @@
     /* Tear down the previous view before inserting its replacement. Custom
        element connection callbacks can run before the old node disconnects. */
     global.QuilynShell = {
-      renderMode: function (mode) {
-        setNavActive(mode);
+      renderMode: function (mode, context) {
+        currentContext = context;
+        setWorkspaceLinks();
         if (global.MockView) global.MockView.unmount();
         if (global.ReviewView) global.ReviewView.unmount();
         var sidebar = getSidebar();
@@ -220,6 +243,7 @@
           currentMode = null;
           enterReview();
         } else enterLms();
+        setNavActive(mode);
       },
     };
 

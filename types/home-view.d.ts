@@ -1,6 +1,7 @@
 // Globals published by core/js/home-view.js. Owned by that module.
 interface QlHomeData {
   track: QlTrack;
+  trackLabel?: string;
   /** The module to suggest, if any is available. */
   next?: QlModule | null;
   returning: boolean;

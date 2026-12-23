@@ -20,14 +20,17 @@
 - A small structured logger for load, storage and service worker failures.
 
 ### Changed
-- Keep Library, Study Path, Smart Review and Mock Exams in a stable navigation shell.
-  Keep the active track when browsing the Library and restore filters and focus
-  when returning from linked content.
-- Double the Shelf arrow targets and let learners drag or swipe the books.
-- Use the refined compass mark across the header, browser tabs and installed app.
+- Open Library in the illustrated catalogue, with the original covers and a separate
+  Shelf view. Restore the selected view, scroll position and focused book on Back.
+- Keep Study Path, Smart Review and Mock Exams in the selected preparation track.
+  Give assessment pages explicit track URLs and preserve older links, including
+  completed exam results and their owning track.
+- Keep the original compass across the header, browser tabs and installed app.
+  Shelf has 70.4 px arrow targets and supports mouse drag and touch swipe.
 - Save and exit a mock exam without abandoning it. Restore the standard navigation
   on results and in the read-only answer walkthrough.
 - Keep completed mock exam results safe when a second tab still has an older session open.
+  Refresh a stale Resume control without starting another attempt.
   Label the answer walkthrough, show when a Smart Review session ended early, and make
   Enter advance after grading a review card.
 - Focus Resume by default and confirm before replacing a saved mock exam. Keep the results

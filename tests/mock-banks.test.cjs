@@ -32,11 +32,12 @@ test('a first visit downloads no exams; Mock Exams loads only the active track',
   const app = await start(t);
   await app.find('.q-folio');
   assert.deepEqual(mockRequests(app), []);
-  app.go('#home');
-  app.click(await app.find('[data-choose-track="PSA"]'));
+  app.click('#paContent button[data-view="list"]');
+  app.click(await app.find('.flatlist a[href="#PSA"]'));
   await app.see('All modules');
   assert.deepEqual(mockRequests(app), []);
-  app.go('#mock/sets');
+  app.click('#paNavMock');
+  app.click(await app.find('#mv-browse'));
   await app.find('#mv-examGrid .examcard');
   assert.deepEqual(mockRequests(app), ['data/mock-exams/PSA.json']);
 });

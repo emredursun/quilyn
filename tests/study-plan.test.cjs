@@ -1,4 +1,5 @@
 const { inject } = require('./helpers/source.cjs');
+const { trackRoutes } = require('./helpers/exam.cjs');
 const test = require('node:test'),
   assert = require('node:assert/strict'),
   fs = require('node:fs'),
@@ -7,7 +8,7 @@ function setup() {
   const values = new Map(),
     notices = [];
   let fail = false;
-  const window = { addEventListener() {}, dispatchEvent: (e) => notices.push(e.detail) };
+  const window = { QuilynRoutes: trackRoutes, addEventListener() {}, dispatchEvent: (e) => notices.push(e.detail) };
   const context = {
     window,
     Date,

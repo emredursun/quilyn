@@ -237,7 +237,7 @@
 
     return (
       '<div class="pa-settings-section">' +
-      '<h4><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg> Study Activity (last 12 weeks)</h4>' +
+      '<h3><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg> Study Activity (last 12 weeks)</h3>' +
       '<div class="pa-heatmap">' +
       cells.join('') +
       '</div>' +
@@ -257,7 +257,7 @@
   /* ── Keyboard shortcuts reference ─────────────────────────────────── */
   var SHORTCUTS_HTML =
     '<div class="pa-settings-section">' +
-    '<h4><svg class="i" aria-hidden="true"><use href="#i-info"/></svg> Keyboard Shortcuts</h4>' +
+    '<h3><svg class="i" aria-hidden="true"><use href="#i-info"/></svg> Keyboard Shortcuts</h3>' +
     '<table class="pa-kbd-table">' +
     '<tr><td><kbd>Ctrl/⌘ K</kbd></td><td>Search modules, topics and concepts</td></tr>' +
     '<tr><td><kbd>A</kbd> <kbd>B</kbd> <kbd>C</kbd> <kbd>D</kbd></td><td>Select quiz option</td></tr>' +
@@ -293,28 +293,28 @@
     modal.innerHTML =
       '<div class="pa-modal">' +
       '<div class="pa-modal-header">' +
-      '<h3><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg> Settings</h3>' +
+      '<h2><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg> Settings</h2>' +
       '<button class="pa-modal-close" id="pa-settings-close" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>' +
       '</div>' +
       '<div class="pa-modal-body" id="pa-settings-body">' +
       '<div class="pa-settings-section">' +
-      '<h4>Back up this device</h4>' +
+      '<h3>Back up this device</h3>' +
       '<p>Save your scores, review cards, streaks, attempts, mistakes, preferences and bookmarks in a JSON backup. Import it on another device to pick up where you left off.</p>' +
       '<button class="pa-settings-btn primary" id="pa-export-btn"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg> Export Progress</button>' +
       '</div>' +
       '<div class="pa-settings-section">' +
-      '<h4><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg> Import Progress</h4>' +
+      '<h3><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg> Import Progress</h3>' +
       '<p>Load a previously exported file. <strong>This overwrites current progress.</strong></p>' +
       '<button class="pa-settings-btn" id="pa-import-trigger">Import from file</button>' +
       '<input type="file" id="pa-import-file" accept=".json" hidden>' +
       '</div>' +
       '<div id="pa-import-preview" hidden></div>' +
-      '<div class="pa-settings-section"><h4>Offline learning</h4><div id="quilyn-offline-panel"></div></div>' +
+      '<div class="pa-settings-section"><h3>Offline learning</h3><div id="quilyn-offline-panel"></div></div>' +
       '<div id="pa-error-reports"></div>' +
       '<div id="pa-heatmap-wrap"></div>' +
       SHORTCUTS_HTML +
       '<div class="pa-settings-section pa-settings-danger">' +
-      '<h4><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg> Reset All Progress</h4>' +
+      '<h3><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg> Reset All Progress</h3>' +
       '<p>Permanently delete quiz scores, SRS progress, streaks, attempt history, mistakes notebook, study plan and bookmarks.</p>' +
       '<button class="pa-settings-btn danger" id="pa-reset-btn">Reset Everything</button>' +
       '</div>' +

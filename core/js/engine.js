@@ -175,15 +175,6 @@
   /* Sidebar */
   function renderSidebar() {
     var track = getTrack(selectedTrackId);
-    var selection = track ? track.trackId : '';
-    // Track switcher logic now handled by <pega-track-switcher>
-    // Just sync the active track state
-    var switcher = document.querySelector('pega-track-switcher');
-    if (switcher && switcher.activeTrackId !== selection) {
-      switcher.activeTrackId = selection;
-      if (typeof switcher.render === 'function') switcher.render();
-    }
-
     var pathLink = document.querySelector('.drawer-links a[href^="#modules"]');
     if (pathLink) pathLink.setAttribute('href', track ? '#modules/' + encodeURIComponent(track.trackId) : '#modules');
   }
@@ -246,53 +237,119 @@
 
   /* Router */
   /**
-   * @returns {QuilynRoute}
+   * @param {string} track
+   * @param {QuilynAssessmentArea} area
+   * @param {string} [suffix]
    */
-  function parseHash() {
-    var h = (location.hash || '').replace(/^#/, '');
-    var parts = h.split('/').filter(Boolean);
-    if (parts.length >= 2)
-      return { trackId: parts[0], moduleId: parts[1], tab: parts[2] || null, section: parts[3] || null };
-    if (parts.length === 1) return { trackId: parts[0], moduleId: null };
-    return { trackId: null, moduleId: null };
+  function assessmentHref(track, area, suffix) {
+    return '#track/' + encodeURIComponent(track) + '/' + area + (suffix ? '/' + suffix : '');
   }
 
-  /**
-   * Resolve the destination separately from track context. A track-bound
-   * history entry keeps its original track when another is selected later.
-   * @param {QuilynRoute} hash
-   */
+  window.QuilynRoutes = { assessment: assessmentHref };
+  window.QuilynAssessmentRoute = null;
+
+  /** @returns {QuilynRoute} */
+  function parseHash() {
+    var parts = location.hash.slice(1).split('/').filter(Boolean);
+    if (parts[0] === 'track') {
+      return {
+        trackId: parts[2] === 'mock' || parts[2] === 'review' ? parts[2] : 'track',
+        assessmentTrack: parts[1] || '',
+        moduleId: parts[3] || null,
+        tab: parts[4] || null,
+        section: parts[5] || null,
+      };
+    }
+    return {
+      trackId: parts[0] || null,
+      moduleId: parts[1] || null,
+      tab: parts[2] || null,
+      section: parts[3] || null,
+    };
+  }
+
+  /** @param {QuilynRoute} hash */
+  function completedMockRecord(hash) {
+    if (hash.trackId !== 'history' || !hash.moduleId || hash.tab) return null;
+    var id = hash.moduleId;
+    try {
+      id = decodeURIComponent(id);
+    } catch (_) {}
+    return (
+      window.QuilynJournal?.read().attempts.find(function (attempt) {
+        return attempt.id === id && attempt.kind === 'mock' && attempt.status === 'completed';
+      }) || null
+    );
+  }
+
+  /** @param {QuilynRoute} hash */
   function resolveNavigation(hash) {
     var id = hash.trackId;
     var shelf = !id || id === 'shelf';
     var directory = id === 'modules';
-    var explicitTrack = getTrack(directory ? hash.moduleId : id);
+    var assessment = id === 'mock' || id === 'review' ? id : null;
+    var exactResult = id === 'history' && !!hash.moduleId && !hash.tab;
+    var record = exactResult ? completedMockRecord(hash) : null;
+    var entryTrack = getTrack(history.state?.quilynTrack)?.trackId || null;
+    var explicitId =
+      hash.assessmentTrack ?? (directory ? hash.moduleId : exactResult ? record?.track || entryTrack : id);
+    var explicitTrack = getTrack(explicitId);
+    var mockResult = exactResult && !!explicitTrack;
     var area = shelf
       ? 'library'
-      : id === 'mock' || id === 'review'
-        ? id
-        : directory || id === 'home' || id === 'plan' || explicitTrack
-          ? 'study'
-          : '';
+      : mockResult
+        ? 'mock'
+        : assessment
+          ? assessment
+          : directory || id === 'home' || id === 'plan' || explicitTrack
+            ? 'study'
+            : '';
     var view = shelf
       ? 'folio'
       : directory
         ? 'directory'
-        : explicitTrack && hash.moduleId
-          ? hash.tab === 'overview'
-            ? 'overview'
-            : 'lesson'
-          : explicitTrack || id === 'home'
-            ? 'path'
-            : id || 'folio';
+        : assessment
+          ? assessment
+          : exactResult
+            ? mockResult
+              ? 'mock-result'
+              : 'history'
+            : explicitTrack && hash.moduleId
+              ? hash.tab === 'overview'
+                ? 'overview'
+                : 'lesson'
+              : explicitTrack || id === 'home'
+                ? 'path'
+                : id || 'folio';
     var trackBound = area === 'study' || area === 'review' || area === 'mock' || id === 'history' || id === 'mistakes';
-    var track = trackBound
-      ? explicitTrack?.trackId || getTrack(history.state?.quilynTrack)?.trackId || selectedTrackId
-      : selectedTrackId;
+    var track = exactResult
+      ? explicitTrack?.trackId || null
+      : trackBound
+        ? explicitTrack?.trackId || entryTrack || selectedTrackId
+        : selectedTrackId;
     var missing =
+      (hash.assessmentTrack !== undefined && (!assessment || !explicitTrack)) ||
       (directory && !!hash.moduleId && !explicitTrack) ||
       (!shelf && !area && !['history', 'mistakes', 'library', 'updates'].includes(id || ''));
-    return { area: area, view: view, track: track, trackBound: trackBound, missing: missing };
+    return { area: area, view: view, track: track, trackBound: trackBound, missing: missing, exactResult: exactResult };
+  }
+
+  /**
+   * @param {QuilynRoute} hash
+   * @param {string} track
+   * @param {QuilynAssessmentArea} area
+   * @returns {QuilynAssessmentRoute}
+   */
+  function assessmentRoute(hash, track, area) {
+    var setNumber = Number(hash.tab);
+    var page = /** @type {QuilynAssessmentRoute['page']} */ ('unavailable');
+    if (!hash.moduleId) page = 'lobby';
+    else if (area === 'review' && hash.moduleId === 'progress' && !hash.tab) page = 'progress';
+    else if (area === 'mock' && hash.moduleId === 'sets' && !hash.section) {
+      if (!hash.tab) page = 'sets';
+      else if (/^[1-9]\d*$/.test(hash.tab) && Number.isSafeInteger(setNumber)) page = 'setup';
+    }
+    return { trackId: track, area: area, page: page, setNumber: page === 'setup' ? setNumber : null };
   }
 
   /** @param {string} track */
@@ -305,82 +362,31 @@
   }
 
   /**
-   * @param {string} track
-   * @param {boolean} fromPicker
+   * @param {boolean} [refresh]
+   * @param {boolean} [recordLoaded]
    */
-  function chooseTrack(track, fromPicker) {
-    if (!getTrack(track)) return;
-    var hash = parseHash(),
-      id = hash.trackId,
-      navigation = resolveNavigation(hash);
-    var target = location.hash;
-    if (!fromPicker) {
-      if (id === 'review' || id === 'mock') target = '#' + id;
-      else if (id === 'modules') target = '#modules/' + encodeURIComponent(track);
-      else if (!['plan', 'history', 'mistakes', 'library', 'updates'].includes(id || ''))
-        target = '#' + encodeURIComponent(track);
-      if (target === location.hash && navigation.track === track) {
-        closeSidebarMobile();
-        return;
-      }
-    }
-    rememberTrack(track);
-    if (fromPicker) history.replaceState({ ...history.state, quilynTrack: track }, '', target);
-    else history.pushState({ quilynTrack: track }, '', target);
-    route();
-  }
-
-  /** @param {string | null} destination */
-  function renderTrackPicker(destination) {
-    var label =
-      destination === 'mock'
-        ? 'Mock Exams'
-        : destination === 'review'
-          ? 'Smart Review'
-          : destination === 'plan'
-            ? parseHash().moduleId === 'bookmarks'
-              ? 'Bookmarks'
-              : 'Study Plan'
-            : destination === 'history'
-              ? 'Attempt History'
-              : destination === 'mistakes'
-                ? 'Mistakes'
-                : destination === 'modules'
-                  ? 'All modules'
-                  : 'Study Path';
-    var content = /** @type {HTMLElement} */ (document.getElementById('paContent'));
-    document.title = 'Choose a preparation track — Quilyn';
-    setCrumbs(label, null);
-    content.innerHTML =
-      '<section class="track-choice"><h1 tabindex="-1">Choose a preparation track</h1><p>Continue to ' +
-      esc(label) +
-      ' with a preparation track.</p><ul>' +
-      /** @type {QlRegistry} */ (registry).tracks
-        .map(function (track) {
-          return (
-            '<li><button type="button" class="pa-btn" data-choose-track="' +
-            esc(track.trackId) +
-            '">' +
-            esc(track.trackName) +
-            '</button></li>'
-          );
-        })
-        .join('') +
-      '</ul></section>';
-    content.querySelectorAll('button[data-choose-track]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        chooseTrack(button.getAttribute('data-choose-track') || '', true);
-      });
-    });
-    content.querySelector('h1')?.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
-  }
-
-  /** @param {boolean} [refresh] */
-  function route(refresh) {
+  function route(refresh, recordLoaded) {
     if (!registry) return;
     var hash = parseHash();
     var navigation = resolveNavigation(hash);
+    var target = '';
+    if (!navigation.missing) {
+      if (navigation.exactResult) target = '#history/' + hash.moduleId;
+      else if (navigation.trackBound && !navigation.track) target = '#shelf';
+      else if (navigation.track && hash.trackId === 'home') target = '#' + encodeURIComponent(navigation.track);
+      else if (
+        navigation.track &&
+        hash.assessmentTrack === undefined &&
+        (hash.trackId === 'mock' || hash.trackId === 'review')
+      ) {
+        target = assessmentHref(navigation.track, hash.trackId, location.hash.split('/').slice(1).join('/'));
+      }
+    }
+    if (target && target !== location.hash) {
+      history.replaceState(history.state, '', target);
+      hash = parseHash();
+      navigation = resolveNavigation(hash);
+    }
     var entry = history.state?.quilynEntry || entryPrefix + '/' + ++entrySequence;
     var key = [entry, location.hash, navigation.track].join('|');
     if (!refresh && key === renderedRoute) return;
@@ -406,6 +412,10 @@
       window._paCrumbObs.disconnect();
       window._paCrumbObs = null;
     }
+    window.QuilynAssessmentRoute =
+      !navigation.missing && navigation.track && (hash.trackId === 'mock' || hash.trackId === 'review')
+        ? assessmentRoute(hash, navigation.track, hash.trackId)
+        : null;
     if (navigation.trackBound && navigation.track && !navigation.missing) rememberTrack(navigation.track);
     document.body.dataset.area = navigation.area;
     document.body.dataset.view = navigation.view;
@@ -414,7 +424,15 @@
 
     /** @param {QuilynShellMode} mode */
     function setMode(mode) {
-      window.QuilynShell?.renderMode(mode);
+      var inTrack = navigation.trackBound && !navigation.missing && !!navigation.track;
+      var track = getTrack(inTrack ? navigation.track : selectedTrackId);
+      window.QuilynShell?.renderMode(mode, {
+        trackId: track?.trackId || null,
+        trackName: (track && (window.QuilynFolio?.trackLabel(track) || track.trackName)) || undefined,
+        area: navigation.area,
+        view: navigation.view,
+        inTrack: inTrack,
+      });
     }
     if (navigation.missing) {
       setMode('lms');
@@ -426,10 +444,19 @@
       recovery.querySelector('h1')?.focus();
       return;
     }
-    if (navigation.trackBound && !navigation.track) {
-      document.body.dataset.view = 'track-picker';
+    var request = moduleRequest;
+    var content = /** @type {HTMLElement} */ (document.getElementById('paContent'));
+    if (navigation.exactResult && !window.QuilynJournal && !recordLoaded) {
       setMode('lms');
-      renderTrackPicker(hash.trackId);
+      content.textContent = 'Loading completed result…';
+      window.QuilynRuntime.learning().then(
+        function () {
+          if (request === moduleRequest) route(true, true);
+        },
+        function (/** @type {Error} */ error) {
+          if (request === moduleRequest) content.textContent = error.message;
+        },
+      );
       return;
     }
     if (hash.trackId === 'mock' || hash.trackId === 'review') {
@@ -443,8 +470,6 @@
       return;
     }
 
-    var request = moduleRequest;
-    var content = /** @type {HTMLElement} */ (document.getElementById('paContent'));
     /** @param {Error} error */
     function loadFailed(error) {
       if (request === moduleRequest) content.textContent = error.message;
@@ -483,7 +508,7 @@
               /** @type {QlTrack} */ (getTrack(activeTrackId)),
               /** @type {string} */ (hash.moduleId),
             );
-          else window.QuilynJournal.mount(content, activeTrackId, /** @type {string} */ (hash.trackId));
+          else window.QuilynJournal.mount(content, navigation.track || '', /** @type {string} */ (hash.trackId));
         })
         .catch(loadFailed);
       return;
@@ -648,11 +673,17 @@
     var c = /** @type {HTMLElement} */ (document.getElementById('paContent')),
       request = moduleRequest;
     c.textContent = 'Loading your learning workspace…';
-    window.QuilynRuntime.home()
-      .then(function (/** @type {QuilynHomeApi} */ home) {
+    Promise.all([
+      window.QuilynRuntime.home(),
+      window.QuilynRuntime.folio().catch(function () {
+        return null;
+      }),
+    ])
+      .then(function ([home, folio]) {
         if (request !== moduleRequest) return;
         c.innerHTML = home.render({
           track: track,
+          trackLabel: folio?.trackLabel(track),
           next: next,
           returning: !!last,
           resuming: !!(last && next && next.id === last.subject),
@@ -1580,9 +1611,6 @@
 
   /* Boot */
   function boot() {
-    window.addEventListener('pega-track-changed', function (e) {
-      chooseTrack(e.detail, document.body.dataset.view === 'track-picker');
-    });
     window.QuilynMobileNav.init();
     window.addEventListener('hashchange', function () {
       route();
@@ -1626,6 +1654,7 @@
           window.QuilynProgress.read('pega_universal_state', null)
         );
         selectedTrackId = getTrack(stored?.activeTrack || null)?.trackId || null;
+        window.QuilynActiveTrackId = selectedTrackId || '';
         route();
       })
       .catch(function (/** @type {Error} */ err) {

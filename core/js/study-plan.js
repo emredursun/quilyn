@@ -443,7 +443,7 @@
         add(
           'review',
           'Scheduled review',
-          '#review',
+          global.QuilynRoutes.assessment(track.trackId, 'review'),
           10,
           due + ' previously studied cards are due. Review as many as fit in this block.',
         );
@@ -484,7 +484,7 @@
           add(
             'mock',
             'Full mock practice',
-            '#mock',
+            global.QuilynRoutes.assessment(track.trackId, 'mock'),
             examMinutes,
             'All available modules are completed. Use a mock to sample wider coverage; this is practice, not a readiness guarantee.',
           );
@@ -782,8 +782,40 @@
     var root = document.createElement('section');
     root.className = 'jl-view sp-view';
     el.replaceChildren(root);
+    var remembered = section === 'bookmarks' ? global.history.state?.quilynBookmarks : null;
+    if (remembered?.track !== track.trackId) remembered = null;
     var notice = '',
-      searchTerm = '';
+      searchTerm = remembered?.query || '';
+    /** @param {{href: string, index: number} | null} link */
+    function rememberBookmarks(link) {
+      global.history.replaceState(
+        {
+          ...global.history.state,
+          quilynBookmarks: { track: track.trackId, query: searchTerm, offset: global.scrollY, link },
+        },
+        '',
+      );
+    }
+    if (section === 'bookmarks')
+      root.onclick = function (event) {
+        if (
+          !(event.target instanceof Element) ||
+          event.defaultPrevented ||
+          event.button ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.altKey ||
+          event.shiftKey
+        )
+          return;
+        var link = event.target.closest('a[href^="#"]');
+        var href = link?.getAttribute('href');
+        if (!link || !href || href === global.location.hash) return;
+        var matching = Array.from(root.querySelectorAll('a[href^="#"]')).filter(
+          (anchor) => anchor.getAttribute('href') === href,
+        );
+        rememberBookmarks({ href, index: matching.indexOf(link) });
+      };
     function draw() {
       if (!root.isConnected) return;
       var p = preferences(track.trackId),
@@ -901,10 +933,9 @@
           /** @type {HTMLElement} */ (root.querySelector('#sp-search')).focus();
         };
       });
-      var search = /** @type {HTMLInputElement | null} */ (root.querySelector('#sp-search'));
-      if (search)
-        search.oninput = function () {
-          searchTerm = /** @type {HTMLInputElement} */ (search).value;
+      const search = /** @type {HTMLInputElement | null} */ (root.querySelector('#sp-search'));
+      if (search) {
+        function filterBookmarks() {
           var term = searchTerm.trim().toLowerCase(),
             count = 0;
           /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-bookmark-name]')).forEach(
@@ -916,18 +947,34 @@
           /** @type {HTMLElement} */ (root.querySelector('#sp-no-results')).hidden = count > 0;
           /** @type {HTMLElement} */ (root.querySelector('#sp-search-count')).textContent =
             count + ' of ' + (bookmarks.length + (p.savedSections || []).length) + ' saved items';
+        }
+        search.oninput = function () {
+          searchTerm = search.value;
+          filterBookmarks();
+          rememberBookmarks(null);
         };
-      if (search && searchTerm) {
-        search.value = searchTerm;
-        /** @type {() => void} */ (search.oninput)();
+        if (searchTerm) {
+          search.value = searchTerm;
+          filterBookmarks();
+        }
       }
     }
     draw();
     el.focus({ preventScroll: true });
     if (section === 'bookmarks') {
       var heading = /** @type {HTMLElement} */ (root.querySelector('#sp-bookmarks'));
-      heading.focus({ preventScroll: true });
-      heading.scrollIntoView({ block: 'start' });
+      if (remembered) {
+        var destination = /** @type {HTMLElement | undefined} */ (
+          Array.from(root.querySelectorAll('a[href^="#"]')).filter(
+            (anchor) => anchor.getAttribute('href') === remembered.link?.href,
+          )[remembered.link?.index]
+        );
+        (destination && !destination.closest('[hidden]') ? destination : heading).focus({ preventScroll: true });
+        global.scrollTo(0, remembered.offset);
+      } else {
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: 'start' });
+      }
     }
   }
   /** @type {Record<string, { view: string, status: string, query?: string, closed: Record<string, boolean> }>} */

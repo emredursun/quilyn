@@ -5,7 +5,7 @@
 //   QUILYN_ENV      development | preview | production
 //   QUILYN_RELEASE  release identifier, usually the commit SHA
 //   SENTRY_DSN      public Sentry DSN; empty disables error reports
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
@@ -39,14 +39,14 @@ export function build({ out = join(root, '_site'), env = process.env } = {}) {
   const dsn = env.SENTRY_DSN || '';
   if (dsn && !DSN.test(dsn)) throw new Error('SENTRY_DSN is not a valid Sentry DSN.');
 
-  // Only files git knows about (or would add): ignored course material is never published.
+  // Use publishable files present in the checkout, including newly added files for local previews.
   const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', ...PUBLISHED], {
     cwd: root,
     encoding: 'utf8',
     maxBuffer: 32 * 1024 * 1024,
   })
     .split('\0')
-    .filter(Boolean);
+    .filter((file) => file && existsSync(join(root, file)));
 
   rmSync(out, { recursive: true, force: true });
   for (const file of files) {

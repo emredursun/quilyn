@@ -11,9 +11,17 @@ interface Window {
   _paCrumbObs: IntersectionObserver | null;
   QuilynActiveTrackId: string;
   QuilynRegistry?: QlRegistry;
+  QuilynRoutes: {
+    assessment(trackId: string, area: QuilynAssessmentArea, suffix?: string): string;
+  };
+  QuilynAssessmentRoute: QuilynAssessmentRoute | null;
 }
 
-interface WindowEventMap {
-  /** Request a track selection in the current navigation context. */
-  'pega-track-changed': CustomEvent<string>;
+type QuilynAssessmentArea = 'review' | 'mock';
+
+interface QuilynAssessmentRoute {
+  trackId: string;
+  area: QuilynAssessmentArea;
+  page: 'lobby' | 'progress' | 'sets' | 'setup' | 'unavailable';
+  setNumber: number | null;
 }
