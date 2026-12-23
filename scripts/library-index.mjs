@@ -21,7 +21,7 @@ for (const track of registry.tracks)
       ...common,
       kind: 'module',
       title: common.moduleTitle,
-      text: (module.topics || []).map((t) => t.title).join(' · '),
+      text: [...new Set((module.topics || []).map((t) => t.title))].join(' · '),
       href: '#' + track.trackId + '/' + meta.id,
     });
     for (const section of module.studyGuide) {

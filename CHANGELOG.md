@@ -20,6 +20,10 @@
 - A small structured logger for load, storage and service worker failures.
 
 ### Changed
+- Focus Resume by default and confirm before replacing a saved mock exam. Keep the results
+  and review keyboard focus visible, and explain scores that round to the pass mark.
+- Keep Mistakes filters and actions in place. Move focus into practice and quiz results.
+  Match track-picker keyboard order to its layout and deduplicate concept summary labels.
 - Preserve completed mock exam results if the timer expires with a Quit confirmation open.
 - Separate the searchable module directory from Study Path. Each module has its own overview,
   and reference modules link directly to their material. Smart Review and Mock Exams have

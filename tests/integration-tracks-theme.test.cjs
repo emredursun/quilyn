@@ -39,6 +39,22 @@ test('the track switcher lists every track and opens and closes accessibly', asy
   assert.equal(app.window.location.hash, '');
 });
 
+test('opening the track selector places its options immediately after the trigger in tab order', async (t) => {
+  const app = await start(t, { mobile: true });
+  await ready(app);
+  app.click('#paMenuToggle');
+  trigger(app).focus();
+  app.click(trigger(app));
+
+  const buttons = [...switcher(app).querySelectorAll('button:not([disabled])')];
+  assert.equal(buttons[0], trigger(app));
+  assert.equal(buttons[1], switcher(app).querySelector('.track-option'));
+  assert.ok(menuOpen(app));
+  app.key('Escape', {}, buttons[1]);
+  assert.ok(!menuOpen(app));
+  assert.equal(switcher(app).activeElement, trigger(app));
+});
+
 test('switching track updates home, progress and the stored choice', async (t) => {
   const app = await start(t);
   await ready(app);

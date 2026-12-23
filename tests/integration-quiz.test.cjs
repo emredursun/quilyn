@@ -129,6 +129,7 @@ test('finishing the quiz records the score, offers a retry of the misses and res
   const pct = Math.round((score / questions.length) * 100);
   assert.equal(app.text('.pa-result .big'), `${score} / ${questions.length} (${pct}%)`);
   assert.match(app.text('.pa-result'), /Quiz complete/);
+  assert.equal(app.document.activeElement, app.$('.pa-quiz-summary'));
   const progress = app.stored('pega_lms_state').userProgress.PSA;
   assert.equal(progress.quizRecords[meta.id].highScore, pct);
   assert.equal(progress.completedModules.includes(meta.id), pct >= 70);
@@ -143,9 +144,11 @@ test('finishing the quiz records the score, offers a retry of the misses and res
 
   app.go(`#PSA/${meta.id}/quiz`);
   await app.find('.pa-retry-wrong');
+  assert.notEqual(app.document.activeElement, app.$('.pa-quiz-summary'), 'restoring results does not move focus there');
   assert.equal(app.text('.pa-retry-wrong'), `Retry wrong answers (${missed})`);
   app.click('.pa-retry-wrong');
   assert.equal(app.$$('.pa-q').length, missed);
+  assert.equal(app.document.activeElement, app.$('.pa-q .scenario'));
   answer(app, 0, questions[0].correctOptions);
   answer(app, 1, questions[1].correctOptions);
   assert.equal(app.text('.pa-result .big'), `2 / 2 (100%)`);
@@ -160,6 +163,31 @@ test('finishing the quiz records the score, offers a retry of the misses and res
   assert.equal(app.$$('.pa-q.answered').length, 0);
   assert.equal(app.text('.pqp-g'), '0');
   assert.equal(app.window.localStorage.getItem(KEY), null);
+});
+
+test('mistake search preserves focus and opens the filtered exercise on the first click', async (t) => {
+  const app = await openQuiz(t);
+  answer(app, 0, [wrongId(questions[0])]);
+  answer(app, 1, [wrongId(questions[1])]);
+  app.go('#mistakes');
+  await app.see('2 matching records', '#jl-count');
+
+  const search = app.$('#jl-search');
+  const practice = app.$('#jl-retry');
+  search.focus();
+  search.value = questions[0].scenario;
+  search.dispatchEvent(new app.window.Event('input', { bubbles: true }));
+  assert.equal(app.document.activeElement, search);
+  assert.equal(app.text('#jl-count'), '1 matching records');
+  search.dispatchEvent(new app.window.Event('change', { bubbles: true }));
+  assert.equal(app.$('#jl-retry'), practice);
+
+  practice.focus();
+  app.click(practice);
+  assert.equal(app.$$('.pa-q').length, 1);
+  assert.equal(app.text('.pa-q .scenario'), questions[0].scenario);
+  assert.equal(app.document.activeElement, app.$('.pa-q .scenario'));
+  assert.equal(practice.disabled, true);
 });
 
 for (const [name, misses, message] of [

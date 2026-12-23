@@ -27,6 +27,9 @@ function node() {
     addEventListener: (k, fn) => (handlers[k] = fn),
     appendChild: (c) => children.push(c),
     prepend() {},
+    getClientRects() {
+      return [];
+    },
     scrollIntoView() {},
     querySelector() {
       return null;

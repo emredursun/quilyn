@@ -4,6 +4,20 @@ const test = require('node:test'),
   vm = require('node:vm');
 const registry = JSON.parse(fs.readFileSync('data/registry.json')),
   index = JSON.parse(fs.readFileSync('data/library-index.json'));
+test('module summaries list each topic title once, in its original order', () => {
+  const entries = index.entries.filter((entry) => entry.kind === 'module');
+  const affected = entries.find((entry) => entry.track === 'TAS1' && entry.moduleTitle === 'Section 0 - Introduction');
+  assert.ok(affected);
+  assert.match(affected.text, /Primary documentation/);
+  assert.equal((affected.text.match(/Primary documentation/g) || []).length, 1);
+  for (const entry of entries) {
+    const track = registry.tracks.find((track) => track.trackId === entry.track);
+    const meta = track.modules.find((module) => module.id === entry.module);
+    const module = JSON.parse(fs.readFileSync(meta.file));
+    const titles = (module.topics || []).map((topic) => topic.title);
+    assert.equal(entry.text, [...new Set(titles)].join(' · '), entry.module);
+  }
+});
 test('every library result resolves to an existing lesson and stable topic; metadata is not invented', () => {
   for (const e of index.entries) {
     const track = registry.tracks.find((t) => t.trackId === e.track),

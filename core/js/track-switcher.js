@@ -153,7 +153,7 @@
 :host{display:flex;flex-direction:column;font-family:var(--pa-font);color:var(--pa-ink)}
 button{display:flex;align-items:center;gap:12px;min-height:48px;color:inherit;background:none;font:inherit;border:none;text-align:left;cursor:pointer;padding:12px}
 button:focus-visible{outline:2px solid var(--pa-brand);outline-offset:-3px}
-.trigger{order:-1;background:var(--pa-surface-2);border-radius:12px;width:100%;justify-content:space-between}
+.trigger{background:var(--pa-surface-2);border-radius:12px;width:100%;justify-content:space-between}
 .label{display:block;color:var(--pa-muted);font-size:.85rem}
 .name{font-weight:700}
 svg{width:20px;height:20px;flex-shrink:0}
@@ -166,6 +166,18 @@ button:hover{background:var(--pa-nav-hover-bg)}
 .track-icon{display:flex;flex-shrink:0}
 .track-id{display:block;font-size:.82rem;color:var(--pa-muted)}
 </style>
+
+        <button type="button" class="trigger" aria-label="Learning track: ${escapeHtml(activeTrack.trackName)}" aria-controls="track-options" aria-expanded="${this.isOpen}">
+          <span class="info">
+            <span class="label">Learning track</span>
+            <span class="name">
+              ${escapeHtml(activeTrack.trackName)}
+            </span>
+          </span>
+          <svg class="chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
 
         <div class="dropdown-menu" id="track-options">
           ${this.tracks
@@ -182,18 +194,6 @@ button:hover{background:var(--pa-nav-hover-bg)}
             )
             .join('')}
         </div>
-
-        <button type="button" class="trigger" aria-label="Learning track: ${escapeHtml(activeTrack.trackName)}" aria-controls="track-options" aria-expanded="${this.isOpen}">
-          <span class="info">
-            <span class="label">Learning track</span>
-            <span class="name">
-              ${escapeHtml(activeTrack.trackName)}
-            </span>
-          </span>
-          <svg class="chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </button>
       `;
 
       /** @type {HTMLElement} */ (

@@ -571,9 +571,8 @@
       status = 'active',
       confidence = 'all',
       query = '';
-    function draw() {
-      if (!root.isConnected) return;
-      var misses = Object.values(state.mistakes)
+    function matchingMistakes() {
+      return Object.values(state.mistakes)
         .filter(function (m) {
           return (
             m.snapshot.track === track &&
@@ -587,6 +586,30 @@
         .sort(function (a, b) {
           return b.lastAt.localeCompare(a.lastAt);
         });
+    }
+    /** @param {QlMistake[]} misses */
+    function mistakeResults(misses) {
+      return misses.length
+        ? misses
+            .map(function (m) {
+              return (
+                '<details><summary>' +
+                esc(m.snapshot.scenario) +
+                ' · ' +
+                (m.resolved ? 'Resolved' : 'Active') +
+                ' · ' +
+                m.failures +
+                ' miss(es)</summary>' +
+                rowHTML(m) +
+                '</details>'
+              );
+            })
+            .join('')
+        : '<p>No matching mistakes. Your new mistakes will appear here.</p>';
+    }
+    function draw() {
+      if (!root.isConnected) return;
+      var misses = matchingMistakes();
       var attempts = state.attempts
         .filter(function (a) {
           return a.track === track && (!kind || a.kind === kind);
@@ -641,26 +664,10 @@
             })
               ? ' disabled'
               : '') +
-            '>Practice up to 5 active mistakes</button><p role="status">' +
+            '>Practice up to 5 active mistakes</button><p id="jl-count" role="status">' +
             misses.length +
             ' matching records</p><div id="jl-results">' +
-            (misses.length
-              ? misses
-                  .map(function (m) {
-                    return (
-                      '<details><summary>' +
-                      esc(m.snapshot.scenario) +
-                      ' · ' +
-                      (m.resolved ? 'Resolved' : 'Active') +
-                      ' · ' +
-                      m.failures +
-                      ' miss(es)</summary>' +
-                      rowHTML(m) +
-                      '</details>'
-                    );
-                  })
-                  .join('')
-              : '<p>No matching mistakes. Your new mistakes will appear here.</p>') +
+            mistakeResults(misses) +
             '</div>'
           : '<div id="jl-results">' +
             (attempts.length
@@ -715,26 +722,38 @@
                   .join('')
               : '<p>No recorded attempts yet. Complete a quiz, mock exam or review.</p>') +
             '</div>');
+      var practicing = false;
+      function refreshMistakes() {
+        misses = matchingMistakes();
+        /** @type {HTMLElement} */ (root.querySelector('#jl-results')).innerHTML = mistakeResults(misses);
+        /** @type {HTMLElement} */ (root.querySelector('#jl-count')).textContent = misses.length + ' matching records';
+        /** @type {HTMLButtonElement} */ (root.querySelector('#jl-retry')).disabled =
+          practicing ||
+          !misses.some(function (m) {
+            return !m.resolved;
+          });
+      }
       /** @type {HTMLSelectElement} */ (root.querySelector('#jl-kind')).onchange = function () {
         kind = /** @type {HTMLSelectElement} */ (this).value;
-        draw();
+        if (view === 'mistakes') refreshMistakes();
+        else draw();
       };
       if (view === 'mistakes') {
         /** @type {HTMLSelectElement} */ (root.querySelector('#jl-status')).onchange = function () {
           status = /** @type {HTMLSelectElement} */ (this).value;
-          draw();
+          refreshMistakes();
         };
         /** @type {HTMLSelectElement} */ (root.querySelector('#jl-domain')).onchange = function () {
           domain = /** @type {HTMLSelectElement} */ (this).value;
-          draw();
+          refreshMistakes();
         };
         /** @type {HTMLSelectElement} */ (root.querySelector('#jl-confidence')).onchange = function () {
           confidence = /** @type {HTMLSelectElement} */ (this).value;
-          draw();
+          refreshMistakes();
         };
-        /** @type {HTMLInputElement} */ (root.querySelector('#jl-search')).onchange = function () {
+        /** @type {HTMLInputElement} */ (root.querySelector('#jl-search')).oninput = function () {
           query = /** @type {HTMLInputElement} */ (this).value;
-          draw();
+          refreshMistakes();
         };
         /** @type {HTMLButtonElement} */ (root.querySelector('#jl-retry')).onclick = function () {
           var chosen = misses
@@ -744,6 +763,7 @@
             .slice(0, 5);
           var host = document.createElement('section');
           root.appendChild(host);
+          practicing = true;
           /** @type {HTMLButtonElement} */ (this).disabled = true;
           global.PegaQuiz.render(
             host,
@@ -771,6 +791,11 @@
             true,
             { track: track, name: 'Mistake review' },
           );
+          var firstQuestion = /** @type {HTMLElement | null} */ (host.querySelector('.pa-q:not([hidden]) .scenario'));
+          if (firstQuestion) {
+            firstQuestion.tabIndex = -1;
+            firstQuestion.focus({ preventScroll: true });
+          }
           host.scrollIntoView({ block: 'start' });
         };
       }

@@ -96,6 +96,7 @@ test('answer, check, pause, resume, submit and review a full attempt', async (t)
   assert.ok(visible(app, 'results'));
   assert.equal(app.text('#mv-resScore'), `${correct} / ${questions.length}`);
   assert.equal(app.text('#mv-resPct'), `${pct}% (pass mark 65%)`);
+  assert.equal(app.document.activeElement, app.$('#mv-resTitle'));
   assert.equal(app.text('#mv-resPill'), pct >= 65 ? 'PASS' : 'FAIL');
   assert.match(app.text('#mv-resTime'), /Time used: 0m 0\ds/);
   assert.equal(app.$$('#mv-domBreak .dombar').length, new Set(questions.map((q) => q.d)).size);
@@ -105,6 +106,7 @@ test('answer, check, pause, resume, submit and review a full attempt', async (t)
 
   app.click('#mv-reviewBtn');
   assert.ok(visible(app, 'exam'));
+  assert.equal(app.document.activeElement, app.$('#mv-questions .q:not([hidden]) .stem'));
   assert.equal(app.text('#mv-timer'), 'Review');
   assert.equal(app.text('#mv-quitBtn'), 'Back to results');
   assert.equal(app.$$('#mv-questions .q.reviewed').length, questions.length);
@@ -112,6 +114,7 @@ test('answer, check, pause, resume, submit and review a full attempt', async (t)
   assert.ok(app.text('#mv-questions').includes(questions[1].r.slice(0, 60)));
   app.click('#mv-quitBtn');
   assert.ok(visible(app, 'results'));
+  assert.equal(app.document.activeElement, app.$('#mv-resTitle'));
 
   app.click('#mv-homeBtn');
   await app.waitFor(() => visible(app, 'home'), 'the lobby');
@@ -148,7 +151,8 @@ test('leaving and returning offers to resume the saved answers or start fresh', 
   assert.equal(app.$('#mv-rdResume'), null);
 
   app.click('.examcard');
-  app.click('#mv-rdResume');
+  assert.equal(app.document.activeElement, app.$('#mv-rdResume'));
+  app.click(app.document.activeElement);
   assert.equal(app.text('#mv-ansCount'), '2');
   assert.ok(card(app, 0).classList.contains('reviewed'));
   assert.match(app.$('.verdict', card(app, 0)).textContent, /Correct/);
@@ -161,8 +165,34 @@ test('leaving and returning offers to resume the saved answers or start fresh', 
   await app.see('In progress');
   app.click('.examcard[data-saved]');
   app.click('#mv-rdFresh');
+  assert.equal(app.document.activeElement, app.$('#mv-confirmCancel'));
+  assert.equal(app.stored(KEY).answers.filter((answer) => answer.length).length, 2);
+  app.click('#mv-confirmCancel');
+  assert.equal(app.stored(KEY).answers.filter((answer) => answer.length).length, 2);
+  app.click('.examcard[data-saved]');
+  app.click('#mv-rdFresh');
+  app.click('#mv-confirmOk');
   assert.equal(app.text('#mv-ansCount'), '0');
   assert.deepEqual(app.stored(KEY).answers.flat(), []);
+});
+
+test('a rounded near-pass result shows the percentage below the pass mark', async (t) => {
+  const app = await openList(t, 'TESTIM');
+  const items = bank.TESTIM['Mock Exam 4'];
+  await startExam(app, { index: Object.keys(bank.TESTIM).indexOf('Mock Exam 4') });
+  items.slice(0, 20).forEach((_, i) => answerRight(app, i, items));
+  app.click('#mv-submitBtn');
+  app.click('#mv-confirmOk');
+  assert.equal(app.text('#mv-resScore'), '20 / 31');
+  assert.equal(app.text('#mv-resPct'), '64.52% (pass mark 65%)');
+  assert.equal(app.text('#mv-resPill'), 'FAIL');
+  await app.waitFor(
+    () => app.stored('pega_universal_state').tracks.TESTIM?.mock?.['Mock Exam 4'] === 64.52,
+    'the saved near-pass score',
+  );
+  app.go('#mock/sets');
+  await app.find('#mv-examGrid:not([hidden]) .examcard');
+  assert.equal(app.$$('.examcard .best')[3].textContent, 'Best: 64.52%');
 });
 
 test('quitting asks for confirmation and clears the saved session', async (t) => {

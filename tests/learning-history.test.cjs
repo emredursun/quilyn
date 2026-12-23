@@ -240,6 +240,7 @@ test('notebook retries keep same-named question IDs from different modules indep
         return false;
       },
       querySelector(selector) {
+        if (selector === '.pa-q:not([hidden]) .scenario') return null;
         return controls[selector] || (controls[selector] = {});
       },
       appendChild() {},

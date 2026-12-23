@@ -186,6 +186,7 @@
       if (el) el.classList.toggle('v-hide', s !== id);
     });
     if (_root) window.scrollTo(0, 0);
+    if (id === 'results') q('resTitle')?.focus({ preventScroll: true });
   }
 
   /* Home screen */
@@ -488,8 +489,8 @@
       ' remaining' +
       '</p>' +
       '<div class="v-row">' +
-      '<button class="v-btn" id="mv-rdFresh">Start fresh</button>' +
       '<button class="v-btn v-primary" id="mv-rdResume">Resume</button>' +
+      '<button class="v-btn" id="mv-rdFresh">Start fresh</button>' +
       '</div>' +
       '</div>';
     overlay.setAttribute('data-quilyn-view', 'mock');
@@ -497,19 +498,27 @@
     global.QuilynRuntime.dialog(
       overlay,
       function () {
-        overlay.remove();
+        closeExamDialog(overlay);
       },
       'Exam confirmation',
     );
     /** @type {HTMLElement} */ (overlay.querySelector('#mv-rdResume')).onclick = function () {
-      document.body.removeChild(overlay);
+      if (!overlay.isConnected) return;
+      closeExamDialog(overlay);
       doStartExam(name, saved);
     };
     /** @type {HTMLElement} */ (overlay.querySelector('#mv-rdFresh')).onclick = function () {
-      document.body.removeChild(overlay);
-      if (global.QuilynJournal && !global.QuilynJournal.abandon(saved.attemptId)) return;
-      clearState(name);
-      doStartExam(name, null);
+      if (!overlay.isConnected) return;
+      closeExamDialog(overlay);
+      showConfirm(
+        'Start a new attempt? This clears the saved answers for this exam.',
+        function () {
+          if (global.QuilynJournal && !global.QuilynJournal.abandon(saved.attemptId)) return;
+          clearState(name);
+          doStartExam(name, null);
+        },
+        'Start fresh',
+      );
     };
   }
 
@@ -643,7 +652,7 @@
         qs.length +
         '</span>' +
         '</div>' +
-        "<div class='stem'>" +
+        "<div class='stem' tabindex='-1'>" +
         esc(qu.q) +
         '</div>' +
         "<div class='opts'>" +
@@ -900,10 +909,14 @@
     doSubmit(auto);
   }
 
+  /** @param {Element} overlay */
+  function closeExamDialog(overlay) {
+    overlay.remove();
+    global.QuilynRuntime.closeDialog(overlay);
+  }
+
   function dismissExamDialogs() {
-    document.querySelectorAll('[data-quilyn-view="mock"]').forEach(function (el) {
-      el.remove();
-    });
+    document.querySelectorAll('[data-quilyn-view="mock"]').forEach(closeExamDialog);
   }
 
   /**
@@ -931,17 +944,17 @@
     global.QuilynRuntime.dialog(
       overlay,
       function () {
-        overlay.remove();
+        closeExamDialog(overlay);
       },
       'Exam confirmation',
     );
     /** @type {HTMLElement} */ (overlay.querySelector('#mv-confirmOk')).onclick = function () {
       if (!overlay.isConnected) return;
-      overlay.remove();
+      closeExamDialog(overlay);
       onOk();
     };
     /** @type {HTMLElement} */ (overlay.querySelector('#mv-confirmCancel')).onclick = function () {
-      overlay.remove();
+      closeExamDialog(overlay);
     };
   }
 
@@ -1007,8 +1020,15 @@
       }
     });
 
-    var pct = Math.round((correct / qs.length) * 100);
-    var passed = correct / qs.length >= PASS;
+    var ratio = correct / qs.length;
+    var percent = ratio * 100;
+    var passPct = Math.round(PASS * 100);
+    var pct = Math.round(percent);
+    var passed = ratio >= PASS;
+    // Keep near misses below the target on both the results page and the set list.
+    if (!passed && pct >= passPct) {
+      pct = Math.min(Number(percent.toFixed(2)), passPct - 0.01);
+    }
     saveScore(/** @type {string} */ (current), pct);
 
     /* Populate result cards */
@@ -1020,7 +1040,7 @@
       resScore.className = 'big ' + (passed ? 'pass' : 'fail');
     }
     var resPct = q('resPct');
-    if (resPct) resPct.textContent = pct + '%  (pass mark ' + Math.round(PASS * 100) + '%)';
+    if (resPct) resPct.textContent = pct + '%  (pass mark ' + passPct + '%)';
     var pill = q('resPill');
     if (pill) {
       pill.textContent = passed ? 'PASS' : 'FAIL';
@@ -1177,7 +1197,13 @@
       tm.textContent = 'Review';
       tm.className = 'timer';
     }
-    if (_root) window.scrollTo(0, 0);
+    var stem = /** @type {HTMLElement | undefined | null} */ (
+      q('questions')?.querySelector('.q:not([hidden]) .stem[tabindex]')
+    );
+    if (stem) {
+      stem.focus({ preventScroll: true });
+      stem.scrollIntoView({ block: 'center' });
+    }
   }
 
   /* View HTML */
@@ -1239,7 +1265,7 @@
       /* Results */
       '<section id="mv-results" class="v-hide">' +
       '<div class="v-card result">' +
-      '<div class="v-muted res-exam-name" id="mv-resTitle"></div>' +
+      '<h2 class="v-muted res-exam-name" id="mv-resTitle" tabindex="-1">Exam results</h2>' +
       '<div class="big" id="mv-resScore"></div>' +
       '<div id="mv-resPct" class="v-muted"></div>' +
       '<div><span class="pill" id="mv-resPill"></span></div>' +

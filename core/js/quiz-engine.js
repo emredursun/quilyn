@@ -331,7 +331,7 @@
           : '';
 
       result.innerHTML =
-        '<div class="sub">Quiz complete</div>' +
+        '<div class="sub pa-quiz-summary" role="heading" aria-level="3" tabindex="-1">Quiz complete</div>' +
         '<div class="big">' +
         score +
         ' / ' +
@@ -345,7 +345,10 @@
         domainResults +
         retryHtml;
       result.classList.add('show');
-      result.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (!completed && result.getClientRects().length) {
+        /** @type {HTMLElement} */ (result.querySelector('.pa-quiz-summary')).focus({ preventScroll: true });
+        result.scrollIntoView({ block: 'center' });
+      }
       if (writable && !completed && typeof onComplete === 'function') onComplete(pct, score, total, hasDomainCoverage);
       completed = true;
 
@@ -354,7 +357,14 @@
         retryBtn.addEventListener('click', function () {
           if (!transient && conflicted) return;
           render(container, wrongQuestions, null, pill, true, context, !writable);
-          container.scrollIntoView({ behavior: 'smooth' });
+          var firstQuestion = /** @type {HTMLElement | null} */ (
+            container.querySelector('.pa-q:not([hidden]) .scenario')
+          );
+          if (firstQuestion && firstQuestion.getClientRects().length) {
+            firstQuestion.tabIndex = -1;
+            firstQuestion.focus({ preventScroll: true });
+            firstQuestion.scrollIntoView({ block: 'center' });
+          }
         });
       }
     }
