@@ -185,13 +185,13 @@
       var el = q(s);
       if (el) el.classList.toggle('v-hide', s !== id);
     });
-    if (_root) _root.scrollIntoView({ behavior: 'instant', block: 'start' });
+    if (_root) window.scrollTo(0, 0);
   }
 
   /* Home screen */
   function renderHome() {
     var scores = loadScores();
-    var grid = q('examGrid');
+    const grid = q('examGrid');
     if (!grid) return;
     var disclosure = q('bankDisclosure');
     if (disclosure)
@@ -204,15 +204,41 @@
     grid.innerHTML = '';
 
     var examKeys = Object.keys(EXAMS);
+    var summary = q('bankSummary');
+    if (summary)
+      summary.textContent =
+        examKeys.length +
+        (examKeys.length === 1 ? ' practice set' : ' practice sets') +
+        ' · ' +
+        examKeys.filter(function (name) {
+          return scores[name] != null;
+        }).length +
+        ' attempted';
+    var browse = /** @type {HTMLButtonElement | null} */ (q('browse'));
+    var setup = /^#mock\/sets\/(\d+)$/.exec(location.hash);
+    var sets = location.hash === '#mock/sets' || !!setup;
+    var other = /** @type {HTMLElement} */ (q('other'));
+    var brief = /** @type {HTMLElement} */ (q('setup'));
+    var briefTitle = /** @type {HTMLElement} */ (q('brief-title'));
+    other.hidden = true;
+    /** @type {HTMLElement} */ (q('lobby')).hidden = sets;
+    /** @type {HTMLElement} */ (q('catalogue')).hidden = !sets;
+    if (browse) {
+      browse.hidden = !examKeys.length;
+      browse.onclick = function () {
+        location.hash = 'mock/sets';
+      };
+    }
+    brief.hidden = true;
+    grid.hidden = false;
     if (examKeys.length === 0) {
       grid.innerHTML =
-        '<div style="text-align:center;padding:40px;grid-column:1/-1;background:var(--pa-surface-alt);border-radius:12px;border:1px dashed var(--pa-border)">' +
-        '<div style="font-size:3rem;margin-bottom:16px">🚧</div>' +
-        '<h3 style="margin-bottom:8px">Content Coming Soon</h3>' +
-        '<p class="v-muted" style="max-width:400px;margin:0 auto">Mock exams for this track are currently being authored and will be available in a future update.</p>' +
+        '<div class="v-empty-state">' +
+        '<h3>Coming soon</h3>' +
+        '<p class="v-muted">Mock exams for this track are currently being authored and will be available in a future update.</p>' +
         '</div>';
     } else {
-      examKeys.forEach(function (name) {
+      examKeys.forEach(function (name, index) {
         var qs = EXAMS[name];
         var best = scores[name] != null ? 'Best: ' + scores[name] + '%' : 'Not attempted';
         var saved = loadState(name);
@@ -227,11 +253,21 @@
         var el = document.createElement('button');
         el.type = 'button';
         el.className = 'examcard';
+        if (inProgress) el.setAttribute('data-saved', '');
+        if (inProgress && browse && !grid.querySelector('[data-saved]')) {
+          browse.textContent = 'Resume ' + practiceLabel(name, qs.length);
+          browse.onclick = function () {
+            startExam(name);
+          };
+          other.hidden = false;
+        }
         el.innerHTML =
-          '<span class="quilyn-exam-title">' +
+          '<span class="exam-number" aria-hidden="true">' +
+          String(index + 1).padStart(2, '0') +
+          '</span><span class="exam-entry"><span class="quilyn-exam-title">' +
           esc(practiceLabel(name, qs.length)) +
           '</span>' +
-          '<p>' +
+          '<span class="exam-spec">' +
           qs.length +
           ' questions · ' +
           (inProgress
@@ -241,14 +277,38 @@
           Math.round(PASS * 100) +
           '% practice target' +
           (qs.length < 40 ? ' · Short question bank; not a full-length exam' : '') +
-          '</p>' +
-          '<div class="best">' +
+          '</span></span><span class="exam-state"><span class="best">' +
           esc(best) +
-          '</div>' +
-          (inProgress ? '<div class="in-progress-badge">In progress</div>' : '');
+          '</span>' +
+          (inProgress ? '<span class="in-progress-badge">In progress</span>' : '') +
+          '</span><svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg>';
         el.onclick = function () {
-          startExam(name);
+          if (inProgress) {
+            startExam(name);
+            return;
+          }
+          location.hash = 'mock/sets/' + (index + 1);
         };
+        if (setup && Number(setup[1]) === index + 1 && !inProgress) {
+          brief.hidden = false;
+          grid.hidden = true;
+          briefTitle.textContent = practiceLabel(name, qs.length);
+          /** @type {HTMLElement} */ (q('brief-info')).textContent =
+            qs.length +
+            ' questions · ' +
+            practiceMinutes(qs.length) +
+            ' minutes · ' +
+            Math.round(PASS * 100) +
+            '% practice target';
+          /** @type {HTMLElement} */ (q('start')).onclick = function () {
+            startExam(name);
+          };
+          /** @type {HTMLElement} */ (q('change-set')).onclick = function () {
+            location.hash = 'mock/sets';
+          };
+          briefTitle.focus();
+          window.scrollTo(0, 0);
+        }
         /** @type {HTMLElement} */ (grid).appendChild(el);
       });
     }
@@ -258,6 +318,7 @@
     if (domWrap) domWrap.innerHTML = buildDomainTable();
 
     show('home');
+    if (!brief.hidden) briefTitle.focus({ preventScroll: true });
   }
 
   function buildDomainTable() {
@@ -315,13 +376,10 @@
 
     var layer = document.createElement('div');
     layer.id = 'mv-pauseLayer';
-    layer.style.cssText =
-      'position:fixed;inset:0;background:rgba(10,14,35,.9);z-index:998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;backdrop-filter:blur(6px)';
     layer.innerHTML =
-      '<div style="font-size:3.5rem;line-height:1">⏸</div>' +
-      '<h2 style="margin:0;color:var(--pa-ink,#eef1fb)">Exam Paused</h2>' +
-      '<p style="margin:0;color:var(--pa-ink-soft,#939bbd);font-size:14px">Questions are hidden. Your progress is saved.</p>' +
-      '<button class="v-btn v-primary" style="margin-top:8px;padding:10px 32px;font-size:15px" id="mv-resumeLayer">Resume</button>';
+      '<h2>Exam paused</h2>' +
+      '<p>Questions are hidden. Your progress is saved.</p>' +
+      '<button class="v-btn v-primary" id="mv-resumeLayer">Resume</button>';
     document.body.appendChild(layer);
     global.QuilynRuntime.dialog(layer, resumeExam, 'Exam paused');
     /** @type {HTMLElement} */ (document.getElementById('mv-resumeLayer')).onclick = resumeExam;
@@ -373,6 +431,8 @@
       if (!global.QuilynJournal.abandon(saved.attemptId)) return;
       clearState(name);
       renderHome();
+      /** @type {HTMLElement} */ (q('lobby')).hidden = true;
+      /** @type {HTMLElement} */ (q('catalogue')).hidden = false;
       /** @type {HTMLElement} */ (q('bankDisclosure')).textContent =
         'This exam content changed. Older saved answers were archived in your backup; start a fresh attempt.';
       return;
@@ -409,13 +469,11 @@
     var rm = Math.floor(seconds / 60),
       rs = seconds % 60;
     var overlay = document.createElement('div');
-    overlay.style.cssText =
-      'position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;display:flex;align-items:center;justify-content:center';
+    overlay.className = 'exam-dialog';
     overlay.innerHTML =
-      '<div style="background:var(--pa-surface-1,#1a2040);border-radius:14px;padding:28px 32px;max-width:420px;width:90%;text-align:center;box-shadow:0 8px 40px rgba(0,0,0,.5)">' +
-      '<div style="font-size:2.5rem;margin-bottom:12px">💾</div>' +
-      '<h3 style="margin:0 0 8px;color:var(--pa-ink,#eef1fb)">Resume saved progress?</h3>' +
-      '<p style="margin:0 0 20px;font-size:14px;color:var(--pa-ink-soft,#939bbd)">' +
+      '<div>' +
+      '<h3>Resume saved progress?</h3>' +
+      '<p>' +
       (saved.mode === 'simulation' ? 'Exam simulation' : 'Learning mode') +
       ' · ' +
       answeredCount +
@@ -429,7 +487,7 @@
       rs +
       ' remaining' +
       '</p>' +
-      '<div style="display:flex;gap:10px;justify-content:center">' +
+      '<div class="v-row">' +
       '<button class="v-btn" id="mv-rdFresh">Start fresh</button>' +
       '<button class="v-btn v-primary" id="mv-rdResume">Resume</button>' +
       '</div>' +
@@ -468,8 +526,8 @@
     TIME_MIN = saved ? saved.durationMinutes || BASE_TIME : practiceMinutes(qs.length);
     examMode = saved
       ? saved.mode || 'practice'
-      : q('mode')
-        ? /** @type {HTMLSelectElement} */ (q('mode')).value
+      : /** @type {HTMLInputElement|null} */ (q('simulation'))?.checked
+        ? 'simulation'
         : 'practice';
     attemptId = (saved && saved.attemptId) || (global.QuilynJournal ? global.QuilynJournal.id() : null);
     startedAt = (saved && saved.startedAt) || new Date().toISOString();
@@ -611,7 +669,7 @@
         (qu.src && examMode !== 'simulation'
           ? "<div class='qsrc'><a href='" +
             esc(qu.src) +
-            "' target='_blank' rel='noopener'>View source question ↗</a></div>"
+            "' target='_blank' rel='noopener'>View source question</a></div>"
           : '');
 
       /** @type {NodeListOf<HTMLElement>} */ (card.querySelectorAll('.opt')).forEach(function (o) {
@@ -692,7 +750,7 @@
           .join(', ');
         var verdict = card.querySelector('.verdict');
         if (verdict) {
-          verdict.textContent = ok ? '✓ Correct' : '✗ Incorrect — correct answer: ' + ansLetters;
+          verdict.textContent = ok ? 'Correct' : 'Incorrect — correct answer: ' + ansLetters;
           verdict.className = 'verdict ' + (ok ? 'ok' : 'no');
         }
         card.classList.add('reviewed');
@@ -756,7 +814,7 @@
     /* Verdict */
     var verdict = card.querySelector('.verdict');
     if (verdict) {
-      verdict.textContent = ok ? '✓ Correct' : '✗ Incorrect — correct answer: ' + ansLetters;
+      verdict.textContent = ok ? 'Correct' : 'Incorrect — correct answer: ' + ansLetters;
       verdict.className = 'verdict ' + (ok ? 'ok' : 'no');
     }
 
@@ -849,14 +907,13 @@
    */
   function showConfirm(msg, onOk, label) {
     var overlay = document.createElement('div');
-    overlay.style.cssText =
-      'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center';
+    overlay.className = 'exam-dialog';
     overlay.innerHTML =
-      '<div style="background:var(--pa-surface-1,#1a2040);border-radius:14px;padding:28px 32px;max-width:380px;text-align:center;box-shadow:0 8px 40px rgba(0,0,0,.5)">' +
-      '<p style="margin:0 0 20px;font-size:15px;color:var(--pa-ink)">' +
+      '<div>' +
+      '<p>' +
       esc(msg) +
       '</p>' +
-      '<div style="display:flex;gap:10px;justify-content:center">' +
+      '<div class="v-row">' +
       '<button class="v-btn" id="mv-confirmCancel">Cancel</button>' +
       '<button class="v-btn v-primary" id="mv-confirmOk">' +
       esc(label || 'Submit') +
@@ -1002,10 +1059,10 @@
         var col = neutral
           ? 'var(--pa-brand)'
           : p >= PASS * 100
-            ? 'var(--pa-ok,#34d399)'
+            ? 'var(--pa-ok)'
             : p >= 50
-              ? 'var(--pa-warn,#fbbf24)'
-              : 'var(--pa-bad,#fb7185)';
+              ? 'var(--pa-warn)'
+              : 'var(--pa-bad)';
         /** @type {HTMLElement} */ (db).insertAdjacentHTML(
           'beforeend',
           '<div class="dombar"><div class="lab"><span>' +
@@ -1093,7 +1150,7 @@
         .join(', ');
       var verdict = card.querySelector('.verdict');
       if (verdict) {
-        verdict.textContent = ok ? '✓ Correct' : '✗ Incorrect — correct answer: ' + ansLetters;
+        verdict.textContent = ok ? 'Correct' : 'Incorrect — correct answer: ' + ansLetters;
         verdict.className = 'verdict ' + (ok ? 'ok' : 'no');
       }
     });
@@ -1112,7 +1169,7 @@
       tm.textContent = 'Review';
       tm.className = 'timer';
     }
-    if (_root) _root.scrollIntoView({ behavior: 'instant', block: 'start' });
+    if (_root) window.scrollTo(0, 0);
   }
 
   /* View HTML */
@@ -1122,15 +1179,17 @@
       /* Home */
       '<section id="mv-home">' +
       '<div class="v-card">' +
-      '<h2>Choose a practice exam</h2>' +
+      '<div id="mv-lobby"><header class="assessment-scene"><a class="assessment-track" href="#home"><svg class="i" aria-hidden="true"><use href="#i-path"/></svg>' +
+      esc(revisionTrack?.trackName || getTrack()) +
+      '</a><h2>Mock exams</h2><p id="mv-bankSummary"></p><button class="v-btn v-primary" id="mv-browse">Choose a practice exam</button><a id="mv-other" href="#mock/sets" hidden>All practice sets</a></header><nav class="journey-links"><a href="#history">Attempt history</a><a href="#mistakes">Mistakes notebook</a></nav></div><div id="mv-catalogue" hidden><a class="route-back" href="#mock">Back to mock exams</a><div class="exam-board"><aside class="exam-brief"><h2>Before you start</h2><p id="mv-bankDisclosure" class="v-muted"></p><details class="exam-notes"><summary>Timing and practice targets</summary>' +
       '<p class="v-muted">Longer practice banks use a ' +
       TIME_MIN +
       '-minute timer and a ' +
       Math.round(PASS * 100) +
-      '% pass mark. Available question coverage is shown below. Mini Practice banks have fewer than 40 questions, use a suggested two-minute-per-question timer (minimum five minutes), and do not represent full exam coverage. Saved older sessions keep their original timer.</p>' +
-      '<p id="mv-bankDisclosure" class="v-muted"></p>' +
+      '% pass mark. Available question coverage is shown below. Mini Practice banks have fewer than 40 questions, use a suggested two-minute-per-question timer (minimum five minutes), and do not represent full exam coverage. Saved older sessions keep their original timer.</p></details>' +
+      '<nav class="assessment-links"><a href="#history"><svg class="i" aria-hidden="true"><use href="#i-trending-up"/></svg>Attempt history</a><a href="#mistakes"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Mistakes notebook</a></nav></aside><div class="exam-catalogue"><h2>Practice sets</h2><div id="mv-setup" hidden><button type="button" class="route-back" id="mv-change-set">Change set</button><h3 tabindex="-1" id="mv-brief-title"></h3><div id="mv-brief-info"></div><div class="exam-controls">' +
       (revisionTrack && revisionTrack.exam && revisionTrack.exam.extendedTimeMinutes
-        ? '<label for="mv-duration">Practice timer</label> <select id="mv-duration"><option value="' +
+        ? '<div><label for="mv-duration">Practice timer</label> <select id="mv-duration"><option value="' +
           BASE_TIME +
           '">' +
           BASE_TIME +
@@ -1138,13 +1197,13 @@
           revisionTrack.exam.extendedTimeMinutes +
           '">' +
           revisionTrack.exam.extendedTimeMinutes +
-          ' minutes — extended</option></select><p class="v-muted">Extended time in the real exam depends on provider-confirmed eligibility. Saved attempts keep the timer they started with.</p>'
+          ' minutes — extended</option></select><p class="v-muted">Extended time in the real exam depends on provider-confirmed eligibility. Saved attempts keep the timer they started with.</p></div>'
         : '') +
-      '<p><a href="#history">Attempt history</a> · <a href="#mistakes">Mistakes notebook</a></p><label for="mv-mode">Mode</label> <select id="mv-mode"><option value="practice">Learning — pause and check answers</option><option value="simulation">Exam simulation — continuous timer, answers after submission</option></select><p class="v-muted">Simulation time continues when you leave or reload. It cannot be paused.</p><div class="examgrid" id="mv-examGrid"></div>' +
-      '</div>' +
-      '<div class="v-card">' +
-      '<h2>Practice bank coverage</h2>' +
-      '<div id="mv-domTable"></div>' +
+      '<fieldset class="exam-modes"><legend>Exam mode</legend><div><label><input type="radio" name="exam-mode" id="mv-mode" value="practice" checked><span>Learning</span></label>' +
+      '<label><input type="radio" name="exam-mode" id="mv-simulation" value="simulation"><span>Exam simulation</span></label></div></fieldset>' +
+      '<p id="mv-mode-note" role="status">Pause when you need to and check answers as you go.</p></div><button id="mv-start" class="route-action">Start exam</button></div><div class="examgrid" id="mv-examGrid"></div></div></div>' +
+      '<details class="coverage-notes"><summary>Practice bank coverage</summary>' +
+      '<div id="mv-domTable"></div></details></div>' +
       '</div>' +
       '</section>' +
       /* Exam */
@@ -1156,16 +1215,16 @@
       '<button class="v-btn pause-btn" id="mv-pauseBtn">Pause</button>' +
       '<div class="prog"><i id="mv-prog"></i></div>' +
       '<span class="ac"><span class="ac-label">Answered </span><b id="mv-ansCount">0</b>/<span id="mv-ansTotal">0</span></span>' +
-      '<button class="v-btn exam-action-toggle" id="mv-actionToggle" aria-label="More exam actions" aria-expanded="false" aria-controls="mv-actions">More</button>' +
-      '<div class="v-row" id="mv-actions" style="margin-left:auto">' +
+      '<button class="v-btn exam-action-toggle" id="mv-actionToggle" aria-label="More exam actions" aria-expanded="false" aria-controls="mv-actions">Actions</button>' +
+      '<div class="v-row" id="mv-actions">' +
       '<button class="v-btn" id="mv-quitBtn">Quit</button>' +
       '<button class="v-btn v-primary" id="mv-submitBtn">Submit Exam</button>' +
       '</div>' +
       '</div>' +
-      '<div id="mv-examTitle" class="v-muted" style="padding:10px 2px 4px"></div>' +
+      '<div id="mv-examTitle" class="v-muted"></div>' +
       '<div id="mv-examSources"></div>' +
       '<div id="mv-questions"></div>' +
-      '<div style="text-align:center;margin-top:18px">' +
+      '<div>' +
       '<button class="v-btn v-primary" id="mv-submitBtn2">Submit Exam</button>' +
       '</div>' +
       '</section>' +
@@ -1175,10 +1234,10 @@
       '<div class="v-muted res-exam-name" id="mv-resTitle"></div>' +
       '<div class="big" id="mv-resScore"></div>' +
       '<div id="mv-resPct" class="v-muted"></div>' +
-      '<div style="margin:12px 0"><span class="pill" id="mv-resPill"></span></div>' +
+      '<div><span class="pill" id="mv-resPill"></span></div>' +
       '<div class="v-muted" id="mv-resTime"></div>' +
       '<div class="dombars" id="mv-domBreak"></div><div id="mv-revision"></div>' +
-      '<div class="v-row" style="justify-content:center;margin-top:20px;flex-wrap:wrap;gap:8px">' +
+      '<div class="v-row">' +
       '<button class="v-btn" id="mv-reviewBtn">Review answers</button>' +
       '<button class="v-btn" id="mv-retryBtn">Retake this exam</button>' +
       '<button class="v-btn v-primary" id="mv-homeBtn">Back to exams</button>' +
@@ -1207,13 +1266,11 @@
           '">' +
           (i + 1) +
           '</span>' +
-          '<span style="flex:1;min-width:0">' +
-          '<span style="display:block">' +
+          '<span>' +
+          '<span>' +
           esc(practiceLabel(name, qs.length)) +
           '</span>' +
-          (best
-            ? '<span style="font-size:11px;color:var(--pa-ok,#34d399)">' + best + '</span>'
-            : '<span style="font-size:11px;color:var(--pa-muted,#939bbd)">Not attempted</span>') +
+          (best ? '<span>' + best + '</span>' : '<span>Not attempted</span>') +
           '</span></a></li>'
         );
       })
@@ -1239,6 +1296,15 @@
     /** @type {HTMLElement} */ (document.getElementById('paContent')).focus({ preventScroll: true });
     contentEl.innerHTML = getHTML();
     _root = /** @type {HTMLElement | null} */ (contentEl.querySelector('.pa-view--mock'));
+    function describeMode() {
+      var note = q('mode-note');
+      if (note)
+        note.textContent = /** @type {HTMLInputElement} */ (q('simulation')).checked
+          ? 'The clock keeps running if you leave. You can’t pause or check answers until you submit.'
+          : 'Pause when you need to and check answers as you go.';
+    }
+    q('mode')?.addEventListener('change', describeMode);
+    q('simulation')?.addEventListener('change', describeMode);
     if (q('duration'))
       /** @type {HTMLElement} */ (q('duration')).addEventListener('change', function () {
         chosenTime =
@@ -1246,7 +1312,8 @@
           /** @type {Required<ExamTrack>} */ (revisionTrack).exam.extendedTimeMinutes
             ? /** @type {number} */ (/** @type {Required<ExamTrack>} */ (revisionTrack).exam.extendedTimeMinutes)
             : BASE_TIME;
-        renderHome();
+        var info = q('brief-info');
+        if (info) info.textContent = (info.textContent || '').replace(/\d+ minutes/, chosenTime + ' minutes');
       });
     /** @type {HTMLElement} */ (q('actionToggle')).addEventListener('click', function () {
       var open = this.getAttribute('aria-expanded') !== 'true';
@@ -1275,6 +1342,10 @@
     }
 
     /** @type {HTMLElement} */ (q('homeBtn')).addEventListener('click', function () {
+      if (location.hash !== '#mock') {
+        location.hash = 'mock';
+        return;
+      }
       renderHome();
       if (sidebarEl) {
         sidebarEl.innerHTML = getSidebarHTML();
@@ -1282,7 +1353,8 @@
       }
     });
     /** @type {HTMLElement} */ (q('retryBtn')).addEventListener('click', function () {
-      /** @type {HTMLSelectElement} */ (q('mode')).value = examMode;
+      /** @type {HTMLInputElement} */ (q(examMode === 'simulation' ? 'simulation' : 'mode')).checked = true;
+      describeMode();
       startExam(/** @type {string} */ (current));
     });
     /** @type {HTMLElement} */ (q('reviewBtn')).addEventListener('click', reviewExam);
@@ -1315,7 +1387,8 @@
           if (recordExam('abandoned')) clearState();
           else saveState();
           examFinished = true;
-          renderHome();
+          if (location.hash !== '#mock') location.hash = 'mock';
+          else renderHome();
         },
         'Quit',
       );

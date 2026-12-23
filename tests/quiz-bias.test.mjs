@@ -246,7 +246,7 @@ test('mock start archives original answers and displays the content-change notic
   source = inject(
     source,
     /\}\)\(window\);/,
-    `window.tryStart=function(){EXAMS={Exam:[{q:'Updated',o:['one','two'],a:[0],t:'single',d:'General',r:'Reviewed',answerReviewVersion:1}]};_root={querySelector:function(selector){return selector==='#mv-bankDisclosure'?window.notice:null;}};startExam('Exam');};})(window);`,
+    `window.tryStart=function(){EXAMS={Exam:[{q:'Updated',o:['one','two'],a:[0],t:'single',d:'General',r:'Reviewed',answerReviewVersion:1}]};_root={querySelector:function(selector){return selector==='#mv-bankDisclosure'?window.notice:['#mv-lobby','#mv-catalogue'].includes(selector)?{}:null;}};startExam('Exam');};})(window);`,
   );
   window.notice = notice;
   vm.runInNewContext(source, {

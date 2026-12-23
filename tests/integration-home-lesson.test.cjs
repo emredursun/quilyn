@@ -7,9 +7,11 @@ const track = (id) => registry.tracks.find((t) => t.trackId === id);
 
 test('the SSA applied review opens from the track with its study guide and practice quiz', async (t) => {
   const app = await start(t, { hash: '#PSSA' });
-  const card = '.pa-card[href="#PSSA/SSA-M26"]';
+  app.click(await app.find('.qh-camp-title a'));
+  const card = '#directory a[href="#PSSA/SSA-M26/overview"]';
   await app.find(card);
   app.click(card);
+  app.click(await app.find('.chapter-line[href$="/guide"]'));
   await app.find('#tab-quiz');
 
   const meta = track('PSSA').modules.find((module) => module.id === 'SSA-M26');
@@ -22,30 +24,30 @@ test('the SSA applied review opens from the track with its study guide and pract
   assert.equal(app.$$('#paQuizMount .pa-q').length, lesson.practiceQuiz.length);
 });
 
-test('the study path shows the home workspace for the default track with every module listed', async (t) => {
+test('the study path links to a separate directory for the active track', async (t) => {
   const app = await start(t, { hash: '#home' });
   const psa = track('PSA');
   await app.find('quilyn-summit');
-
-  assert.equal(app.text('.qh-heading h2'), psa.trackName);
-  assert.equal(app.$$('.pa-card').length, psa.modules.length);
-  assert.match(app.text('.qh-next'), /YOUR NEXT STEP/);
-  assert.match(app.text('.qh-next h3'), new RegExp(psa.modules[0].name));
-  assert.match(app.text('.qh-review'), /0 cards due today/);
-  assert.match(app.text('.qh-progress'), new RegExp(`0 of ${psa.modules.length} available modules mastered`));
-  await app.see(`0 of ${psa.modules.length} available modules complete (0%)`, '#paProgLabel');
+  assert.match(app.text('.chapter-caption'), new RegExp(psa.modules[0].name));
+  assert.equal(app.$('#directory'), null);
   assert.equal(app.$('#paNavHome').getAttribute('aria-current'), 'page');
   assert.equal(app.text('#paCrumbs'), psa.trackName);
-
-  // The decoration layer colour codes cards by exam domain.
-  const card = await app.find('.pa-card[data-domain]');
-  assert.ok(card.querySelector('.pa-domain-chip').textContent.length > 0);
-  assert.ok(card.querySelector('.pa-card-domain-bar'));
-  // The sidebar module list is rendered by the lazily loaded study plan feature.
-  await app.find('#paModList a');
+  app.click('.qh-camp-title a');
+  await app.find('#directory .mname');
+  assert.equal(app.$$('#directory a').length, psa.modules.length);
+  assert.match(app.text('.module-completion'), new RegExp(`0 of ${psa.modules.length} modules mastered`));
+  assert.equal(app.$('#directory a').hash, `#PSA/${psa.modules[0].id}/overview`);
+  app.change('#directory input[type="search"]', psa.modules[0].name, 'input');
+  assert.match(app.text('#directory .mname'), new RegExp(psa.modules[0].name));
+  assert.ok(app.$$('#directory a').length < psa.modules.length);
+  app.click('#directory a');
+  await app.find('.chapter-line');
+  app.click('.route-back');
+  await app.find('#directory .mname');
+  assert.equal(app.$('#directory input[type="search"]').value, psa.modules[0].name);
 });
 
-test('saved results appear on home as score history, focus areas and due cards', async (t) => {
+test('saved results appear in the module directory with suggested focus areas', async (t) => {
   const [first, second] = track('PSA').modules;
   const record = (history) => ({
     highScore: Math.max(...history),
@@ -54,7 +56,7 @@ test('saved results appear on home as score history, focus areas and due cards',
     scoreHistory: history,
   });
   const app = await start(t, {
-    hash: '#home',
+    hash: '#modules/PSA',
     storage: {
       pega_lms_state: {
         userProgress: {
@@ -66,21 +68,26 @@ test('saved results appear on home as score history, focus areas and due cards',
       },
     },
   });
-  await app.see('Focus Areas');
+  await app.find('.pa-weak-row');
   assert.equal(app.$$('.pa-weak-row').length, 1);
-  assert.match(app.text('.pa-weak-row'), new RegExp(`M1${first.name}40%`));
-  assert.match(app.text(`.pa-card[href="#PSA/${first.id}"]`), /Best: 50% · 2 attempt\(s\)30% → 50%/);
-  assert.match(app.text(`.pa-card[href="#PSA/${second.id}"]`), /✓ Done/);
-  assert.match(app.text('.qh-progress'), /1 of \d+ available modules mastered/);
+  assert.match(app.text('.pa-weak-row'), new RegExp(`${first.name}.*40%`));
+  assert.match(app.text(`#directory a[href="#PSA/${first.id}/overview"]`), /Review suggested/);
+  assert.match(app.text(`#directory a[href="#PSA/${second.id}/overview"]`), /Completed/);
+  assert.match(app.text('.module-completion'), /1 of \d+ modules mastered/);
 });
 
 test('opening a lesson shows the guide and the four tabs switch by click and keyboard', async (t) => {
   const app = await start(t, { hash: '#home' });
   const meta = track('PSA').modules[0];
   const data = readJSON(meta.file);
-  await app.see('All modules');
-  app.click(`.pa-card[href="#PSA/${meta.id}"]`);
-  await app.find('.pa-tabs button[data-enh]');
+  app.click(await app.find('.qh-camp-title a'));
+  app.click(await app.find(`#directory a[href="#PSA/${meta.id}/overview"]`));
+  app.click(await app.find('.chapter-line[href$="/guide"]'));
+  await app.find('.pa-tabs button .tab-label-full');
+  assert.equal(app.$$('.pa-tabs button svg').length, 4);
+  assert.equal(app.$$('.pa-tabs button .tab-label-short').length, 4);
+  assert.equal(app.$$('.pa-pf-lbl svg').length, data.examPitfalls.length * 2);
+  assert.ok(app.$('.pa-recap[aria-label="Quick recap"]'));
 
   assert.equal(app.document.title, `${data.moduleTitle} — Quilyn`);
   assert.ok(app.text('.pa-h2').startsWith(data.moduleTitle));
@@ -218,9 +225,10 @@ test('rarely used content types render and a PDF library swaps its viewer', asyn
   app.go(`#PSA/${meta.id}`);
   await app.see('Synthetic lesson');
 
-  assert.equal(app.text('.pa-pdf-title'), '📄 Handbook');
+  assert.equal(app.text('.pa-pdf-title'), 'Handbook');
+  assert.ok(app.$('.pa-pdf-title use[href="#i-file"]'));
   assert.match(app.text('.pa-pdf-caption'), /First caption/);
-  assert.match(app.text('.pa-topics'), /No source topic · HTTPS source unavailable/);
+  assert.equal(app.$('a[href*="No source topic"]'), null);
   assert.equal(app.$('.pa-note a').getAttribute('href'), 'https://example.com/');
   assert.equal(app.$('.pa-bullets b'), null, 'authored text is escaped');
 
@@ -267,7 +275,7 @@ test('a deep link opens the section, and unknown sections and modules degrade gr
 
   app.go('#PSSA/NOPE');
   await app.find('quilyn-summit');
-  assert.equal(app.text('.qh-heading h2'), track('PSSA').trackName);
+  assert.match(app.text('.qh-track'), /Pega \/ Senior System Architect/);
 });
 
 test('a module that is not ready shows a coming soon notice', async (t) => {
@@ -275,11 +283,11 @@ test('a module that is not ready shows a coming soon notice', async (t) => {
   const meta = edited.tracks.find((x) => x.trackId === 'PSA').modules[1];
   meta.ready = false;
   const app = await start(t, {
-    hash: '#home',
+    hash: '#modules/PSA',
     intercept: (file) => (file === 'data/registry.json' ? JSON.stringify(edited) : undefined),
   });
-  await app.see('All modules');
-  assert.match(app.text(`.pa-card[href="#PSA/${meta.id}"]`), /Coming soon/);
+  await app.find('#directory .mname');
+  assert.match(app.text(`#directory a[href="#PSA/${meta.id}/overview"]`), /Coming soon/);
   app.go(`#PSA/${meta.id}`);
   await app.see('queued for the next content batch');
   assert.equal(app.text('.pa-h2'), meta.name);

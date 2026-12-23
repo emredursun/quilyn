@@ -1,3 +1,4 @@
+const { startExam } = require('./helpers/exam.cjs');
 // The mock exam bank is authored as one file and shipped as one file per track, so that
 // a first visit does not download every track's exams.
 const test = require('node:test');
@@ -34,15 +35,15 @@ test('a first visit downloads no exams; Mock Exams loads only the active track',
   app.go('#home');
   await app.see('All modules');
   assert.deepEqual(mockRequests(app), []);
-  app.go('#mock');
+  app.go('#mock/sets');
   await app.find('#mv-examGrid .examcard');
   assert.deepEqual(mockRequests(app), ['data/mock-exams/PSA.json']);
 });
 
 test('saved exams keep the content signature they had with the single file', async (t) => {
-  const app = await start(t, { hash: '#mock', storage: onTrack('TAS1') });
+  const app = await start(t, { hash: '#mock/sets', storage: onTrack('TAS1') });
   await app.find('#mv-examGrid .examcard');
-  app.click('#mv-examGrid .examcard');
+  await startExam(app);
   const key = 'pegaMock_TAS1_Mock Exam 1';
   await app.waitFor(() => app.stored(key), 'the saved session');
   // Round trip through the window so both sides are plain objects of the same realm.

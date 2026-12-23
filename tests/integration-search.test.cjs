@@ -103,4 +103,7 @@ test('the learning library filters entries and the updates page lists what is ne
   await app.waitFor(() => app.$('.lib-view article'), 'the updates page');
   assert.equal(app.document.title, 'What’s new — Quilyn');
   assert.equal(app.text('.lib-view h2'), 'What’s new');
+  for (const route of ['#shelf', '#plan', '#plan/bookmarks', '#history', '#mistakes', '#library']) {
+    assert.ok(app.$('.lib-view article a[href="' + route + '"]'), route);
+  }
 });

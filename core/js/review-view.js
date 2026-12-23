@@ -79,18 +79,6 @@
   /** @type {string[]} */
   var DOMAINS = [];
 
-  /** @type {Record<string, string>} */
-  var DCOLORS = {
-    'Case Management': '#4f7cff',
-    'Data & Integration': '#22d3ee',
-    'Application Development': '#7a5cff',
-    Security: '#ff5d6c',
-    'User Experience': '#1fc77d',
-    'Pega GenAI': '#f59e0b',
-    DevOps: '#e879f9',
-    Insights: '#34d399',
-  };
-
   var LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
   /* Per-mount state */
@@ -175,7 +163,7 @@
     return a;
   }
   function scrollTop() {
-    if (_root) _root.scrollIntoView({ behavior: 'instant', block: 'start' });
+    if (_root) window.scrollTo(0, 0);
   }
 
   function getTrack() {
@@ -424,7 +412,7 @@
       })
       .join('');
     var hintHtml = q.hint
-      ? '<button class="v-btn hint-btn" id="rv-hint-btn">💡 Hint</button><div class="hintbox" id="rv-hintbox">' +
+      ? '<button class="v-btn hint-btn" id="rv-hint-btn" aria-controls="rv-hintbox" aria-expanded="false">Hint</button><div class="hintbox" id="rv-hintbox">' +
         esc(q.hint) +
         '</div>'
       : '';
@@ -448,9 +436,9 @@
       '<div class="qmod">' +
       esc(entry.moduleName) +
       '</div>' +
-      '<div class="qstem">' +
+      '<h3 class="qstem" tabindex="-1">' +
       esc(q.scenario) +
-      '</div>' +
+      '</h3>' +
       '<div class="opts-wrap">' +
       optsHtml +
       '</div>' +
@@ -458,9 +446,9 @@
       '<div class="conf-wrap" id="rv-conf-wrap">' +
       '<p>How confident are you in your answer?</p>' +
       '<div class="conf-btns">' +
-      '<button class="cbtn g" data-conf="guess">🤞 Just Guessing</button>' +
-      '<button class="cbtn u" data-conf="unsure">🤔 Unsure</button>' +
-      '<button class="cbtn s" data-conf="sure">✅ Confident</button>' +
+      '<button class="cbtn g" data-conf="guess">Guessing</button>' +
+      '<button class="cbtn u" data-conf="unsure">Unsure</button>' +
+      '<button class="cbtn s" data-conf="sure">Confident</button>' +
       '</div>' +
       '</div>' +
       '<div class="verdict" id="rv-verdict"></div>' +
@@ -470,9 +458,9 @@
         ? global.QuilynJournal.feedbackHTML(global.QuilynJournal.quizQuestion(getTrack(), entry.moduleId, q, domain))
         : '') +
       '</div>' +
-      '<div class="btn-row" style="margin-top:13px">' +
+      '<div class="btn-row">' +
       '<button class="v-btn v-primary v-hide" id="rv-btn-next">' +
-      (idx + 1 < session.length ? 'Next →' : 'Results') +
+      (idx + 1 < session.length ? 'Next card' : 'Results') +
       '</button>' +
       '</div>' +
       '</div>';
@@ -514,10 +502,12 @@
     if (hb)
       hb.addEventListener('click', function () {
         var hbox = /** @type {HTMLElement} */ (_root).querySelector('#rv-hintbox');
-        if (hbox) hbox.classList.toggle('show');
+        if (hbox && hb) hb.setAttribute('aria-expanded', String(hbox.classList.toggle('show')));
       });
     var nb = qn.querySelector('#rv-btn-next');
     if (nb) nb.addEventListener('click', advanceSession);
+    /** @type {HTMLElement} */ (qn.querySelector('.qstem')).focus({ preventScroll: true });
+    scrollTop();
   }
 
   /**
@@ -572,22 +562,19 @@
       var id = /** @type {string} */ (el.getAttribute('data-id'));
       var inAns = q.correctOptions.indexOf(id) >= 0;
       var picked = currentSelected.indexOf(id) >= 0;
-      var mk = el.querySelector('.mk');
       if (inAns) {
         el.classList.add('cor');
-        if (mk) mk.textContent = '✓';
       } else if (picked) {
         el.classList.add('wrg');
-        if (mk) mk.textContent = '✗';
       }
     });
     var vEl = /** @type {HTMLElement} */ (_root).querySelector('#rv-verdict');
     if (vEl) {
       vEl.classList.add('show');
       if (isCorrect) {
-        var confNote = conf === 'sure' ? ' · ⬆ Box promoted!' : ' · Box unchanged';
+        var confNote = conf === 'sure' ? ' · Moved up one box' : ' · Box unchanged';
         vEl.className = 'verdict ok show';
-        vEl.textContent = '✓ Correct' + confNote;
+        vEl.textContent = 'Correct' + confNote;
       } else {
         var ansL = q.correctOptions
           .map(function (cid) {
@@ -599,10 +586,10 @@
           .join(', ');
         var msg =
           q.type === 'multi-select'
-            ? '✗ Incorrect (no partial credit). Correct set: ' + ansL
-            : '✗ Incorrect. Correct answer: ' + ansL;
+            ? 'Incorrect (no partial credit). Correct set: ' + ansL
+            : 'Incorrect. Correct answer: ' + ansL;
         vEl.className = 'verdict no show';
-        vEl.innerHTML = esc(msg) + (wasSurprise ? ' <span class="surp-badge">⚡ Surprise!</span>' : '');
+        vEl.innerHTML = esc(msg) + (wasSurprise ? ' <span class="surp-badge">Priority review</span>' : '');
       }
     }
     var rat = /** @type {HTMLElement} */ (_root).querySelector('#rv-rationale');
@@ -621,7 +608,6 @@
       return;
     }
     renderQ(sessIdx);
-    scrollTop();
   }
 
   /* Summary */
@@ -654,25 +640,29 @@
         '</div><div class="slbl">Correct / Total</div></div>' +
         '<div class="sum-stat"><div class="big ok">' +
         promoted +
-        '</div><div class="slbl">⬆ Cards Promoted</div></div>' +
+        '</div><div class="slbl">Cards promoted</div></div>' +
         '<div class="sum-stat"><div class="big surp">' +
         surprises +
-        '</div><div class="slbl">⚡ Surprise Errors</div></div>';
+        '</div><div class="slbl">Confident misses</div></div>';
     var sd = r('sum-surp');
     if (sd) {
       if (surprises > 0) {
         var st = r('sum-surp-title');
-        if (st) st.textContent = '⚡ ' + surprises + ' surprise error' + (surprises > 1 ? 's' : '') + ' this session';
+        if (st) st.textContent = surprises + ' surprise error' + (surprises > 1 ? 's' : '') + ' this session';
         sd.classList.remove('v-hide');
       } else {
         sd.classList.add('v-hide');
       }
     }
+    r('summary')?.querySelector('h2')?.focus({ preventScroll: true });
     scrollTop();
   }
 
   /* Dashboard */
   function renderDashboard() {
+    var progress = location.hash === '#review/progress';
+    /** @type {HTMLElement} */ (r('lobby')).hidden = progress;
+    /** @type {HTMLElement} */ (r('detail')).hidden = !progress;
     var stats = getStats();
     var sr = r('stats-row');
     if (sr)
@@ -695,20 +685,20 @@
     var available = stats.due + stats.newCards;
     var note = r('session-note');
     if (note)
-      note.textContent =
-        stats.due +
-        ' scheduled reviews due · ' +
-        stats.newCards +
-        ' new cards available. Each session includes up to ' +
-        SESSION_SIZE +
-        ' cards, balancing due reviews with new material.';
+      note.textContent = !available
+        ? 'Nothing left to review today. See how your topics are progressing below.'
+        : stats.due
+          ? stats.due +
+            (stats.due === 1 ? ' card is' : ' cards are') +
+            ' due. Your session prioritizes scheduled reviews and mixes in new cards when available.'
+          : 'No cards due. Explore new questions at your own pace.';
     var btnStart = /** @type {HTMLButtonElement | null} */ (r('btn-start'));
     if (btnStart) {
       if (available === 0) {
-        btnStart.textContent = '✓ All caught up today!';
+        btnStart.textContent = 'All caught up today';
         btnStart.disabled = true;
       } else {
-        btnStart.textContent = '▶ Review ' + Math.min(available, SESSION_SIZE) + ' Cards';
+        btnStart.textContent = 'Review ' + Math.min(available, SESSION_SIZE) + (available === 1 ? ' Card' : ' Cards');
         btnStart.disabled = false;
       }
     }
@@ -731,9 +721,7 @@
           keys.length +
           ')</span></div><div class="dbar"><i style="width:' +
           pct +
-          '%;background:' +
-          (DCOLORS[dom] || '#4f7cff') +
-          '"></i></div></div>'
+          '%"></i></div></div>'
         );
       }).join('');
     var surpIds = (srs.surpriseIds || []).slice(0, 10);
@@ -748,13 +736,7 @@
               var e = cardBank[key];
               if (!e) return '';
               var stem = e.q.scenario.length > 110 ? e.q.scenario.slice(0, 110) + '…' : e.q.scenario;
-              return (
-                '<li><span>⚡</span><span><span class="smod">' +
-                esc(e.moduleName) +
-                '</span>' +
-                esc(stem) +
-                '</span></li>'
-              );
+              return '<li><span><span class="smod">' + esc(e.moduleName) + '</span>' + esc(stem) + '</span></li>';
             })
             .filter(Boolean)
             .join('');
@@ -771,26 +753,26 @@
     var stats = getStats();
     _sidebarEl.innerHTML =
       '<li class="pa-shell-sidebar-item pa-shell-sidebar-header">Overview</li>' +
-      '<li><div class="rv-sidebar-stat"><span>Due Today</span><b style="color:var(--pa-brand,#6d8bff)">' +
+      '<li><div class="rv-sidebar-stat"><span>Due Today</span><b>' +
       stats.due +
       '</b></div></li>' +
       '<li><div class="rv-sidebar-stat"><span>New Cards</span><b>' +
       stats.newCards +
       '</b></div></li>' +
-      '<li><div class="rv-sidebar-stat"><span>Mastered</span><b style="color:var(--pa-ok,#34d399)">' +
+      '<li><div class="rv-sidebar-stat"><span>Mastered</span><b>' +
       stats.mastered +
       '</b></div></li>' +
       '<li><div class="rv-sidebar-stat"><span>Total</span><b>' +
       stats.total +
       '</b></div></li>' +
-      '<li><div class="rv-sidebar-stat"><span>Streak</span><b style="color:var(--pa-warn,#fbbf24)">' +
+      '<li><div class="rv-sidebar-stat"><span>Streak</span><b>' +
       currentStreak() +
       '</b></div></li>' +
-      '<li style="margin-top:12px">' +
+      '<li>' +
       '<button type="button" id="rv-sb-start" class="pa-shell-sidebar-item"' +
       (stats.due + stats.newCards
-        ? '>▶ Review ' + Math.min(stats.due + stats.newCards, SESSION_SIZE) + ' Cards'
-        : ' disabled>✓ All caught up today!') +
+        ? '>Review ' + Math.min(stats.due + stats.newCards, SESSION_SIZE) + ' Cards'
+        : ' disabled>All caught up today') +
       '</button>' +
       '</li>';
     var sbStart = _sidebarEl.querySelector('#rv-sb-start');
@@ -810,77 +792,66 @@
       '<div class="loading-state">' +
       '<div class="spinner"></div>' +
       '<div>Loading question bank…</div>' +
-      '<div id="rv-load-prog" style="margin-top:6px;font-size:13px;color:var(--pa-muted,#939bbd)"></div>' +
+      '<div id="rv-load-prog"></div>' +
       '</div>' +
       '</section>' +
       /* error */
       '<section id="rv-error" class="v-hide">' +
       '<div class="err-box">' +
-      '<b>⚠️ Failed to load</b>' +
-      '<p style="margin-top:6px;font-size:13px">Opening via <code>file://</code> blocks <code>fetch()</code>. Run a local server:</p>' +
-      '<code>python3 -m http.server</code>' +
-      '<p style="margin-top:8px;font-size:13px">Then open: <code>http://localhost:8000/</code></p>' +
-      '<div id="rv-err-detail" style="margin-top:8px;font-size:12px;color:#ff9ea6"></div>' +
+      '<b>Failed to load</b>' +
+      '<p>Check your connection and reopen Smart Review to load this question bank.</p>' +
+      '<div id="rv-err-detail"></div>' +
       '</div>' +
       '</section>' +
       /* empty state */
       '<section id="rv-empty" class="v-hide">' +
-      '<div class="v-empty-state" style="text-align:center; padding: 40px; background: var(--pa-surface-alt); border-radius: 12px; border: 1px dashed var(--pa-border); margin: 20px;">' +
-      '<div style="font-size: 3rem; margin-bottom: 16px;">🚧</div>' +
-      '<h2 style="margin-bottom: 8px;">Content Coming Soon</h2>' +
-      '<p class="v-muted" style="max-width: 400px; margin: 0 auto;">Smart Review flashcards for this track are currently being authored and will be available in a future update.</p>' +
+      '<div class="v-empty-state">' +
+      '<h2>Coming soon</h2>' +
+      '<p class="v-muted">Smart Review flashcards for this track are currently being authored and will be available in a future update.</p>' +
       '</div>' +
       '</section>' +
       /* dashboard */
       '<section id="rv-dashboard" class="v-hide">' +
-      '<div class="v-card">' +
-      '<h2>Overview</h2><p><a href="#history">Attempt history</a> · <a href="#mistakes">Mistakes notebook</a></p>' +
-      '<div class="stats-row" id="rv-stats-row"></div>' +
-      '<p id="rv-session-note" class="v-muted"></p>' +
-      '<div class="v-row" style="margin-top:14px">' +
-      '<button class="v-btn v-primary" id="rv-btn-start">▶ Start Review Session</button>' +
-      '</div>' +
-      '</div>' +
-      '<div class="v-card">' +
-      '<h2>Topic mastery</h2><p class="v-muted">Study topics organize these cards; they do not represent official exam weights. Mastered means Box 5.</p>' +
+      '<div>' +
+      '<div id="rv-lobby"><header class="assessment-scene"><a class="assessment-track" href="#home"><svg class="i" aria-hidden="true"><use href="#i-path"/></svg><span id="rv-track"></span></a><h2>Smart Review</h2><p id="rv-session-note"></p><button class="v-btn v-primary" id="rv-btn-start">Start review</button></header><nav class="journey-links"><a href="#review/progress">Review progress</a><a href="#mistakes">Mistakes notebook</a></nav></div><div id="rv-detail" hidden><a class="route-back" href="#review">Back to Smart Review</a><h2 class="review-heading">Review progress</h2><p id="rv-track-detail"></p>' +
+      '<div class="stats-row" id="rv-stats-row"></div><div class="review-board"><div class="v-card">' +
+      '<h2>Topic mastery</h2><p class="v-muted">Cards reach mastery in Box 5. These counts show your progress, not exam weights.</p>' +
       '<div class="domain-grid" id="rv-domain-grid"></div>' +
       '</div>' +
+      '<aside class="review-guide"><h2>Next review</h2><p>Each confident, correct answer moves a card one step further.</p>' +
+      '<ol class="review-days" aria-label="Review intervals"><li>Today</li><li>2 days</li><li>4 days</li><li>8 days</li><li>16 days</li></ol>' +
+      '<nav class="assessment-links"><a href="#history"><svg class="i" aria-hidden="true"><use href="#i-trending-up"/></svg>Attempt history</a><a href="#mistakes"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Mistakes notebook</a></nav></aside></div>' +
       '<div class="v-card v-hide" id="rv-card-surp">' +
-      '<h2>⚡ High-Confidence Errors <span style="font-size:13px;color:var(--pa-muted,#939bbd);font-weight:400">(last 10)</span></h2>' +
-      '<p style="font-size:13px;color:var(--pa-muted,#939bbd);margin-bottom:10px">Cards you answered "Confident" but got wrong — these receive priority in your next due review.</p>' +
+      '<h2>Confident misses <span>(last 10)</span></h2>' +
+      '<p>You felt confident about these answers. Review them first next time.</p>' +
       '<ul class="surp-list" id="rv-surp-list"></ul>' +
       '</div>' +
       '<div class="v-card">' +
-      '<h2>ℹ️ How It Works</h2>' +
-      '<div class="info-box">' +
-      '<b>Spaced repetition (Leitner 5-box):</b> Today → +2 days → +4 → +8 → +16. Wrong answer = back to Box 1.<br>' +
-      '<b>Confidence calibration:</b> "Confident" + correct → promoted. "Guessing"/"Unsure" + correct → stays (shorter interval).<br>' +
-      '<b>⚡ Surprise:</b> "Confident" + wrong → Box 1 + priority queue. Hypercorrection effect.<br>' +
-      '<b>Interleaved:</b> Due reviews and new cards are balanced across available modules. Mastered means Box 5.' +
-      '</div>' +
-      '</div>' +
-      '<details class="rv-data-management"><summary>Manage review data</summary><p>Reset spaced repetition for this track only. Quiz scores, bookmarks and attempt history are kept. Export a backup in Settings first.</p><button class="v-btn v-danger" id="rv-btn-reset">Reset this track’s review progress</button></details>' +
+      '<details class="info-box"><summary>How review scheduling works</summary>' +
+      '<p>Each session mixes due and new cards across modules. A confident correct answer moves a card up one box. Review intervals grow from today to 2, 4, 8 and 16 days.</p>' +
+      '<p>If you guessed correctly or felt unsure, the card stays in its box. A wrong answer sends it back to Box 1. Confident mistakes get priority.</p></details></div>' +
+      '<details class="rv-data-management"><summary>Manage review data</summary><p>Reset spaced repetition for this track only. Quiz scores, bookmarks and attempt history are kept. Export a backup in Settings first.</p><button class="v-btn v-danger" id="rv-btn-reset">Reset this track’s review progress</button></details></div></div>' +
       '</section>' +
       /* session */
       '<section id="rv-session" class="v-hide">' +
       '<div class="sess-bar">' +
       '<div class="sprg"><i id="rv-sprg-bar"></i></div>' +
       '<span class="scnt"><b id="rv-scnt-cur">1</b> / <b id="rv-scnt-tot">15</b></span>' +
-      '<button class="v-btn" style="margin-left:auto;font-size:12px;padding:5px 12px" id="rv-btn-quit">Exit</button>' +
+      '<button class="v-btn" id="rv-btn-quit">Exit</button>' +
       '</div>' +
       '<div id="rv-qcontainer"></div>' +
       '</section>' +
       /* summary */
       '<section id="rv-summary" class="v-hide">' +
-      '<div class="v-card" style="text-align:center">' +
-      '<h2 style="border:none;padding:0;margin-bottom:8px">✅ Session Complete</h2>' +
+      '<div class="v-card">' +
+      '<h2 tabindex="-1">Session complete</h2>' +
       '<div class="sum-grid" id="rv-sum-grid"></div>' +
-      '<div id="rv-sum-surp" class="v-hide" style="margin:12px 0;background:var(--surpbg,#2d1e00);border:1px solid rgba(245,158,11,.3);border-radius:10px;padding:12px 15px;text-align:left">' +
-      '<b style="color:var(--surp,#f59e0b)" id="rv-sum-surp-title">⚡ Surprise errors detected</b>' +
-      '<p style="font-size:13px;color:var(--pa-muted,#939bbd);margin-top:4px">These cards were reset to Box 1 and added to your priority queue.</p>' +
+      '<div id="rv-sum-surp" class="v-hide">' +
+      '<b id="rv-sum-surp-title">Surprise errors detected</b>' +
+      '<p>These cards were reset to Box 1 and added to your priority queue.</p>' +
       '</div>' +
-      '<div class="v-row" style="justify-content:center;margin-top:14px">' +
-      '<button class="v-btn v-primary" id="rv-btn-newsess">▶ New Session</button>' +
+      '<div class="v-row">' +
+      '<button class="v-btn v-primary" id="rv-btn-newsess">New session</button>' +
       '<button class="v-btn" id="rv-btn-todash">Dashboard</button>' +
       '</div>' +
       '</div>' +
@@ -959,8 +930,7 @@
       });
 
     if (sidebarEl) {
-      sidebarEl.innerHTML =
-        '<li><div class="rv-sidebar-stat"><span style="color:var(--pa-muted,#939bbd)">Loading…</span></div></li>';
+      sidebarEl.innerHTML = '<li><div class="rv-sidebar-stat"><span>Loading…</span></div></li>';
     }
 
     showSec('loading');
@@ -980,6 +950,10 @@
           return t.trackId === activeTrackId;
         })[0];
         if (!track) throw new Error(activeTrackId + ' track not found in registry.json');
+        var label = r('track');
+        if (label) label.textContent = track.trackName;
+        var detailLabel = r('track-detail');
+        if (detailLabel) detailLabel.textContent = track.trackName;
         var mods = track.modules.filter(function (m) {
           return m.ready !== false;
         });
@@ -1015,9 +989,7 @@
         ).sort();
         if (Object.keys(cardBank).length === 0) {
           showSec('empty');
-          if (sidebarEl)
-            sidebarEl.innerHTML =
-              '<li><div class="rv-sidebar-stat"><span style="color:var(--pa-muted,#939bbd)">No cards</span></div></li>';
+          if (sidebarEl) sidebarEl.innerHTML = '<li><div class="rv-sidebar-stat"><span>No cards</span></div></li>';
         } else {
           showSec('dashboard');
           renderDashboard();
@@ -1027,9 +999,7 @@
         if (request !== generation) return;
         if (err.message === 'EMPTY_TRACK') {
           showSec('empty');
-          if (sidebarEl)
-            sidebarEl.innerHTML =
-              '<li><div class="rv-sidebar-stat"><span style="color:var(--pa-muted,#939bbd)">No cards</span></div></li>';
+          if (sidebarEl) sidebarEl.innerHTML = '<li><div class="rv-sidebar-stat"><span>No cards</span></div></li>';
           return;
         }
         showSec('error');

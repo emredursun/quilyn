@@ -379,15 +379,15 @@ test('study workspace separates saved collection from daily planning and escapes
   assert.ok(bookmarks.includes('&lt;script&gt;'));
   assert.ok(!bookmarks.includes('<script>'));
   assert.ok(!bookmarks.includes('id="sp-form"'));
-  assert.ok(!bookmarks.includes('TODAY’S FOCUS'));
+  assert.ok(!bookmarks.includes('Today’s activities'));
   const daily = s.workspace(t, p, plan, saved, [], 'Estimate', '', null, date);
   assert.ok(daily.includes('id="sp-form"'));
-  assert.ok(daily.includes('Planned study blocks, not completed time'));
+  assert.ok(daily.includes('These minutes are estimates'));
   assert.ok(daily.includes('How the budget works'));
   assert.ok(!daily.includes('data-remove='));
   assert.equal((daily.match(/>Start activity /g) || []).length, 1);
   const empty = s.workspace(t, p, plan, [], [], 'Estimate', '', 'bookmarks', date);
-  assert.ok(empty.includes('Build your revision shortlist'));
+  assert.ok(empty.includes('No bookmarks yet'));
   assert.ok(empty.includes('href="#home"'));
 });
 
@@ -430,10 +430,10 @@ test('study blocks remain separate from authored module durations and do not mut
   assert.equal(plan.actions[1].moduleEstimate, '15–20 min + practice');
   assert.equal(plan.actions[0].topic, 'Foundations');
   assert.match(plan.actions[0].url, /\/guide$/);
-  assert.match(plan.actions[0].reason, /course order/);
+  assert.match(plan.actions[0].reason, /track order/);
   assert.equal(JSON.stringify(p), before);
 });
-test('plan presentation preserves ranges, reference-only resources and unknown duration without a completion promise', () => {
+test('plan presentation preserves ranges and unknown duration without a completion promise', () => {
   const { s, context } = setup();
   vm.runInNewContext(
     inject(
@@ -445,7 +445,7 @@ test('plan presentation preserves ranges, reference-only resources and unknown d
   );
   for (const [estimate, expected] of [
     ['15–20 min + practice', '15–20 min + practice'],
-    ['Reference', 'Reference material · no duration provided'],
+
     [null, 'Duration not documented'],
     ['<script>', '&lt;script&gt;'],
   ]) {
@@ -454,7 +454,7 @@ test('plan presentation preserves ranges, reference-only resources and unknown d
       plan = s.recommend(t, user(), { mistakes: {} }, p, date),
       html = context.window.QuilynStudy.workspace(t, p, plan, [], [], 'Time budget', '', null, date);
     assert.ok(html.includes(expected));
-    assert.match(html, /20 MIN TODAY/);
+    assert.match(html, /20 min today/);
     assert.match(html, /Why these activities/);
     assert.doesNotMatch(html, /MIN ESTIMATE|Your budget covers|<script>/);
   }

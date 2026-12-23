@@ -214,11 +214,15 @@ test('review confidence hides and refuses grading when multi-select count become
   const opts = ['A', 'B', 'C'].map(el),
     confidence = el('sure'),
     wrap = el(),
-    qn = { querySelectorAll: (s) => (s === '.opt' ? opts : [confidence]), querySelector: () => null };
+    qn = {
+      querySelectorAll: (s) => (s === '.opt' ? opts : [confidence]),
+      querySelector: (s) => (s === '.qstem' ? { focus() {} } : null),
+    };
   const root = { querySelector: (s) => (s === '#rv-qcontainer' ? qn : s === '#rv-conf-wrap' ? wrap : null) };
   let recorded = 0,
     activity = 0;
   const window = {
+    scrollTo() {},
     PegaStore: { state: { activeTrack: 'PSA' } },
     QuilynProgress: { localDay: () => '2026-10-07', activity: () => activity++ },
     QuilynJournal: { feedbackHTML: () => '', quizQuestion: () => ({}), record: () => recorded++ },
@@ -265,8 +269,7 @@ test('review confidence hides and refuses grading when multi-select count become
 test('each real track domain overview accounts for every loaded review card and has no empty inherited domains', async () => {
   const registry = JSON.parse(fs.readFileSync('data/registry.json', 'utf8'));
   let Element;
-  const grid = { innerHTML: '' },
-    sidebar = { innerHTML: '', querySelector: () => ({ addEventListener() {} }) };
+  const grid = { innerHTML: '' };
   const window = {
     PegaStore: { state: { activeTrack: 'PSA', tracks: {} } },
     QuilynProgress: { localDay: () => '2026-10-07' },
@@ -280,7 +283,9 @@ test('each real track domain overview accounts for every loaded review card and 
     Math,
     HTMLElement: class {
       constructor() {
-        this.owned = { querySelector: (s) => (s === '#rv-domain-grid' ? grid : null) };
+        this.owned = {
+          querySelector: (s) => (s === '#rv-domain-grid' ? grid : s === '#rv-lobby' || s === '#rv-detail' ? {} : null),
+        };
       }
       querySelector() {
         return this.owned;
@@ -294,7 +299,8 @@ test('each real track domain overview accounts for every loaded review card and 
         Element = cls;
       },
     },
-    document: { getElementById: (id) => (id === 'paContent' ? { focus() {} } : id === 'paModList' ? sidebar : null) },
+    location: { hash: '#review/progress' },
+    document: { getElementById: (id) => (id === 'paContent' ? { focus() {} } : null) },
   });
   let old;
   for (const track of registry.tracks) {
@@ -308,8 +314,6 @@ test('each real track domain overview accounts for every loaded review card and 
       .filter((m) => m.ready !== false)
       .reduce((n, m) => n + JSON.parse(fs.readFileSync(m.file, 'utf8')).practiceQuiz.length, 0);
     const counts = [...grid.innerHTML.matchAll(/0% \(0\/(\d+)\)/g)].map((m) => Number(m[1]));
-    assert.match(sidebar.innerHTML, /<button type="button" id="rv-sb-start"/);
-    assert.doesNotMatch(sidebar.innerHTML, /javascript:/);
     assert.equal(
       counts.reduce((a, b) => a + b, 0),
       expected,

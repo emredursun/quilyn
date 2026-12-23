@@ -60,10 +60,11 @@
       var isHome = href === '#' || href === '#home' || href === 'index.html' || href === './' || href === '';
       var isMock = href === '#mock' || href.indexOf('mock-exams') >= 0;
       var isReview = href === '#review' || href.indexOf('review.html') >= 0;
-      var view = document.body.dataset.view;
+      var view = document.body.dataset.view || '';
       var active =
         (mode === 'lms' &&
-          ((view === 'folio' && href === '#shelf') || (isHome && (view === 'lesson' || view === 'path')))) ||
+          ((view === 'folio' && href === '#shelf') ||
+            (isHome && ['directory', 'lesson', 'overview', 'path'].includes(view)))) ||
         (mode === 'mock' && isMock) ||
         (mode === 'review' && isReview);
       a.classList.toggle('active', active);

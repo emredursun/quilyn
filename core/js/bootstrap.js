@@ -10,12 +10,9 @@ if (localDiagnostics) {
 if (window.location.protocol === 'file:') {
   document.addEventListener('DOMContentLoaded', function () {
     document.body.innerHTML =
-      '<div style="padding:50px;text-align:center;font-family:sans-serif;background:#1e1e1e;color:#fff;position:fixed;inset:0;z-index:999999;display:flex;flex-direction:column;justify-content:center;align-items:center;">' +
-      '<h1 style="color:#ff6b6b;font-size:32px;margin-bottom:16px;">⚠️ Local Server Required</h1>' +
-      '<p style="font-size:18px;max-width:600px;line-height:1.5;">This application utilizes <strong>JSON content</strong> and <strong>Service Workers</strong> which are blocked by modern browsers under the <code>file://</code> protocol due to browser security policies.</p>' +
-      '<div style="background:#000;padding:20px;border-radius:8px;margin-top:20px;text-align:left;font-family:monospace;font-size:16px;">' +
-      '1. Open your terminal<br>2. Navigate to this folder<br>3. Run: <span style="color:#4ade80">python3 -m http.server</span><br>4. Open: <a href="http://localhost:8000" style="color:#60a5fa">http://localhost:8000</a>' +
-      '</div></div>';
+      '<main class="local-start"><h1>Open Quilyn on a local server</h1>' +
+      '<p>Your browser needs a local web address to load the study material. In the Quilyn folder, run <code>python3 -m http.server 5500 --bind 127.0.0.1</code> in a terminal.</p>' +
+      '<a class="pa-btn primary" href="http://127.0.0.1:5500">Open Quilyn</a></main>';
   });
 }
 

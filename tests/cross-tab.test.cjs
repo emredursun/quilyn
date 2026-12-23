@@ -216,11 +216,15 @@ test('disabled exam navigation rejects stale handlers and stays disabled after r
   let saves = 0;
   const nav = {
     contains: () => false,
+    setAttribute() {},
+    append() {},
+    appendChild() {},
+    replaceChildren() {},
     querySelector: (s) => nodes[s] || (nodes[s] = {}),
     querySelectorAll: () => Object.values(nodes),
     scrollIntoView() {},
   };
-  const root = { querySelector: () => ({ children: cards, before() {} }) },
+  const root = { querySelector: () => ({ children: cards, before() {}, after() {} }) },
     window = {};
   vm.runInNewContext(fs.readFileSync('core/js/learning-history.js', 'utf8'), {
     window,

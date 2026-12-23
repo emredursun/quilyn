@@ -24,13 +24,14 @@ test('the first visit opens Folio, then the current track and its real quiz', as
 
 for (const id of ['TAS1', 'TAS2']) {
   test(id + ' reference guide has no empty practice stops', async (t) => {
-    const app = await start(t, { hash: '#' + id + '/' + id + '-M10' });
+    const app = await start(t, { hash: '#' + id + '/' + id + '-M10/overview' });
+    await app.find('.chapter-line');
+    assert.equal(app.$$('.chapter-line').length, 1);
+    assert.equal(app.$('.chapter-line').hash, '#' + id + '/' + id + '-M10/guide');
+    app.click('.chapter-line');
     await app.find('#tab-guide');
-    app.go('#' + id);
-    await app.find('.qh-station[hidden]');
-    assert.equal(app.$$('.qh-pin:not([hidden])').length, 1);
-    assert.equal(app.$$('.qh-station:not([hidden])').length, 1);
-    assert.equal(app.$('.qh-panel:not([hidden]) a').hash, '#' + id + '/' + id + '-M10/guide');
+    assert.equal(app.$('#tab-quiz'), null);
+    assert.equal(app.$('#tab-pitfalls'), null);
   });
 }
 

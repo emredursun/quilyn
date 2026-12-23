@@ -3,7 +3,7 @@ const test = require('node:test'),
   assert = require('node:assert/strict'),
   fs = require('node:fs'),
   vm = require('node:vm');
-function navigation(single = true, answers = {}) {
+function navigation(single = true, answers = {}, lastQuestion) {
   let focus = null,
     active = null;
   const cards = Array.from({ length: 3 }, (_, i) => ({
@@ -27,6 +27,8 @@ function navigation(single = true, answers = {}) {
       const controls = {},
         el = {
           setAttribute() {},
+          append() {},
+          focus() {},
           querySelector(s) {
             return controls[s] || (controls[s] = { options: [{}, {}, {}] });
           },
@@ -38,10 +40,11 @@ function navigation(single = true, answers = {}) {
   const window = { matchMedia: () => ({ matches: single }) };
   vm.runInNewContext(fs.readFileSync('core/js/learning-history.js', 'utf8'), { window, document });
   const api = window.QuilynJournal.practiceControls(
-    { children: cards, before() {}, after() {} },
+    { children: cards, parentElement: { querySelector: () => null }, before() {}, after() {} },
     ['A', 'B', 'C'].map((questionId) => ({ questionId })),
     answers,
     (i) => (active = i),
+    lastQuestion,
   );
   const [top, bottom] = elements;
   return { api, cards, top, bottom, active: () => active, focus: () => focus };
@@ -148,4 +151,9 @@ test('lesson contents use authored section IDs and update only the current locat
   update(headings[1]);
   assert.equal(links[0].attrs['aria-current'], undefined);
   assert.equal(links[1].attrs['aria-current'], 'location');
+});
+
+test('same-tab practice restores the last question when its ID still exists', () => {
+  assert.equal(navigation(true, {}, 'C').active(), 2);
+  assert.equal(navigation(true, {}, 'removed').active(), 0);
 });

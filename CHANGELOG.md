@@ -20,6 +20,11 @@
 - A small structured logger for load, storage and service worker failures.
 
 ### Changed
+- Separate the searchable module directory from Study Path. Each module has its own overview,
+  and reference modules link directly to their material. Smart Review and Mock Exams have
+  dedicated landing pages. Exam setup explains the selected mode before starting the timer.
+- Keep the menu and search available during mobile quizzes. Give bookmarks their own icon,
+  keep answer actions clear of navigation, and move keyboard focus to the next review question.
 - Checked the signed-in Tricentis Academy outlines and compared the local TDS transcripts
   and workbooks against all 19 TDS lessons. Clarified version-specific behavior and updated
   Tosca and Testim study guides and practice feedback. The ten unresolved Testim question

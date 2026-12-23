@@ -108,7 +108,7 @@ test('topic grouping keeps each original module once, with the current topic ope
   view.value = 'topic';
   view.onchange();
   const html = nodes['.sp-module-results'].innerHTML;
-  for (const m of track.modules) assert.equal(html.split('href="#T/' + m.id + '"').length - 1, 1, m.id);
+  for (const m of track.modules) assert.equal(html.split('href="#T/' + m.id + '/overview"').length - 1, 1, m.id);
   assert.match(html, /<details class="sp-module-group" open><summary>Basics/);
   assert.match(html, /<summary>Practice/);
 });
@@ -140,13 +140,12 @@ test('an existing partial quiz counts as in progress even when its backup has no
   assert.equal(rows[3].weak, false);
 });
 
-test('a late sidebar feature cannot overwrite the mock or a newer route', async () => {
+test('a late module directory feature cannot overwrite the mock or a newer route', async () => {
   const source = fs.readFileSync('core/js/engine.js', 'utf8'),
     body = between(source, /function renderSidebar\(\)/, /\/\* Router \*\//);
   let resolve,
     draws = 0;
-  const list = {},
-    elements = { paProgFill: { style: {} }, paProgLabel: {}, paModList: list };
+  const content = {};
   const context = {
     activeTrackId: 'T',
     moduleRequest: 1,
@@ -155,14 +154,15 @@ test('a late sidebar feature cannot overwrite the mock or a newer route', async 
     parseHash: () => ({ moduleId: 'M1' }),
     loadState: () => ({ userProgress: {} }),
     esc: (x) => x,
-    document: { querySelector: () => null, getElementById: (id) => elements[id] },
+    document: { getElementById: () => content },
+    lessonIcon: () => '',
     window: { QuilynRuntime: { personalization: () => new Promise((r) => (resolve = r)) } },
   };
   vm.createContext(context);
   vm.runInContext(body, context);
-  context.renderSidebar();
+  context.showDirectory(track);
   context.moduleRequest++;
-  list.innerHTML = 'Mock navigation';
+  content.innerHTML = 'Mock navigation';
   resolve({
     moduleNavigation() {
       draws++;
@@ -171,5 +171,5 @@ test('a late sidebar feature cannot overwrite the mock or a newer route', async 
   await Promise.resolve();
   await Promise.resolve();
   assert.equal(draws, 0);
-  assert.equal(list.innerHTML, 'Mock navigation');
+  assert.equal(content.innerHTML, 'Mock navigation');
 });

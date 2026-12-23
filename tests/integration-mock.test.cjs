@@ -2,6 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { start, readJSON } = require('./helpers/app.cjs');
 
+const { chooseExam, startExam } = require('./helpers/exam.cjs');
+
 const bank = readJSON('data/mock-exams.json');
 const NAME = 'Mock Exam 1';
 const questions = bank.TAS1[NAME];
@@ -11,7 +13,7 @@ const onTrack = (activeTrack) => ({
 });
 
 async function openList(t, track = 'TAS1', options = {}) {
-  const app = await start(t, { hash: '#mock', storage: onTrack(track), ...options });
+  const app = await start(t, { hash: '#mock/sets', storage: onTrack(track), ...options });
   await app.find('#mv-examGrid .examcard');
   return app;
 }
@@ -22,14 +24,16 @@ const wrongIndex = (q) => q.o.findIndex((_, j) => !q.a.includes(j));
 const answerRight = (app, i, set = questions) => set[i].a.forEach((j) => app.click(option(app, i, j)));
 const answerWrong = (app, i, set = questions) => app.click(option(app, i, wrongIndex(set[i])));
 
-async function begin(app, mode = 'practice') {
-  app.change('#mv-mode', mode);
-  app.click('#mv-examGrid .examcard');
-  await app.waitFor(() => visible(app, 'exam'), 'the exam screen');
-}
+const begin = (app, mode = 'practice') => startExam(app, { mode });
 
 test('the exam list shows every bank for the track with its coverage table', async (t) => {
   const app = await openList(t);
+  assert.match(app.text('#mv-bankSummary'), new RegExp(Object.keys(bank.TAS1).length + ' practice set'));
+  const lobby = await start(t, { hash: '#mock', storage: onTrack('TAS1') });
+  await lobby.waitFor(() => lobby.$('#mv-catalogue[hidden]'), 'the exam lobby');
+  lobby.click('#mv-browse');
+  await lobby.waitFor(() => lobby.$('#mv-catalogue:not([hidden])'), 'the set list');
+  assert.doesNotMatch(app.text('#mv-home'), /\p{Extended_Pictographic}/u);
   assert.equal(app.document.title, 'Mock Exams — Quilyn');
   assert.equal(app.text('#paCrumbs'), 'Mock Exams');
   assert.equal(app.$$('.examcard').length, Object.keys(bank.TAS1).length);
@@ -37,7 +41,10 @@ test('the exam list shows every bank for the track with its coverage table', asy
   assert.match(app.text('.examcard'), new RegExp(`${questions.length} questions · 10 min · 65% practice target`));
   assert.match(app.text('.examcard .best'), /Not attempted/);
   assert.equal(app.$$('#mv-domTable tbody tr').length, new Set(questions.map((q) => q.d)).size);
-  assert.match(app.text('#paModList'), /Mini Practice 1Not attempted/);
+  await chooseExam(app);
+  assert.equal(app.document.activeElement, app.$('#mv-brief-title'));
+  app.click('#mv-change-set');
+  await app.waitFor(() => app.$('#mv-examGrid:not([hidden])'), 'return to set list');
   assert.equal(app.$('#paNavMock').getAttribute('aria-current'), 'page');
 });
 
@@ -54,7 +61,7 @@ test('answer, check, pause, resume, submit and review a full attempt', async (t)
   answerWrong(app, 0);
   assert.equal(check.disabled, false);
   app.click(check);
-  assert.match(app.$('.verdict', card(app, 0)).textContent, /✗ Incorrect — correct answer: /);
+  assert.match(app.$('.verdict', card(app, 0)).textContent, /Incorrect — correct answer: /);
   assert.ok(option(app, 0, questions[0].a[0]).classList.contains('correct'));
   answerRight(app, 0);
   assert.deepEqual(app.stored(KEY).answers[0], [wrongIndex(questions[0])]);
@@ -63,7 +70,7 @@ test('answer, check, pause, resume, submit and review a full attempt', async (t)
   assert.equal(app.text('#mv-ansCount'), String(questions.length - 1));
 
   app.click('#mv-pauseBtn');
-  assert.match(app.text('#mv-pauseLayer'), /Exam Paused/);
+  assert.match(app.text('#mv-pauseLayer'), /Exam paused/);
   assert.equal(app.text('#mv-pauseBtn'), 'Resume');
   app.click('#mv-resumeLayer');
   assert.equal(app.$('#mv-pauseLayer'), null);
@@ -107,9 +114,8 @@ test('answer, check, pause, resume, submit and review a full attempt', async (t)
   assert.ok(visible(app, 'results'));
 
   app.click('#mv-homeBtn');
-  assert.ok(visible(app, 'home'));
+  await app.waitFor(() => visible(app, 'home'), 'the lobby');
   assert.equal(app.text('.examcard .best'), `Best: ${pct}%`);
-  assert.match(app.text('#paModList'), new RegExp(`${pct}%`));
 });
 
 test('a perfect attempt passes and can be retaken from the results screen', async (t) => {
@@ -133,7 +139,7 @@ test('leaving and returning offers to resume the saved answers or start fresh', 
 
   app.go('#home');
   await app.find('quilyn-summit');
-  app.go('#mock');
+  app.go('#mock/sets');
   await app.see('In progress');
 
   app.click('.examcard');
@@ -145,15 +151,15 @@ test('leaving and returning offers to resume the saved answers or start fresh', 
   app.click('#mv-rdResume');
   assert.equal(app.text('#mv-ansCount'), '2');
   assert.ok(card(app, 0).classList.contains('reviewed'));
-  assert.match(app.$('.verdict', card(app, 0)).textContent, /✓ Correct/);
+  assert.match(app.$('.verdict', card(app, 0)).textContent, /Correct/);
   assert.ok(option(app, 1, wrongIndex(questions[1])).classList.contains('sel'));
 
-  // The sidebar entry opens the same exam, here starting over.
+  // The saved set offers a fresh attempt.
   app.go('#home');
   await app.see('All modules');
-  app.go('#mock');
+  app.go('#mock/sets');
   await app.see('In progress');
-  app.click('#paModList .pa-shell-sidebar-item');
+  app.click('.examcard[data-saved]');
   app.click('#mv-rdFresh');
   assert.equal(app.text('#mv-ansCount'), '0');
   assert.deepEqual(app.stored(KEY).answers.flat(), []);
@@ -177,7 +183,7 @@ test('quitting asks for confirmation and clears the saved session', async (t) =>
   assert.equal(app.$('#mv-confirmOk'), null);
   app.click('#mv-quitBtn');
   app.click('#mv-confirmOk');
-  assert.ok(visible(app, 'home'));
+  await app.waitFor(() => visible(app, 'home'), 'the lobby');
   assert.equal(app.window.localStorage.getItem(KEY), null);
   assert.equal(app.stored('quilyn_learning').attempts.at(-1).status, 'abandoned');
 });
@@ -214,7 +220,7 @@ test('simulation mode hides answers and cannot be paused, and keeps its deadline
 
   app.go('#home');
   await app.see('All modules');
-  app.go('#mock');
+  app.go('#mock/sets');
   await app.see('In progress');
   app.click('.examcard');
   assert.match(app.document.body.textContent, /Exam simulation · 1 of 5 answered/);
@@ -237,23 +243,24 @@ test('a multi-answer question toggles choices and needs the whole set', async (t
     .find((entry) => entry[2] >= 0);
   const q = bank[track][name][index];
   const app = await openList(t, track);
-  app.click(app.$$('.examcard')[Object.keys(bank[track]).indexOf(name)]);
-  await app.waitFor(() => visible(app, 'exam'), 'the exam screen');
+  await startExam(app, { index: Object.keys(bank[track]).indexOf(name) });
   app.click(option(app, index, q.a[0]));
   app.click(option(app, index, q.a[0]));
   assert.equal(app.text('#mv-ansCount'), '0');
   q.a.forEach((j) => app.click(option(app, index, j)));
   app.click(app.$('.check-btn', card(app, index)));
-  assert.equal(app.$('.verdict', card(app, index)).textContent, '✓ Correct');
+  assert.equal(app.$('.verdict', card(app, index)).textContent, 'Correct');
 });
 
 test('CTFL offers an extended timer and reports K-levels', async (t) => {
   const app = await openList(t, 'CTFL');
   const spec = readJSON('data/registry.json').tracks.find((x) => x.trackId === 'CTFL').exam;
   assert.match(app.text('.examcard'), new RegExp(`40 questions · ${spec.timeMinutes} min`));
+  await chooseExam(app);
   app.change('#mv-duration', String(spec.extendedTimeMinutes));
-  assert.match(app.text('.examcard'), new RegExp(`40 questions · ${spec.extendedTimeMinutes} min`));
-  await begin(app);
+  assert.match(app.text('#mv-brief-info'), new RegExp(`40 questions · ${spec.extendedTimeMinutes} minutes`));
+  app.click('#mv-start');
+  await app.waitFor(() => visible(app, 'exam'), 'the exam screen');
   assert.equal(app.text('#mv-timer'), `${spec.extendedTimeMinutes}:00`);
   app.click('#mv-submitBtn');
   app.click('#mv-confirmOk');
@@ -271,7 +278,7 @@ test('a change from another tab freezes the exam until the learner returns to th
   assert.equal(app.$('#mv-submitBtn').disabled, true);
   assert.ok(option(app, 1, 0).classList.contains('disabled'));
   app.click(app.button('Return to practice list'));
-  assert.ok(visible(app, 'home'));
+  await app.waitFor(() => visible(app, 'home'), 'the lobby');
 });
 
 test('hiding the page saves the exam in progress', async (t) => {

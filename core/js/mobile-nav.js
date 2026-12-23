@@ -70,7 +70,8 @@
       close = document.createElement('button');
       close.id = 'quilyn-sidebar-close';
       close.className = 'pa-btn quilyn-sidebar-close';
-      close.textContent = 'Close menu';
+      close.setAttribute('aria-label', 'Close menu');
+      close.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-close"/></svg>';
       close.type = 'button';
       drawer.prepend(close);
       drawer.setAttribute('aria-label', 'Learning navigation');

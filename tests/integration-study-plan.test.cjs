@@ -29,7 +29,7 @@ const plan = async (t, options = {}) => {
 test('the plan suggests activities, saves preferences and rejects a past exam date', async (t) => {
   const app = await plan(t);
   assert.equal(app.document.title, 'Study plan — Quilyn');
-  assert.match(app.text('.sp-heading'), /Make time for your next step/);
+  assert.match(app.text('.sp-heading'), /Study plan/);
   assert.equal(app.text('.sp-time'), '30 / 30 min');
   assert.equal(app.text('.sp-task-next h4'), meta.name);
   assert.match(app.text('.sp-outlook'), /Add an exam date/);
@@ -142,7 +142,7 @@ test('bookmarking a module, a section and a concept collects them under Bookmark
   app.click('[data-remove-section]');
   app.click('[data-remove]');
   assert.equal(app.text('#sp-notice'), 'Bookmark removed.');
-  assert.match(app.text('.sp-view'), /Build your revision shortlist/);
+  assert.match(app.text('.sp-view'), /No bookmarks yet/);
   assert.deepEqual(prefs(app).bookmarks, []);
 });
 
@@ -180,7 +180,7 @@ test('the lesson remembers the open tab and the plan links back to it', async (t
   assert.equal(app.document.activeElement.id, 'tab-recap');
 });
 
-test('the sidebar filters modules by progress and groups them by topic', async (t) => {
+test('the module directory filters modules by progress and groups them by topic', async (t) => {
   const [first, second] = pba.modules;
   const app = await start(t, {
     hash: `#PBA/${first.id}`,
@@ -200,6 +200,7 @@ test('the sidebar filters modules by progress and groups them by topic', async (
       },
     }),
   });
+  app.go('#modules/PBA');
   await app.find('.sp-module-status');
   const count = () => app.text('.sp-module-count');
   const total = pba.modules.length;
@@ -208,7 +209,7 @@ test('the sidebar filters modules by progress and groups them by topic', async (
   app.change('.sp-module-status', 'complete');
   assert.equal(count(), `1 of ${total} modules`);
   app.change('.sp-module-status', 'review');
-  assert.equal(count(), `1 of ${total} modules · Current module is outside this filter.`);
+  assert.equal(count(), `1 of ${total} modules`);
   assert.equal(app.$('.sp-module-explanation').hidden, false);
   assert.match(app.text('.sp-module-results'), /Review suggested/);
   app.click('.sp-module-clear');
@@ -216,15 +217,16 @@ test('the sidebar filters modules by progress and groups them by topic', async (
 
   app.change('.sp-module-view', 'topic');
   assert.equal(app.$$('.sp-module-group').length, new Set(pba.modules.map((m) => m.studyArea)).size);
-  assert.ok(app.$('.sp-module-group[open] a[aria-current="page"]'));
+  assert.ok(app.$('.sp-module-group summary'));
   app.change('.sp-module-status', 'new');
   assert.equal(count().startsWith(`${total - 2} of ${total}`), true);
 });
 
-test('if the study feature cannot be downloaded the sidebar falls back and the page explains', async (t) => {
+test('if the study feature cannot be downloaded the directory and plan explain what happened', async (t) => {
   const app = await start(t, { intercept: (file) => (file === 'core/js/study-plan.js' ? 503 : undefined) });
-  await app.find('#paModList a');
-  assert.equal(app.$('#paModList select'), null);
+  app.go('#modules/PSA');
+  await app.see('Could not load the module index.');
+  assert.equal(app.$('#directory select'), null);
   app.go('#plan');
   await app.see('Unable to load study-plan. Reopen this page to retry.');
   app.click('#paSettingsBtn');

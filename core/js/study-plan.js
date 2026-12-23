@@ -195,7 +195,7 @@
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'sp-reading-save' + (item.concept ? '' : ' sp-section-save');
-      button.innerHTML = icon('bookmark');
+      button.innerHTML = icon(item.concept ? 'layers' : 'bookmark');
       host.appendChild(button);
       controls.push({ button: button, item: item });
       button.onclick = function () {
@@ -376,7 +376,7 @@
    */
   function recommend(track, user, journal, p, date) {
     var ready = track.modules.filter(function (m) {
-        return m.ready !== false;
+        return m.ready !== false && m.studyEstimate !== 'Reference';
       }),
       progress = /** @type {QlTrackProgress} */ (
         (user.lms && user.lms.userProgress && user.lms.userProgress[track.trackId]) || {}
@@ -475,7 +475,7 @@
           m.name,
           '#' + track.trackId + '/' + m.id + '/guide',
           Math.min(20, left),
-          'Next unfinished module in course order. Study for this block, then resume later; use the Practice Quiz when ready.',
+          'Next unfinished module in track order. Resume later if you need more time.',
         );
       });
       if (!unfinished.length && !weak.length) {
@@ -604,10 +604,8 @@
       );
     }
     var h =
-      '<header class="sp-heading"><span class="sp-eyebrow">' +
-      icon(saved ? 'bookmark' : 'calendar') +
-      'YOUR LEARNING SPACE</span><h2>' +
-      (saved ? 'Keep the lessons that matter.' : 'Make time for your next step.') +
+      '<header class="sp-heading"><h2>' +
+      (saved ? 'Bookmarks' : 'Study plan') +
       '</h2><p>' +
       esc(track.trackName) +
       '</p></header><nav class="sp-switch" aria-label="Study plan sections"><a href="#plan"' +
@@ -625,7 +623,7 @@
       '</p>';
     if (saved) {
       h +=
-        '<section class="sp-collection" aria-labelledby="sp-bookmarks"><div class="sp-collection-head"><div><h3 id="sp-bookmarks" tabindex="-1">Your saved items</h3><p class="sp-muted">A personal shortlist for revision and a second look.</p></div><label class="sp-search">Search saved items<input id="sp-search" type="search" placeholder="Find a lesson, section or concept…" autocomplete="off"></label></div><p class="sp-muted" id="sp-search-count" role="status">' +
+        '<section class="sp-collection" aria-labelledby="sp-bookmarks"><div class="sp-collection-head"><div><h3 id="sp-bookmarks" tabindex="-1">Your saved items</h3></div><label class="sp-search">Search saved items<input id="sp-search" type="search" placeholder="Find a lesson, section or concept…" autocomplete="off"></label></div><p class="sp-muted" id="sp-search-count" role="status">' +
         savedCount +
         ' saved ' +
         (savedCount === 1 ? 'item' : 'items') +
@@ -667,7 +665,7 @@
         '>' +
         icon('bookmark') +
         '<h4>' +
-        (savedCount ? 'No matching saved items' : 'Build your revision shortlist') +
+        (savedCount ? 'No matching saved items' : 'No bookmarks yet') +
         '</h4><p>' +
         (savedCount
           ? 'Try another module or concept name or clear your search.'
@@ -679,11 +677,11 @@
         reading();
     } else {
       h +=
-        '<div class="sp-layout"><div class="sp-main"><section class="sp-panel sp-today" aria-labelledby="sp-today-title"><div class="sp-panel-heading"><div><span class="sp-eyebrow">TODAY’S FOCUS</span><h3 id="sp-today-title">A little progress, made intentional.</h3></div><span class="sp-time">' +
+        '<div class="sp-layout"><div class="sp-main"><section class="sp-panel sp-today" aria-labelledby="sp-today-title"><div class="sp-panel-heading"><h3 id="sp-today-title">Today’s activities</h3><span class="sp-time">' +
         plan.used +
         '<small> / ' +
         p.minutes +
-        ' min</small></span></div><p class="sp-muted">Planned study blocks, not completed time. A module may take several blocks across different days.</p><div class="sp-budget" aria-hidden="true"><span style="width:' +
+        ' min</small></span></div><p class="sp-muted">These minutes are estimates. You can finish a module over several days.</p><div class="sp-budget" aria-hidden="true"><span style="width:' +
         Math.round((plan.used / p.minutes) * 100) +
         '%"></span></div><ol class="sp-agenda">' +
         plan.actions
@@ -693,11 +691,11 @@
               (i === 0 ? ' sp-task-next' : '') +
               '"><span class="sp-step" aria-hidden="true">' +
               (i + 1) +
-              '</span><div class="sp-task-body"><span class="sp-eyebrow">' +
-              (i === 0 ? 'START HERE' : 'UP NEXT') +
+              '</span><div class="sp-task-body"><span class="sp-task-time">' +
+              (i === 0 ? 'Start here' : 'Up next') +
               ' · ' +
               a.minutes +
-              ' MIN TODAY</span><h4>' +
+              ' min today</span><h4>' +
               esc(a.title) +
               '</h4><p>' +
               esc(a.reason) +
@@ -731,11 +729,11 @@
               ? 'Restore skipped suggestions or choose a lesson from your track.'
               : 'This track does not have available lesson content yet.') +
             '</p></div>') +
-        '<details class="sp-plan-reasons"><summary>Why these activities?</summary><p>Due reviews come first, followed by unresolved mistakes, modules with a recent quiz average below 70%, and unfinished modules in course order. Skipped activities stay out of today’s plan. Completed tracks can get periodic recall or mock practice when time permits.</p><p>Today’s minutes are a study budget. Listed module estimates describe the content and may include ranges or extra practice. They are not measured completion times.</p></details><div class="sp-agenda-footer"><span class="sp-muted">Suggestions adapt to your latest results.</span><button class="pa-btn sp-quiet" id="sp-reset-skips">Restore skipped activities</button></div></section>' +
+        '<details class="sp-plan-reasons"><summary>Why these activities?</summary><p>Due reviews come first, followed by unresolved mistakes, modules with a recent quiz average below 70%, and unfinished modules in track order. Skipped activities stay out of today’s plan. Completed tracks can get periodic recall or mock practice when time permits.</p><p>Today’s minutes are a study budget. Listed module estimates describe the content and may include ranges or extra practice. They are not measured completion times.</p></details><div class="sp-agenda-footer"><button class="pa-btn sp-quiet" id="sp-reset-skips">Restore skipped activities</button></div></section>' +
         reading() +
-        '</div><aside class="sp-side" aria-label="Study preferences"><section class="sp-panel"><div class="sp-panel-heading"><h3>Your study rhythm</h3>' +
+        '</div><aside class="sp-side" aria-label="Study preferences"><section class="sp-panel"><div class="sp-panel-heading"><h3>Schedule</h3>' +
         icon('calendar') +
-        '</div><p class="sp-muted">Choose a pace that fits your day.</p><form id="sp-form" class="sp-preferences"><label for="sp-date">Target exam date <small>Optional</small><input id="sp-date" type="date" min="' +
+        '</div><form id="sp-form" class="sp-preferences"><label for="sp-date">Target exam date <small>Optional</small><input id="sp-date" type="date" min="' +
         date +
         '" value="' +
         esc(p.examDate) +
@@ -745,7 +743,7 @@
         }).join('') +
         '</select></label><button class="pa-btn primary" type="submit">Save plan</button></form><p class="sp-private">' +
         icon('lock') +
-        'Saved on this device. Included in your Settings backup.</p></section><section class="sp-panel sp-outlook"><h3>Your planning horizon</h3><dl><div><dt>Modules to complete</dt><dd>' +
+        'Saved on this device. Included in your Settings backup.</p></section><section class="sp-panel sp-outlook"><h3>Time until the exam</h3><dl><div><dt>Modules to complete</dt><dd>' +
         plan.unfinished +
         ' <small>/ ' +
         plan.available +
@@ -932,7 +930,7 @@
       heading.scrollIntoView({ block: 'start' });
     }
   }
-  /** @type {Record<string, { view: string, status: string, closed: Record<string, boolean> }>} */
+  /** @type {Record<string, { view: string, status: string, query?: string, closed: Record<string, boolean> }>} */
   var moduleMenus = {};
   /**
    * @param {QlTrack} track
@@ -981,15 +979,29 @@
     });
     var rows = moduleRows(track, progress, preferences(track.trackId).positions, activeId, practice);
     root.innerHTML =
-      '<li class="sp-module-browser"><div class="sp-module-filters"><label>Show<select class="sp-module-status"><option value="all">All modules</option><option value="progress">In progress</option><option value="review">Review suggested</option><option value="complete">Completed</option><option value="new">Not started</option></select></label><label>Arrange<select class="sp-module-view"><option value="course">Course order</option><option value="topic">By topic</option></select></label></div><p class="sp-module-count" role="status"></p><p class="sp-module-explanation" hidden>Review suggested: recent quiz average below 70%.</p><div class="sp-module-results"></div><button type="button" class="pa-btn sp-module-clear" hidden>Show all modules</button></li>';
+      '<li class="sp-module-browser"><div class="sp-module-filters"><label>Search<input class="find-module" type="search" placeholder="Module or topic"></label><label>Show<select class="sp-module-status"><option value="all">All modules</option><option value="progress">In progress</option><option value="review">Review suggested</option><option value="complete">Completed</option><option value="new">Not started</option></select></label><label>Arrange<select class="sp-module-view"><option value="course">Track order</option><option value="topic">By topic</option></select></label></div><p class="sp-module-count" role="status"></p><p class="sp-module-explanation" hidden>Review suggested: recent quiz average below 70%.</p><div class="sp-module-results"></div><button type="button" class="pa-btn sp-module-clear" hidden>Show all modules</button></li>';
     var status = /** @type {HTMLSelectElement} */ (root.querySelector('.sp-module-status')),
       view = /** @type {HTMLSelectElement} */ (root.querySelector('.sp-module-view')),
       results = /** @type {HTMLElement} */ (root.querySelector('.sp-module-results')),
       clear = /** @type {HTMLButtonElement} */ (root.querySelector('.sp-module-clear'));
+    var find = /** @type {HTMLInputElement} */ (root.querySelector('.find-module'));
+    find.value = pref.query || '';
+    find.oninput = function () {
+      pref.query = find.value;
+      draw();
+    };
     status.value = pref.status;
     view.value = pref.view;
     /** @param {QlModuleRow} row */
     function matches(row) {
+      if (
+        ![row.meta.name, row.meta.id, row.meta.studyArea, row.meta.examDomain]
+          .join(' ')
+          .toLowerCase()
+          .includes(find.value.toLowerCase().trim())
+      )
+        return false;
+      if (row.meta.studyEstimate === 'Reference') return pref.status === 'all';
       if (row.meta.ready === false) return pref.status === 'all';
       return (
         pref.status === 'all' ||
@@ -1003,29 +1015,31 @@
     function link(row) {
       var m = row.meta,
         label =
-          m.ready === false
-            ? 'Coming soon'
-            : row.weak
-              ? row.done
-                ? 'Completed · review suggested'
-                : 'Review suggested'
-              : row.done
-                ? 'Completed'
-                : row.started
-                  ? 'In progress'
-                  : 'Not started';
+          m.studyEstimate === 'Reference'
+            ? 'Reference'
+            : m.ready === false
+              ? 'Coming soon'
+              : row.weak
+                ? row.done
+                  ? 'Completed · review suggested'
+                  : 'Review suggested'
+                : row.done
+                  ? 'Completed'
+                  : row.started
+                    ? 'In progress'
+                    : 'Not started';
       return (
         '<li><a href="#' +
         encodeURIComponent(track.trackId) +
         '/' +
         encodeURIComponent(m.id) +
-        '" class="' +
+        '/overview" class="' +
         (row.active ? 'active ' : '') +
         (row.done ? 'done' : '') +
         '"' +
         (row.active ? ' aria-current="page"' : '') +
         '><span class="mnum">' +
-        (row.done ? '✓' : row.number) +
+        (row.done ? icon('check') : row.number) +
         '</span><span class="mname">' +
         esc(m.name) +
         '<small class="sp-module-state">' +
@@ -1049,7 +1063,7 @@
         ' modules' +
         (activeHidden ? ' · Current module is outside this filter.' : '');
       /** @type {HTMLElement} */ (root.querySelector('.sp-module-explanation')).hidden = pref.status !== 'review';
-      clear.hidden = pref.status === 'all';
+      clear.hidden = pref.status === 'all' && !find.value;
       if (!shown.length) {
         results.innerHTML = '<p class="sp-module-empty">No modules match this filter. Your progress is kept.</p>';
         return;
@@ -1101,6 +1115,7 @@
       draw();
     };
     clear.onclick = function () {
+      pref.query = find.value = '';
       pref.status = status.value = 'all';
       draw();
       status.focus();
@@ -1125,7 +1140,8 @@
     contents.innerHTML =
       '<summary>In this lesson <span>' +
       sections.length +
-      ' sections</span></summary><nav aria-label="Lesson contents"><ol>' +
+      (sections.length === 1 ? ' section' : ' sections') +
+      '</span></summary><nav aria-label="Lesson contents"><ol>' +
       sections
         .map(function (section, i) {
           return (
@@ -1170,7 +1186,7 @@
     toolbar.innerHTML =
       '<button class="pa-btn" id="sp-bookmark" aria-pressed="false"></button><button class="pa-btn" id="sp-resume" aria-label="Resume reading" title="Resume reading"' +
       (!canResume ? ' hidden' : '') +
-      '><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Resume</button><span class="sp-tool-status" role="status" id="sp-tool-status"></span>';
+      '>Resume</button><span class="sp-tool-status" role="status" id="sp-tool-status"></span>';
     /** @type {HTMLElement} */ (root.querySelector('.sp-section-bar')).before(toolbar);
     var button = /** @type {HTMLButtonElement} */ (toolbar.querySelector('#sp-bookmark'));
     button.classList.add('sp-bookmark-action');

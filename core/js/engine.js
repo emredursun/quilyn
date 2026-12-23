@@ -178,36 +178,63 @@
       if (typeof switcher.render === 'function') switcher.render();
     }
 
-    // Progress mini-bar
-    var totalReady = track.modules.filter(function (m) {
-      return m.ready !== false;
-    }).length;
-    var doneCount = track.modules.filter(function (m) {
-      return isModuleComplete(activeTrackId, m.id);
-    }).length;
-    var pct = totalReady ? Math.round((doneCount / totalReady) * 100) : 0;
-    /** @type {HTMLElement} */ (document.getElementById('paProgFill')).style.width = pct + '%';
-    /** @type {HTMLElement} */ (document.getElementById('paProgLabel')).textContent =
-      doneCount + ' of ' + totalReady + ' available modules complete (' + pct + '%)';
+    var pathLink = document.querySelector('.drawer-links a[href^="#modules"]');
+    if (pathLink) pathLink.setAttribute('href', '#modules/' + encodeURIComponent(track.trackId));
+  }
 
-    // Module list
-    var hash = parseHash();
-    var ul = /** @type {HTMLElement} */ (document.getElementById('paModList'));
+  /** @param {QlTrack} track */
+  function showDirectory(track) {
+    var c = /** @type {HTMLElement} */ (document.getElementById('paContent'));
     var request = moduleRequest;
-    ul.textContent = 'Loading modules…';
+    document.title = 'All modules — Quilyn';
+    c.innerHTML =
+      '<header class="directory-head"><a href="#' +
+      esc(track.trackId) +
+      '">' +
+      lessonIcon('path') +
+      esc(track.trackName) +
+      '</a><h1>All modules</h1></header><ul class="pa-modlist" id="directory"></ul>';
     window.QuilynRuntime.personalization()
-      .then(function (/** @type {QuilynStudyApi} */ study) {
+      .then(function (study) {
         if (request !== moduleRequest) return;
-        var state = loadState();
-        study.moduleNavigation(ul, track, (state.userProgress || {})[activeTrackId] || {}, hash.moduleId);
+        var ul = /** @type {HTMLElement} */ (c.querySelector('#directory'));
+        study.moduleNavigation(ul, track, (loadState().userProgress || {})[track.trackId] || {}, null);
+        var lessons = track.modules.filter(function (m) {
+          return m.studyEstimate !== 'Reference' && m.ready !== false;
+        });
+        var passed = lessons.filter(function (m) {
+          return isModuleComplete(track.trackId, m.id);
+        }).length;
+        var progress = document.createElement('p');
+        progress.className = 'module-completion';
+        progress.textContent =
+          passed +
+          ' of ' +
+          lessons.length +
+          ' modules mastered' +
+          (lessons.length < track.modules.length ? ' · Reference guides are optional.' : '');
+        c.querySelector('.directory-head')?.appendChild(progress);
+        var focus = buildWeakAreaPanel(track);
+        if (focus) ul.insertAdjacentHTML('beforebegin', focus);
+        var last = history.state?.module;
+        var anchor = Array.from(ul.querySelectorAll('a')).find(function (a) {
+          return a.hash === last;
+        });
+        if (anchor) {
+          window.scrollTo(0, history.state.offset);
+          anchor.focus({ preventScroll: true });
+        } else {
+          window.scrollTo(0, 0);
+          c.focus({ preventScroll: true });
+        }
+        ul.addEventListener('click', function (e) {
+          var link = e.target instanceof Element ? e.target.closest('a') : null;
+          if (link) history.replaceState({ module: link.hash, offset: window.scrollY }, '');
+        });
       })
       .catch(function () {
         if (request === moduleRequest)
-          ul.innerHTML = track.modules
-            .map(function (m) {
-              return '<li><a href="#' + activeTrackId + '/' + m.id + '">' + esc(m.name) + '</a></li>';
-            })
-            .join('');
+          c.textContent = 'Could not load the module index. Reopen this track to try again.';
       });
   }
 
@@ -254,6 +281,18 @@
       else a.removeAttribute('aria-current');
     });
 
+    if (hash.trackId === 'modules') {
+      document.body.dataset.view = 'directory';
+      window.QuilynShell?.renderMode('lms');
+      activeTrackId = knownTrackId(hash.moduleId || window.PegaStore.state.activeTrack);
+      window.QuilynActiveTrackId = activeTrackId;
+      window.PegaStore.state.activeTrack = activeTrackId;
+      renderSidebar();
+      closeSidebarMobile();
+      var directoryTrack = getTrack(activeTrackId);
+      if (directoryTrack) showDirectory(directoryTrack);
+      return;
+    }
     if (hash.trackId === 'library' || hash.trackId === 'updates') {
       var libraryRequest = moduleRequest;
       if (window.QuilynShell) window.QuilynShell.renderMode('lms');
@@ -310,6 +349,8 @@
     }
     if (hash.trackId === 'mock' || hash.trackId === 'review') {
       closeSidebarMobile();
+      activeTrackId = knownTrackId(window.PegaStore.state.activeTrack);
+      renderSidebar();
       if (window.QuilynShell) window.QuilynShell.renderMode(hash.trackId);
       return;
     }
@@ -369,22 +410,6 @@
   }
 
   /* Home / Dashboard */
-  /**
-   * @param {number[] | undefined} history
-   */
-  function buildScoreTrend(history) {
-    if (!history || history.length < 2) return '';
-    return (
-      '<span class="cspark">' +
-      history
-        .map(function (s) {
-          return s + '%';
-        })
-        .join(' → ') +
-      '</span>'
-    );
-  }
-
   /**
    * @param {QlQuizRecord} rec
    */
@@ -455,7 +480,7 @@
 
     return (
       '<div class="pa-weak-panel">' +
-      '<div class="pa-weak-head">📌 Focus Areas <span class="pa-weak-sub">recent quiz averages</span></div>' +
+      '<div class="pa-weak-head">Focus Areas <span class="pa-weak-sub">recent quiz averages</span></div>' +
       rows +
       '</div>'
     );
@@ -464,44 +489,8 @@
   function renderHome() {
     var track = /** @type {QlTrack} */ (getTrack(activeTrackId));
     setCrumbs(track.trackName, null);
-    var cards = track.modules
-      .map(function (m, i) {
-        var done = isModuleComplete(activeTrackId, m.id);
-        var rec = quizRecord(activeTrackId, m.id);
-        var soon = m.ready === false;
-        var metaText = soon
-          ? 'Coming soon'
-          : rec
-            ? 'Best: ' + rec.highScore + '% · ' + rec.attempts + ' attempt(s)'
-            : 'Not started';
-        var trend = rec ? buildScoreTrend(rec.scoreHistory) : '';
-        return (
-          '<a class="pa-card" href="#' +
-          activeTrackId +
-          '/' +
-          m.id +
-          '">' +
-          '<div class="cnum">Module ' +
-          (i + 1) +
-          (soon ? ' · 🔒' : '') +
-          '</div>' +
-          '<h3>' +
-          esc(m.name) +
-          '</h3>' +
-          '<div class="cmeta"><span>' +
-          metaText +
-          '</span>' +
-          trend +
-          (done ? '<span class="cdone">✓ Done</span>' : '') +
-          '</div>' +
-          '</a>'
-        );
-      })
-      .join('');
-
-    var weakPanel = buildWeakAreaPanel(track);
     var ready = track.modules.filter(function (m) {
-      return m.ready !== false;
+      return m.ready !== false && m.studyEstimate !== 'Reference';
     });
     var done = ready.filter(function (m) {
       return isModuleComplete(activeTrackId, m.id);
@@ -542,24 +531,16 @@
     window.QuilynRuntime.home()
       .then(function (/** @type {QuilynHomeApi} */ home) {
         if (request !== moduleRequest) return;
-        c.innerHTML =
-          home.render({
-            track: track,
-            next: next,
-            returning: !!last,
-            resuming: !!(last && next && next.id === last.subject),
-            done: done,
-            total: ready.length,
-            due: due,
-            scores: scores,
-          }) +
-          weakPanel +
-          '<h2 class="quilyn-section-title">All modules</h2><div class="pa-cards">' +
-          cards +
-          '</div>' +
-          '<div class="pa-footer">Quilyn · ' +
-          track.modules.length +
-          ' modules</div>';
+        c.innerHTML = home.render({
+          track: track,
+          next: next,
+          returning: !!last,
+          resuming: !!(last && next && next.id === last.subject),
+          done: done,
+          total: ready.length,
+          due: due,
+          scores: scores,
+        });
         window.scrollTo({ top: 0 });
         c.focus({ preventScroll: true });
       })
@@ -594,7 +575,7 @@
       '<h2 class="pa-h2">' +
       esc(meta.name) +
       '</h2>' +
-      '<div class="pa-empty">📦 This module is queued for the next content batch.<br>' +
+      '<div class="pa-empty">This module is queued for the next content batch.<br>' +
       'Its deep-dive study guide and quiz are being authored.</div>';
     window.scrollTo({ top: 0 });
     /** @type {HTMLElement} */ (document.getElementById('paContent')).focus({ preventScroll: true });
@@ -636,6 +617,35 @@
       });
   }
 
+  /** @param {string} name */
+  function lessonIcon(name) {
+    return '<svg class="i" aria-hidden="true"><use href="#i-' + esc(name) + '"/></svg>';
+  }
+
+  /**
+   * @param {string} view
+   * @param {string} icon
+   * @param {string} label
+   * @param {string} compact
+   */
+  function lessonTab(view, icon, label, compact) {
+    return (
+      '<button type="button" data-v="' +
+      esc(view) +
+      '" aria-label="' +
+      esc(label) +
+      '"' +
+      (view === 'guide' ? ' class="active"' : '') +
+      '>' +
+      lessonIcon(icon) +
+      '<span class="tab-label-full tab-label-long">' +
+      esc(label) +
+      '</span><span class="tab-label-short" aria-hidden="true">' +
+      esc(compact) +
+      '</span></button>'
+    );
+  }
+
   /* Module view injector */
   /**
    * @param {QlModule} meta
@@ -644,8 +654,85 @@
   function renderModule(meta, data) {
     var c = /** @type {HTMLElement} */ (document.getElementById('paContent'));
     var moduleTitle = data.moduleTitle || meta.name;
-    window.QuilynProgress.activity('visit', activeTrackId, meta.id);
+    var track = getTrack(activeTrackId);
+    if (!track) return;
+    var index =
+      track.modules.findIndex(function (m) {
+        return m.id === meta.id;
+      }) + 1;
+    var base = '#' + encodeURIComponent(activeTrackId) + '/' + encodeURIComponent(meta.id) + '/';
+    var title = esc(moduleTitle);
+    var resourceLink =
+      meta.studyEstimate === 'Reference' && data.moduleUrl
+        ? '<p class="resource-access">A Tricentis Academy account may be required. <a target="_blank" rel="noopener noreferrer" href="' +
+          esc(data.moduleUrl) +
+          '">Open in Tricentis Academy ' +
+          lessonIcon('external') +
+          '</a></p>'
+        : '';
+    var tab = parseHash().tab;
+    var tabsAvailable = [
+      { route: 'guide', icon: 'book', label: 'Study guide', count: data.studyGuide?.length || 0 },
+      { route: 'pitfalls', icon: 'alert', label: 'Exam pitfalls', count: data.examPitfalls?.length || 0 },
+      { route: 'quiz', icon: 'target', label: 'Practice quiz', count: data.practiceQuiz?.length || 0 },
+      { route: 'recap', icon: 'layers', label: 'Quick recap', count: data.quickRecap?.length || 0 },
+    ].filter(function (tab) {
+      return tab.count > 0;
+    });
     document.title = moduleTitle + ' — Quilyn';
+    if (tab === 'overview') {
+      document.body.dataset.view = 'overview';
+      var saved = window.QuilynStudy?.read()?.tracks[activeTrackId]?.positions?.[meta.id];
+      c.innerHTML =
+        '<a class="route-back" href="#modules/' +
+        esc(activeTrackId) +
+        '">' +
+        lessonIcon('shelf') +
+        'All modules</a>' +
+        '<article class="chapter-intro"><div><p>' +
+        esc(track.trackName) +
+        '</p><h1>' +
+        title +
+        '</h1><p>' +
+        esc(meta.studyEstimate || data.estTime || '') +
+        '</p>' +
+        resourceLink +
+        '<a class="route-action" href="' +
+        base +
+        (saved ? 'resume' : 'guide') +
+        '">' +
+        (meta.studyEstimate === 'Reference' ? 'Read access notes' : saved ? 'Continue learning' : 'Start reading') +
+        lessonIcon('arrow-right') +
+        '</a></div>' +
+        '<div class="chapter-print" aria-hidden="true"><span>' +
+        (meta.studyEstimate === 'Reference' ? lessonIcon('file') : String(index).padStart(2, '0')) +
+        '</span></div></article>' +
+        '<div class="chapter-spread"><section><h2>In this module</h2>' +
+        tabsAvailable
+          .map(function (t) {
+            return (
+              '<a class="chapter-line" href="' +
+              base +
+              t.route +
+              '">' +
+              lessonIcon(t.icon) +
+              t.label +
+              '<small>' +
+              t.count +
+              '</small>' +
+              lessonIcon('arrow-right') +
+              '</a>'
+            );
+          })
+          .join('') +
+        '</section><section><h2>What you’ll learn</h2>' +
+        buildObjectives(data) +
+        '</section></div>';
+      c.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+      return;
+    }
+    window.QuilynProgress.activity('visit', activeTrackId, meta.id);
     var academyLabel =
       data.moduleId && /^CTFL-/.test(data.moduleId)
         ? 'ISTQB official syllabus'
@@ -661,17 +748,26 @@
         academyLabel +
         '">' +
         academyLabel +
-        ' ↗</a></h2>'
+        ' ' +
+        lessonIcon('external') +
+        '</a></h2>'
       : '<h2 class="pa-h2">' + esc(moduleTitle) + '</h2>';
     c.innerHTML =
-      moduleTitleHtml +
+      '<a class="route-back" href="' +
+      base +
+      'overview">' +
+      lessonIcon('book') +
+      'Module ' +
+      index +
+      ' · Overview</a>' +
       '<details class="quilyn-module-details"' +
-      (window.matchMedia('(max-width:860px)').matches ? '' : ' open') +
-      '><summary>About this module &amp; sources</summary><p class="quilyn-provenance">Independent study notes · ' +
+      '><summary>Sources</summary>' +
+      moduleTitleHtml +
+      '<p class="quilyn-provenance">Independent study notes · ' +
       (data.platformVersion ? 'Version ' + esc(data.platformVersion) : 'Version not documented') +
       ' · ' +
       (data.sourceReviewedOn ? 'Reviewed ' + esc(data.sourceReviewedOn) : 'Review date not documented') +
-      ' · Module mastery: 70% quiz score' +
+      (meta.studyEstimate === 'Reference' ? '' : ' · Module mastery: 70% quiz score') +
       (data.practiceQuiz?.length &&
       data.practiceQuiz.every(function (q) {
         return q.examDomain;
@@ -689,14 +785,17 @@
           meta.id +
           '\n\nDescribe the issue and include an official reference if available.\nDo not include personal progress or private data.',
       ) +
-      '">Report a content issue ↗</a></p>' +
+      '">Report a content issue ' +
+      lessonIcon('external') +
+      '</a></p>' +
       '</details><div class="sp-section-bar"><div class="pa-tabs">' +
-      '<button data-v="guide" class="active">📘 Study Guide</button>' +
-      '<button data-v="pitfalls">⚠️ Exam Pitfalls</button>' +
-      '<button data-v="quiz">🧠 Practice Quiz</button>' +
-      '<button data-v="recap">⚡ Quick Recap</button>' +
+      lessonTab('guide', 'book', 'Study Guide', 'Study') +
+      lessonTab('pitfalls', 'alert', 'Exam Pitfalls', 'Pitfalls') +
+      lessonTab('quiz', 'target', 'Practice Quiz', 'Quiz') +
+      lessonTab('recap', 'zap', 'Quick Recap', 'Recap') +
       '</div></div>' +
       '<section class="pa-view active" id="v-guide">' +
+      resourceLink +
       buildStudyGuide(data) +
       '</section>' +
       '<section class="pa-view" id="v-pitfalls">' +
@@ -705,7 +804,7 @@
       '<section class="pa-view" id="v-quiz">' +
       '<span class="pa-quiz-pill" hidden>' +
       '<span class="pqp-track"><span class="pqp-fill"></span></span>' +
-      '<b class="pqp-g">0</b>/<span class="pqp-t">?</span> ✓<b class="pqp-s">0</b>' +
+      '<span><b class="pqp-g">0</b> of <span class="pqp-t">0</span> checked</span><span><b class="pqp-s">0</b> correct</span>' +
       '</span>' +
       '<div id="paQuizMount"></div></section>' +
       '<section class="pa-view" id="v-recap">' +
@@ -761,6 +860,11 @@
       });
     });
 
+    if (meta.studyEstimate === 'Reference') {
+      c.querySelectorAll('.pa-tabs button:not([data-v="guide"]),#v-quiz,#v-pitfalls,#v-recap').forEach(function (n) {
+        n.remove();
+      });
+    }
     // Tab switching
     var tabs = /** @type {NodeListOf<HTMLButtonElement>} */ (c.querySelectorAll('.pa-tabs button'));
     var views = /** @type {NodeListOf<HTMLElement>} */ (c.querySelectorAll('.pa-view'));
@@ -790,6 +894,7 @@
         tabs[next].focus();
       });
     });
+    var lessonReady = false;
     var quizMounted = false;
     var pill = /** @type {HTMLElement} */ (c.querySelector('.pa-quiz-pill'));
     tabs.forEach(function (b) {
@@ -804,9 +909,10 @@
           x.hidden = true;
         });
         b.classList.add('active');
+        if (lessonReady) history.replaceState(null, '', base + b.dataset.v);
         /** @type {HTMLElement} */ (document.getElementById('v-' + b.getAttribute('data-v'))).classList.add('active');
         /** @type {HTMLElement} */ (document.getElementById('v-' + b.getAttribute('data-v'))).hidden = false;
-        pill.hidden = b.getAttribute('data-v') !== 'quiz';
+        if (pill) pill.hidden = b.getAttribute('data-v') !== 'quiz';
         if (b.getAttribute('data-v') === 'quiz' && !quizMounted) {
           mountQuiz(meta, data, pill);
           quizMounted = true;
@@ -824,6 +930,7 @@
       var resume = /** @type {HTMLButtonElement | null} */ (c.querySelector('#sp-resume'));
       if (resume && !resume.hidden) resume.click();
     }
+    lessonReady = true;
     var targetSection = parseHash().section;
     if (targetSection && parseHash().tab === 'guide') {
       var target = Array.from(c.querySelectorAll('#v-guide [data-section-id]')).find(function (el) {
@@ -872,14 +979,18 @@
               '" target="_blank" rel="noopener">' +
               esc(t.title) +
               (t.duration ? ' <span class="pa-topic-dur">· ' + esc(t.duration) + '</span>' : '') +
-              ' ↗</a>'
+              ' ' +
+              lessonIcon('external') +
+              '</a>'
             );
           })
           .join('') +
         (data.moduleQuizUrl
           ? '<a class="pa-topic-link pa-quiz-ext" href="' +
             esc(data.moduleQuizUrl) +
-            '" target="_blank" rel="noopener">🧪 Module Quiz ↗</a>'
+            '" target="_blank" rel="noopener">Module Quiz ' +
+            lessonIcon('external') +
+            '</a>'
           : '') +
         '</div></div>';
     }
@@ -892,7 +1003,7 @@
         })
         .join('') +
       '</ul>' +
-      (data.estTime ? '<div class="pa-obj-meta">⏱ ' + esc(data.estTime) + '</div>' : '') +
+      (data.estTime ? '<div class="pa-obj-meta">' + lessonIcon('clock') + ' ' + esc(data.estTime) + '</div>' : '') +
       topicsHtml +
       '</div>'
     );
@@ -904,7 +1015,7 @@
   function buildStudyGuide(data) {
     pendingInteractives = []; // reset per render; iframes are hydrated in renderModule
     var sg = data.studyGuide || [];
-    var header = buildObjectives(data);
+    var header = '';
     if (!sg.length) return header || '<div class="pa-empty">No study guide content.</div>';
     return (
       header +
@@ -925,7 +1036,7 @@
                   '</ul>';
               }
               inner +=
-                '<div class="pa-concept"><span class="pa-tag">Core Concept</span>' +
+                '<div class="pa-concept"><span class="pa-tag">Core concept</span>' +
                 '<span class="term">' +
                 esc(el.term) +
                 '</span>' +
@@ -973,7 +1084,7 @@
                 ? '<thead><tr>' +
                   el.headers
                     .map(function (h) {
-                      return '<th>' + esc(h) + '</th>';
+                      return '<th scope="col">' + esc(h) + '</th>';
                     })
                     .join('') +
                   '</tr></thead>'
@@ -994,7 +1105,11 @@
                   })
                   .join('') +
                 '</tbody>';
-              inner += '<div class="pa-table-wrap"><table class="pa-inline-table">' + tHead + tBody + '</table></div>';
+              inner +=
+                '<div class="pa-table-wrap" tabindex="0"><table class="pa-inline-table">' +
+                tHead +
+                tBody +
+                '</table></div>';
             } else if (el.type === 'note') {
               inner += '<div class="pa-note">' + linkify(el.text) + '</div>';
             } else if (el.type === 'warning') {
@@ -1030,16 +1145,20 @@
               // Embedded PDF, rendered natively by the browser's built-in viewer.
               inner +=
                 '<div class="pa-pdf-wrap">' +
-                (el.title ? '<div class="pa-pdf-title">📄 ' + esc(el.title) + '</div>' : '') +
+                (el.title ? '<div class="pa-pdf-title">' + lessonIcon('file') + ' ' + esc(el.title) + '</div>' : '') +
                 '<div class="pa-pdf-toolbar">' +
                 '<a class="pa-pdf-btn" href="' +
                 esc(el.src) +
                 '" download="' +
                 esc(el.filename || '') +
-                '">⬇ Download PDF</a>' +
+                '">' +
+                lessonIcon('download') +
+                ' Download PDF</a>' +
                 '<a class="pa-pdf-btn pa-pdf-btn-ghost" href="' +
                 esc(el.src) +
-                '" target="_blank" rel="noopener noreferrer">↗ Open in new tab</a>' +
+                '" target="_blank" rel="noopener noreferrer">' +
+                lessonIcon('external') +
+                ' Open in new tab</a>' +
                 '</div>' +
                 '<iframe class="pa-pdf-frame" src="' +
                 esc(el.src) +
@@ -1075,7 +1194,8 @@
                       '" data-caption="' +
                       esc(it.caption || '') +
                       '">' +
-                      '📄 ' +
+                      lessonIcon('file') +
+                      ' ' +
                       esc(it.title || '') +
                       '</button>'
                     );
@@ -1083,7 +1203,9 @@
                   .join('') +
                 '</div>' +
                 '<div class="pa-pdf-lib-viewer">' +
-                '<div class="pa-pdf-lib-title">📄 <span class="pa-pdf-lib-title-text">' +
+                '<div class="pa-pdf-lib-title">' +
+                lessonIcon('file') +
+                ' <span class="pa-pdf-lib-title-text">' +
                 esc(firstDoc.title || '') +
                 '</span></div>' +
                 '<div class="pa-pdf-toolbar">' +
@@ -1091,10 +1213,14 @@
                 esc(firstDoc.src || '') +
                 '" download="' +
                 esc(firstDoc.filename || '') +
-                '">⬇ Download PDF</a>' +
+                '">' +
+                lessonIcon('download') +
+                ' Download PDF</a>' +
                 '<a class="pa-pdf-btn pa-pdf-btn-ghost" href="' +
                 esc(firstDoc.src || '') +
-                '" target="_blank" rel="noopener noreferrer">↗ Open in new tab</a>' +
+                '" target="_blank" rel="noopener noreferrer">' +
+                lessonIcon('external') +
+                ' Open in new tab</a>' +
                 '</div>' +
                 '<iframe class="pa-pdf-frame" src="' +
                 esc(firstDoc.src || '') +
@@ -1113,7 +1239,7 @@
               var idx = pendingInteractives.push(el.html || '') - 1;
               inner +=
                 '<div class="pa-interactive-wrap">' +
-                (el.title ? '<div class="pa-int-title">🧩 ' + esc(el.title) + '</div>' : '') +
+                (el.title ? '<div class="pa-int-title">' + esc(el.title) + '</div>' : '') +
                 '<iframe class="pa-interactive" data-int="' +
                 idx +
                 '" ' +
@@ -1171,13 +1297,17 @@
           '</span>' +
           '</div>' +
           '<div class="pa-pf-trap">' +
-          '<div class="pa-pf-lbl"><span class="pa-pf-icon">✗</span> The Trap</div>' +
+          '<div class="pa-pf-lbl"><span class="pa-pf-icon">' +
+          lessonIcon('alert') +
+          '</span> Common mistake</div>' +
           '<p>' +
           esc(p.trapDescription) +
           '</p>' +
           '</div>' +
           '<div class="pa-pf-fix">' +
-          '<div class="pa-pf-lbl"><span class="pa-pf-icon">✓</span> The Fix</div>' +
+          '<div class="pa-pf-lbl"><span class="pa-pf-icon">' +
+          lessonIcon('check') +
+          '</span> Best practice</div>' +
           '<p>' +
           esc(p.bestPractice) +
           '</p>' +
@@ -1196,11 +1326,11 @@
     var r = data.quickRecap || [];
     if (!r.length) return '<div class="pa-empty">No quick recap available.</div>';
     return (
-      '<table class="pa-recap"><tbody>' +
+      '<table class="pa-recap" aria-label="Quick recap"><tbody>' +
       r
         .map(function (row) {
           if (typeof row === 'string') return '<tr><td colspan="2">' + esc(row) + '</td></tr>';
-          return '<tr><th>' + esc(row.key) + '</th><td>' + esc(row.value) + '</td></tr>';
+          return '<tr><th scope="row">' + esc(row.key) + '</th><td>' + esc(row.value) + '</td></tr>';
         })
         .join('') +
       '</tbody></table>'
@@ -1371,7 +1501,7 @@
       .catch(function (/** @type {Error} */ err) {
         if (window.QuilynLog) window.QuilynLog('error', 'registry-load-failed', { from: 'engine' }, err);
         /** @type {HTMLElement} */ (document.getElementById('paContent')).innerHTML =
-          '<div class="pa-empty">⚠️ Could not load <code>data/registry.json</code>.<br>' +
+          '<div class="pa-empty">Could not load <code>data/registry.json</code>.<br>' +
           'Browsers block local <code>fetch()</code> from <code>file://</code>. Run a local server:<br><br>' +
           '<code>python3 -m http.server</code><br>then open <code>http://localhost:8000</code><br><br>' +
           '<small>' +

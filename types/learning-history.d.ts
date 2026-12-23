@@ -55,6 +55,7 @@ interface QuilynJournalApi {
     questions: { questionId: string }[],
     answers: Record<string, { graded?: boolean; selected?: string[] }>,
     activate: (index: number) => void,
+    lastQuestion?: string,
   ): QlNavigationControls;
   migrateMockState<T extends QlMockSaved | null | undefined>(
     saved: T,

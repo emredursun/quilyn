@@ -1,3 +1,4 @@
+const { startExam } = require('./helpers/exam.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { start, fakeServiceWorker, readJSON } = require('./helpers/app.cjs');
@@ -74,13 +75,13 @@ async function withWorker(t, worker, options) {
 
 test('a waiting app update is offered, held back during an exam, then applied', async (t) => {
   const worker = fakeServiceWorker({ waiting: true });
-  const app = await withWorker(t, worker, { hash: '#mock' });
+  const app = await withWorker(t, worker, { hash: '#mock/sets' });
   await app.find('#quilyn-update');
   assert.deepEqual(worker.registered, ['sw.js']);
   assert.match(app.text('#quilyn-update'), /An app update is ready/);
 
   await app.find('.examcard');
-  app.click('.examcard');
+  await startExam(app);
   app.click('#quilyn-update button');
   assert.match(app.text('#quilyn-update'), /Return to the exam list before updating/);
   assert.deepEqual(worker.messages, []);

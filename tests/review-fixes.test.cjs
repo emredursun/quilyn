@@ -491,7 +491,7 @@ test('graded quiz keeps only picked options selected so native checked state sur
 
 test('mock check, restore and post-submit review retain only picked native controls, including unanswered cards', () => {
   const document = { addEventListener() {}, getElementById: () => null, querySelectorAll: () => [] },
-    window = { QuilynProgress: { write() {} } };
+    window = { QuilynProgress: { write() {} }, scrollTo() {} };
   const source = inject(
     fs.readFileSync('core/js/mock-view.js', 'utf8'),
     /\}\)\(window\);/,

@@ -10,6 +10,7 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
   }
+  var lastQuestionByModule = new Map();
   var LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
   /**
@@ -224,7 +225,7 @@
     var resetBtn = document.createElement('button');
     resetBtn.className = 'pa-btn pa-quiz-reset';
     resetBtn.type = 'button';
-    resetBtn.textContent = 'Reset Quiz';
+    resetBtn.textContent = 'Reset quiz';
     container.appendChild(resetBtn);
 
     /* Init pill */
@@ -324,7 +325,7 @@
       });
       var retryHtml =
         wrongQuestions.length > 0
-          ? '<button class="pa-btn pa-retry-wrong" type="button">↩ Retry wrong answers (' +
+          ? '<button class="pa-btn pa-retry-wrong" type="button">Retry wrong answers (' +
             wrongQuestions.length +
             ')</button>'
           : '';
@@ -380,10 +381,14 @@
         var badge = el.querySelector('.key');
         if (inAnswer) {
           el.classList.add('correct');
-          if (badge) badge.textContent = '✓';
+          if (badge)
+            badge.innerHTML =
+              esc(badge.textContent || '') + '<svg class="i" aria-hidden="true"><use href="#i-check"/></svg>';
         } else if (picked) {
           el.classList.add('wrong');
-          if (badge) badge.textContent = '✗';
+          if (badge)
+            badge.innerHTML =
+              esc(badge.textContent || '') + '<svg class="i" aria-hidden="true"><use href="#i-close"/></svg>';
         }
       });
 
@@ -392,7 +397,7 @@
       card.classList.toggle('no', !isCorrect);
       verdict.className = 'verdict show ' + (isCorrect ? 'ok' : 'no');
       if (isCorrect) {
-        verdict.textContent = '✓ Correct.';
+        verdict.textContent = 'Correct.';
       } else {
         var ans = q.correctOptions
           .map(function (cid) {
@@ -404,8 +409,8 @@
           .join(', ');
         verdict.textContent =
           q.type === 'multi-select'
-            ? '✗ Incorrect (no partial credit). Correct set: ' + ans
-            : '✗ Incorrect. Correct answer: ' + ans;
+            ? 'Incorrect (no partial credit). Correct set: ' + ans
+            : 'Incorrect. Correct answer: ' + ans;
       }
       rationale.classList.add('show');
       checkBtn.disabled = true;
@@ -422,7 +427,9 @@
       card.className = 'pa-q';
       card.setAttribute('data-idx', /** @type {string} */ (/** @type {unknown} */ (idx)));
 
-      var typeLabel = isMulti ? 'Multi-Select · choose ' + (q.selectCount || q.correctOptions.length) : 'Single-Select';
+      var typeLabel = isMulti
+        ? 'Choose ' + esc(q.selectCount || q.correctOptions.length) + ' answers'
+        : 'Choose one answer';
 
       var optsHtml = q.options
         .map(function (o, i) {
@@ -464,12 +471,12 @@
         '</div>' +
         '<div class="controls">' +
         '<button class="pa-btn primary check" type="button">Check answer</button>' +
-        '</div>' +
         (q.hint
-          ? '<div class="hint-wrap"><button class="pa-hint-btn" type="button"><span class="hint-icon">💡</span> Hint <span class="hint-caret">▾</span></button><div class="hintbox">' +
+          ? '<div class="hint-wrap"><button class="pa-hint-btn" type="button" aria-expanded="false">Hint <svg class="i hint-caret" aria-hidden="true"><use href="#i-chevron-right"/></svg></button><div class="hintbox">' +
             esc(q.hint) +
             '</div></div>'
           : '') +
+        '</div>' +
         '<div class="verdict"></div>' +
         '<div class="rationale"><b>Rationale:</b> ' +
         esc(q.rationale || '') +
@@ -496,9 +503,7 @@
         hintBtn.addEventListener('click', function () {
           var open = /** @type {Element} */ (hintBox).classList.toggle('show');
           /** @type {Element} */ (hintBtn).classList.toggle('open', open);
-          /** @type {Element} */ (/** @type {Element} */ (hintBtn).querySelector('.hint-caret')).textContent = open
-            ? '▴'
-            : '▾';
+          /** @type {Element} */ (hintBtn).setAttribute('aria-expanded', String(open));
         });
       }
 
@@ -605,10 +610,20 @@
       });
     });
 
-    if (total && global.QuilynJournal && global.QuilynJournal.practiceControls)
-      navigation = global.QuilynJournal.practiceControls(listWrap, questions, state.answers, function (index) {
-        _kbActiveIdx = index;
-      });
+    if (total && global.QuilynJournal && global.QuilynJournal.practiceControls) {
+      var moduleKey = storageKey();
+      var lastQuestion = transient ? undefined : lastQuestionByModule.get(moduleKey);
+      navigation = global.QuilynJournal.practiceControls(
+        listWrap,
+        questions,
+        state.answers,
+        function (index) {
+          _kbActiveIdx = index;
+          if (!transient) lastQuestionByModule.set(moduleKey, questions[index].questionId);
+        },
+        lastQuestion,
+      );
+    }
     // Sync bar with any restored graded questions
     refreshBar();
 
@@ -616,7 +631,10 @@
     resetBtn.addEventListener('click', function () {
       if (!transient && conflicted) return;
       if (writable && global.QuilynJournal && !global.QuilynJournal.abandon(state.attemptId)) return;
-      if (!transient && writable) clearState();
+      if (!transient && writable) {
+        clearState();
+        lastQuestionByModule.delete(storageKey());
+      }
       render(container, questions, onComplete, pill, transient, context, !writable);
       container.scrollIntoView({ behavior: 'smooth' });
     });

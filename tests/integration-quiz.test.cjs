@@ -31,17 +31,20 @@ test('hint, empty check, a right answer and a wrong answer give the matching fee
 
   const first = cardAt(app, 0);
   const hint = app.$('.pa-hint-btn', first);
+  assert.ok(app.$('.controls .pa-hint-btn', first));
   app.click(hint);
   assert.ok(app.$('.hintbox', first).classList.contains('show'));
-  assert.equal(app.text('.pa-q[data-idx="0"] .hint-caret'), '▴');
+  assert.equal(hint.getAttribute('aria-expanded'), 'true');
+  assert.ok(app.$('svg.hint-caret', hint));
   app.click(hint);
+  assert.equal(hint.getAttribute('aria-expanded'), 'false');
   assert.ok(!app.$('.hintbox', first).classList.contains('show'));
 
   app.click(app.$('.check', first));
   assert.equal(app.$('.verdict', first).textContent, 'Select an answer first.');
 
   answer(app, 0, questions[0].correctOptions);
-  assert.equal(app.$('.verdict', first).textContent, '✓ Correct.');
+  assert.equal(app.$('.verdict', first).textContent, 'Correct.');
   assert.ok(first.classList.contains('ok'));
   assert.ok(app.$('.rationale', first).classList.contains('show'));
   assert.equal(app.$('.check', first).disabled, true);
@@ -52,8 +55,11 @@ test('hint, empty check, a right answer and a wrong answer give the matching fee
   const chosen = q.type === 'multi-select' ? [bad, q.correctOptions[0]] : [bad];
   answer(app, 1, chosen);
   const expected = q.correctOptions.map((id) => letterOf(q, id)).join(', ');
-  assert.match(app.$('.verdict', second).textContent, /✗ Incorrect/);
+  assert.match(app.$('.verdict', second).textContent, /Incorrect/);
+  assert.ok(app.$('.correct .key use[href="#i-check"]', second));
+  assert.ok(app.$('.wrong .key use[href="#i-close"]', second));
   assert.ok(app.$('.verdict', second).textContent.includes(expected));
+  assert.equal(app.$('.key', option(app, 1, bad)).textContent, letterOf(q, bad));
   assert.ok(option(app, 1, bad).classList.contains('wrong'));
   assert.ok(option(app, 1, q.correctOptions[0]).classList.contains('correct'));
 
@@ -126,7 +132,8 @@ test('finishing the quiz records the score, offers a retry of the misses and res
   const progress = app.stored('pega_lms_state').userProgress.PSA;
   assert.equal(progress.quizRecords[meta.id].highScore, pct);
   assert.equal(progress.completedModules.includes(meta.id), pct >= 70);
-  await app.see(/^1 of \d+ available modules complete/, '#paProgLabel');
+  app.go('#modules/PSA');
+  await app.see(/^1 of \d+ modules mastered/, '.module-completion');
 
   // The attempt shows up in history, and the misses in the notebook.
   app.go('#history');
@@ -136,7 +143,7 @@ test('finishing the quiz records the score, offers a retry of the misses and res
 
   app.go(`#PSA/${meta.id}/quiz`);
   await app.find('.pa-retry-wrong');
-  assert.equal(app.text('.pa-retry-wrong'), `↩ Retry wrong answers (${missed})`);
+  assert.equal(app.text('.pa-retry-wrong'), `Retry wrong answers (${missed})`);
   app.click('.pa-retry-wrong');
   assert.equal(app.$$('.pa-q').length, missed);
   answer(app, 0, questions[0].correctOptions);

@@ -611,7 +611,7 @@
         (view === 'history' ? ' aria-current="page"' : '') +
         '>History</a><a href="#mistakes"' +
         (view === 'mistakes' ? ' aria-current="page"' : '') +
-        '>Mistakes</a><a href="#home">Learning home</a></nav><p class="jl-meta">Records start with answers recorded in this version. Up to 50 attempts and 500 mistake records are kept on this device, with a 2 MB data limit. Export a backup in Settings.</p><label>Activity <select id="jl-kind"><option value="">All activities</option>' +
+        '>Mistakes</a><a href="#home">Learning home</a></nav><details class="jl-policy"><summary>About your records</summary><p>Quilyn keeps up to 50 attempts and 500 mistakes on this device, within a 2 MB limit. Export a backup in Settings.</p></details><label>Activity <select id="jl-kind"><option value="">All activities</option>' +
         kinds
           .map(function (k) {
             return '<option' + (kind === k ? ' selected' : '') + '>' + k + '</option>';
@@ -975,10 +975,22 @@
     var wrap = /** @type {HTMLElement} */ (root.querySelector('#mv-questions')),
       nav = document.createElement('div');
     nav.className = 'jl-exam-nav';
-    wrap.before(nav);
+    var options = document.createElement('details');
+    options.className = 'exam-options';
+    var summary = document.createElement('summary');
+    summary.textContent = 'Question list and view';
+    options.append(summary, nav);
+    wrap.before(options);
+    var rail = document.createElement('nav');
+    rail.className = 'exam-navigator';
+    rail.setAttribute('aria-label', 'Questions');
+    wrap.after(rail);
     var cards = /** @type {HTMLElement[]} */ (Array.from(wrap.children));
     function draw() {
-      var focused = nav.contains(document.activeElement) ? /** @type {Element} */ (document.activeElement).id : null;
+      var focused =
+        nav.contains(document.activeElement) || rail.contains(document.activeElement)
+          ? /** @type {Element} */ (document.activeElement).id
+          : null;
       nav.innerHTML =
         '<label>View <select id="jl-layout"><option value="single"' +
         (config.view === 'single' ? ' selected' : '') +
@@ -1009,6 +1021,15 @@
         '</button><button class="v-btn" id="jl-next"' +
         (config.index === cards.length - 1 ? ' disabled' : '') +
         '>Next</button>';
+      rail.replaceChildren();
+      for (var id of ['jl-prev', 'jl-flag', 'jl-next']) {
+        var action = nav.querySelector('#' + id);
+        if (action) rail.appendChild(action);
+      }
+      if (config.disabled)
+        rail.querySelectorAll('button').forEach(function (button) {
+          button.disabled = true;
+        });
       if (config.disabled)
         /** @type {NodeListOf<HTMLButtonElement | HTMLSelectElement>} */ (
           nav.querySelectorAll('button,select')
@@ -1016,7 +1037,9 @@
           control.disabled = true;
         });
       if (focused) {
-        var control = /** @type {HTMLButtonElement | HTMLSelectElement | null} */ (nav.querySelector('#' + focused));
+        var control = /** @type {HTMLButtonElement | HTMLSelectElement | null} */ (
+          nav.querySelector('#' + focused) || rail.querySelector('#' + focused)
+        );
         if (control && !control.disabled) control.focus({ preventScroll: true });
       }
       cards.forEach(function (c, i) {
@@ -1030,19 +1053,21 @@
       /** @type {HTMLSelectElement} */ (nav.querySelector('#jl-jump')).onchange = function () {
         if (config.disabled) return;
         config.index = Number(/** @type {HTMLSelectElement} */ (this).value);
+        options.open = false;
+        summary.focus();
         changed();
       };
-      /** @type {HTMLElement} */ (nav.querySelector('#jl-prev')).onclick = function () {
+      /** @type {HTMLElement} */ (rail.querySelector('#jl-prev')).onclick = function () {
         if (config.disabled) return;
         config.index--;
         changed();
       };
-      /** @type {HTMLElement} */ (nav.querySelector('#jl-next')).onclick = function () {
+      /** @type {HTMLElement} */ (rail.querySelector('#jl-next')).onclick = function () {
         if (config.disabled) return;
         config.index++;
         changed();
       };
-      /** @type {HTMLElement} */ (nav.querySelector('#jl-flag')).onclick = function () {
+      /** @type {HTMLElement} */ (rail.querySelector('#jl-flag')).onclick = function () {
         if (config.disabled) return;
         config.flags[config.index] = !config.flags[config.index];
         changed();
@@ -1052,7 +1077,8 @@
       if (config.disabled) return;
       draw();
       config.save(config);
-      (config.view === 'single' ? nav : cards[config.index]).scrollIntoView({ block: 'start' });
+      if (config.view === 'single') global.scrollTo(0, 0);
+      else cards[config.index].scrollIntoView({ block: 'start' });
     }
     draw();
     return {
@@ -1070,12 +1096,18 @@
    * @param {{ questionId: string }[]} questions
    * @param {Record<string, { graded?: boolean, selected?: string[] }>} answers
    * @param {(index: number) => void} activate
+   * @param {string} [lastQuestion]
    */
-  function practiceControls(wrap, questions, answers, activate) {
-    var cards = /** @type {HTMLElement[]} */ (Array.from(wrap.children)),
+  function practiceControls(wrap, questions, answers, activate, lastQuestion) {
+    var cards = /** @type {HTMLElement[]} */ (Array.from(wrap.children));
+    var index = questions.findIndex(function (q) {
+      return q.questionId === lastQuestion;
+    });
+    if (index < 0) {
       index = questions.findIndex(function (q) {
         return !answers[q.questionId] || !answers[q.questionId].graded;
       });
+    }
     if (index < 0) index = 0;
     var single = global.matchMedia('(max-width:860px)').matches,
       disabled = false;
@@ -1089,7 +1121,14 @@
     bottom.setAttribute('aria-label', 'Question actions');
     bottom.innerHTML =
       '<button type="button" class="pa-btn pq-previous">Previous</button><span class="pq-position"></span><button type="button" class="pa-btn pq-next">Next</button>';
-    wrap.before(nav);
+    var options = document.createElement('details');
+    options.className = 'practice-options';
+    var summary = document.createElement('summary');
+    summary.textContent = 'Question list and settings';
+    options.append(summary, nav);
+    var reset = wrap.parentElement?.querySelector('.pa-quiz-reset');
+    if (reset) nav.appendChild(reset);
+    wrap.before(options);
     wrap.after(bottom);
     var layout = /** @type {HTMLSelectElement} */ (nav.querySelector('.pq-layout')),
       jump = /** @type {HTMLSelectElement} */ (nav.querySelector('.pq-jump')),

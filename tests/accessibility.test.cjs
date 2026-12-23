@@ -1,3 +1,4 @@
+const { startExam } = require('./helpers/exam.cjs');
 // Automated accessibility check: axe-core over the main screens of the real application.
 // It finds markup problems only. Layout, focus visibility and screen reader behaviour
 // still need a browser and a person.
@@ -80,10 +81,10 @@ test('every lesson tab has no detectable accessibility violations', async (t) =>
 });
 
 test('mock exam list, exam and results have no detectable accessibility violations', async (t) => {
-  const app = await start(t, { hash: '#mock', storage: onTrack('TAS1') });
+  const app = await start(t, { hash: '#mock/sets', storage: onTrack('TAS1') });
   await app.find('#mv-examGrid .examcard');
   await check(app, 'mock exam list');
-  app.click('#mv-examGrid .examcard');
+  await startExam(app);
   await app.waitFor(() => !app.$('#mv-exam').classList.contains('v-hide'), 'the exam');
   app.click('#mv-questions .q .opt');
   await check(app, 'mock exam in progress');

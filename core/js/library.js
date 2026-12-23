@@ -142,7 +142,11 @@
       route = location.hash;
     if (mode === 'updates') {
       el.innerHTML =
-        '<section class="lib-view"><h2>What’s new</h2><p>Explore the latest improvements to your learning tools.</p><article><h3>Learning tools · October 2026</h3><ul><li>Attempt history and a mistakes notebook with targeted retries.</li><li>Learning and exam simulation modes with saved answers and question flags.</li><li>Personal study plans, bookmarks and Resume in the lesson toolbar.</li><li>Option-specific feedback for all 203 PSSA module questions.</li><li>A searchable lesson and concept library with direct section links.</li></ul></article><p><a href="#library">Explore the library</a> · <a href="#home">Learning home</a></p></section>';
+        '<section class="lib-view lib-updates"><h2>What’s new</h2><article><h3>From the shelf to the study path</h3>' +
+        '<p>Choose a preparation track in <a href="#shelf">My library</a>. Open its study path to pick a module or continue your last lesson.</p></article>' +
+        '<article><h3>Plan a study session</h3><p>Set a daily time budget in your <a href="#plan">study plan</a>. Find saved lessons and individual sections in <a href="#plan/bookmarks">Bookmarks</a>.</p></article>' +
+        '<article><h3>Review a missed question</h3><p>Open your <a href="#history">attempt history</a> to check an answer. Retry questions in the <a href="#mistakes">mistakes notebook</a>.</p></article>' +
+        '<article><h3>Look up a concept</h3><p>Search the <a href="#library">learning library</a> and follow a result directly to its source lesson.</p></article></section>';
       el.focus({ preventScroll: true });
       return;
     }
@@ -156,7 +160,7 @@
     )
       return;
     el.innerHTML =
-      '<section class="lib-view"><h2>Learning library</h2><p>Find lessons, topics and concepts across all tracks. Definitions are independent study notes; open the lesson for context.</p><form class="lib-filters" role="search"><label for="lib-query">Search<input type="search" id="lib-query" placeholder="For example: case locking" maxlength="200"></label><label for="lib-track">Learning track<select id="lib-track"><option value="">All tracks</option>' +
+      '<section class="lib-view"><h2>Learning library</h2><p>Find topics and concepts across preparation tracks.</p><div class="lib-index"><form class="lib-filters" role="search"><label for="lib-query">Search<input type="search" id="lib-query" placeholder="Try “case locking”" maxlength="200"></label><details class="lib-refine"><summary>Filters</summary><label for="lib-track">Learning track<select id="lib-track"><option value="">All tracks</option>' +
       data.tracks
         .map(function (t) {
           return (
@@ -179,7 +183,7 @@
           return '<option>' + esc(a) + '</option>';
         })
         .join('') +
-      '</select></label></form><p id="lib-count" role="status"></p><div id="lib-results"></div><button class="pa-btn" id="lib-more">Show more</button><p><a href="#updates">What’s new</a> · <a href="#home">Learning home</a></p></section>';
+      '</select></label></details></form><div class="lib-matches"><p id="lib-count" role="status"></p><div id="lib-results"></div><button class="pa-btn" id="lib-more">Show more</button><p><a href="#updates">What’s new</a> · <a href="#home">Learning home</a></p></div></div></section>';
     var query = /** @type {HTMLInputElement} */ (el.querySelector('#lib-query')),
       tracks = /** @type {HTMLSelectElement} */ (el.querySelector('#lib-track')),
       kind = /** @type {HTMLSelectElement} */ (el.querySelector('#lib-kind')),

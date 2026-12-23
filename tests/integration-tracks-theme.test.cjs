@@ -45,11 +45,13 @@ test('switching track updates home, progress and the stored choice', async (t) =
   for (const id of ['PBA', 'CTFL', 'TESTIM']) {
     app.click(trigger(app));
     pick(app, id);
-    await app.waitFor(() => app.text('.qh-heading h2') === track(id).trackName, `home for ${id}`);
+    await app.waitFor(() => app.$('.qh-camp-title a')?.hash === '#modules/' + id, `home for ${id}`);
     assert.equal(app.window.location.hash, `#${id}`);
-    assert.equal(app.$$('.pa-card').length, track(id).modules.length);
+    app.click('.qh-camp-title a');
+    await app.find('#directory .mname');
+    assert.equal(app.$$('#directory .mname').length, track(id).modules.length);
     assert.equal(trigger(app).getAttribute('aria-label'), `Learning track: ${track(id).trackName}`);
-    await app.see(`of ${track(id).modules.length} available modules`, '#paProgLabel');
+    await app.see(/modules mastered/, '.module-completion');
     await app.waitFor(() => app.stored('pega_universal_state')?.activeTrack === id, 'the choice to be saved');
   }
 });
@@ -114,7 +116,8 @@ test('a theme or progress change made in another tab is picked up', async (t) =>
     'pega_lms_state',
     JSON.stringify({ userProgress: { PSA: { completedModules: [first.id], quizRecords: {} } } }),
   );
-  await app.see(/1 of \d+ available modules mastered/);
+  app.go('#modules/PSA');
+  await app.see(/1 of \d+ modules mastered/, '.module-completion');
 });
 
 test('on a narrow screen the menu opens as a dialog, closes, and lessons start collapsed', async (t) => {
@@ -137,10 +140,11 @@ test('on a narrow screen the menu opens as a dialog, closes, and lessons start c
 
 test('unreadable saved progress shows a warning and the app still works', async (t) => {
   const app = await start(t, {
+    hash: '#PSA',
     storage: { pega_lms_state: '{broken' },
   });
   const notice = await app.find('#quilyn-storage-error');
   assert.equal(notice.getAttribute('role'), 'alert');
   assert.match(notice.textContent, /Saved progress could not be read/);
-  await app.find('.q-folio');
+  await app.find('quilyn-summit');
 });

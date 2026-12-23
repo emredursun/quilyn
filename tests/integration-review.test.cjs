@@ -72,9 +72,14 @@ test('the dashboard counts the cards available for the track', async (t) => {
     'Total Cards': String(cards.length),
     'Day Streak': '0',
   });
-  assert.equal(app.text('#rv-btn-start'), '▶ Review 15 Cards');
+  assert.equal(app.text('#rv-dashboard .assessment-scene h2'), 'Smart Review');
+  assert.doesNotMatch(app.text('#rv-dashboard'), /\p{Extended_Pictographic}/u);
+  assert.equal(app.text('#rv-btn-start'), 'Review 15 Cards');
   assert.ok(app.$$('#rv-domain-grid .drow').length > 0);
-  assert.match(app.text('#paModList'), new RegExp(`New Cards${cards.length}`));
+  assert.equal(app.$('#rv-detail').hidden, true);
+  app.click('a[href="#review/progress"]');
+  await app.find('#rv-detail:not([hidden])');
+  assert.equal(stats(app)['New Cards'], String(cards.length));
   assert.ok(!visible(app, 'card-surp'));
 });
 
@@ -86,14 +91,16 @@ test('a full session grades by confidence, schedules the cards and summarises th
 
   // Confident and right: promoted.
   const promoted = grade(app, true, 'sure');
-  assert.equal(app.text('#rv-verdict'), '✓ Correct · ⬆ Box promoted!');
+  assert.equal(app.text('#rv-verdict'), 'Correct · Moved up one box');
   assert.ok(app.$('#rv-rationale').classList.contains('show'));
   app.click('#rv-btn-next');
   assert.equal(app.text('#rv-scnt-cur'), '2');
+  assert.equal(app.document.activeElement, app.$('#rv-session .qstem'));
+  assert.match((await app.find('#rv-session .quilyn-choice-input')).getAttribute('aria-label'), /^A\s+\S/);
 
   // Guessed and right: stays in its box.
   const guessed = grade(app, true, 'guess');
-  assert.equal(app.text('#rv-verdict'), '✓ Correct · Box unchanged');
+  assert.equal(app.text('#rv-verdict'), 'Correct · Box unchanged');
   app.click('#rv-btn-next');
 
   // Confident and wrong: a surprise.
@@ -101,13 +108,13 @@ test('a full session grades by confidence, schedules the cards and summarises th
   const letters = surprised.q.correctOptions
     .map((id) => LETTERS[surprised.q.options.findIndex((o) => o.id === id)])
     .join(', ');
-  assert.match(app.text('#rv-verdict'), /✗ Incorrect.*⚡ Surprise!/);
+  assert.match(app.text('#rv-verdict'), /Incorrect.*Priority review/);
   assert.ok(app.text('#rv-verdict').includes(letters));
   assert.ok(app.$('.qcard .opt.wrg'));
   assert.ok(app.$('.qcard .opt.cor'));
   // A second grading attempt is ignored.
   app.click('.cbtn[data-conf="guess"]');
-  assert.match(app.text('#rv-verdict'), /Surprise/);
+  assert.match(app.text('#rv-verdict'), /Priority review/);
   app.click('#rv-btn-next');
 
   for (let i = 3; i < 15; i++) {
@@ -124,9 +131,9 @@ test('a full session grades by confidence, schedules the cards and summarises th
   const summary = app.text('#rv-sum-grid');
   assert.match(summary, /93%Accuracy/);
   assert.match(summary, /14 \/ 15Correct \/ Total/);
-  assert.match(summary, /1⬆ Cards Promoted/);
-  assert.match(summary, /1⚡ Surprise Errors/);
-  assert.equal(app.text('#rv-sum-surp-title'), '⚡ 1 surprise error this session');
+  assert.match(summary, /1Cards promoted/);
+  assert.match(summary, /1Confident misses/);
+  assert.equal(app.text('#rv-sum-surp-title'), '1 surprise error this session');
 
   const saved = await app.waitFor(() => {
     const srs = app.stored('pega_universal_state').tracks.TAS1?.srs;
@@ -153,7 +160,7 @@ test('a full session grades by confidence, schedules the cards and summarises th
 
 test('exiting early shows what was answered, or returns to the dashboard', async (t) => {
   const app = await open(t);
-  app.click('#rv-sb-start');
+  app.click('#rv-btn-start');
   assert.ok(visible(app, 'session'));
   app.click('#rv-btn-quit');
   assert.ok(visible(app, 'dashboard'));
@@ -196,9 +203,8 @@ test('when every card is scheduled for later there is nothing to start', async (
     cards.map((c) => [c.key, { box: 2, dueDate: '2999-01-01', totalSeen: 1, totalCorrect: 1 }]),
   );
   const app = await open(t, { storage: state({ cards: scheduled, surpriseIds: [] }) });
-  assert.equal(app.text('#rv-btn-start'), '✓ All caught up today!');
+  assert.equal(app.text('#rv-btn-start'), 'All caught up today');
   assert.equal(app.$('#rv-btn-start').disabled, true);
-  assert.equal(app.$('#rv-sb-start').disabled, true);
 });
 
 test('leaving the view and returning mounts a fresh dashboard', async (t) => {
@@ -241,8 +247,8 @@ for (const [name, edit] of [
       },
     });
     await app.waitFor(() => app.$('#rv-empty') && visible(app, 'empty'), 'the empty state');
-    assert.match(app.text('#rv-empty'), /Content Coming Soon/);
-    assert.match(app.text('#paModList'), /No cards/);
+    assert.match(app.text('#rv-empty'), /Coming soon/);
+    assert.equal(app.$('#rv-dashboard').classList.contains('v-hide'), true);
   });
 }
 

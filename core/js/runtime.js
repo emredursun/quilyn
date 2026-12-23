@@ -226,11 +226,17 @@
           group.setAttribute('aria-labelledby', stem.id);
         }
         group.setAttribute('role', group.querySelector('.multi') ? 'group' : 'radiogroup');
-        /** @type {NodeListOf<HTMLElement>} */ (group.querySelectorAll('.pa-opt,.opt')).forEach(function (row, idx) {
+        /** @type {NodeListOf<HTMLElement>} */ (group.querySelectorAll('.pa-opt,.opt')).forEach(function (row) {
           var input = document.createElement('input');
           input.type = row.classList.contains('multi') ? 'checkbox' : 'radio';
           input.name = name;
-          input.setAttribute('aria-label', /** @type {string} */ (row.textContent).trim());
+          var label = Array.from(row.childNodes)
+            .map(function (node) {
+              return (node.textContent || '').trim();
+            })
+            .filter(Boolean)
+            .join(' ');
+          input.setAttribute('aria-label', label);
           input.className = 'quilyn-choice-input';
           row.prepend(input);
           input.addEventListener('click', function (e) {

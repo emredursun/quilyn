@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quilyn-v249';
+const CACHE_NAME = 'quilyn-v252';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -39,7 +39,6 @@ const STATIC_ASSETS = [
   './core/js/quiz-engine.js',
   './core/js/engine.js',
   './core/js/mobile-nav.js',
-  './core/js/enhancement.js',
   './core/js/mock-view.js',
   './core/js/review-view.js',
   './core/js/app-shell.js',

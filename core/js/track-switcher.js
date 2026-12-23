@@ -109,6 +109,7 @@
         )?.focus();
         return;
       }
+      global.QuilynMobileNav?.close();
       this.activeTrackId = id;
       this.isOpen = false;
       if (global.PegaStore) {
@@ -123,6 +124,7 @@
         window.dispatchEvent(new CustomEvent('pega-track-changed', { detail: id }));
       }
       this.render();
+      if (this.closest('[inert]')) return;
       /** @type {HTMLElement | null | undefined} */ (
         /** @type {ShadowRoot} */ (this.shadowRoot).querySelector('.trigger')
       )?.focus();
@@ -148,141 +150,21 @@
 
       /** @type {ShadowRoot} */ (this.shadowRoot).innerHTML = `
         <style>
-:host {
-display: block;
-position: relative;
-font-family: var(--pa-font-primary, system-ui, sans-serif);
-margin: 16px 0;
-user-select: none;
-z-index: 100;
-}
-.trigger {
-width: 100%;
-font: inherit;
-text-align: left;
-color: inherit;
-display: flex;
-align-items: center;
-justify-content: space-between;
-background: var(--pa-surface-1);
-padding: 12px 16px;
-border-radius: 12px;
-cursor: pointer;
-border: 1px solid var(--pa-line);
-transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s, background 0.2s;
-box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-}
-.trigger:hover {
-border-color: var(--pa-brand);
-background: var(--pa-surface-2);
-transform: translateY(-1px);
-box-shadow: 0 6px 16px rgba(0,0,0,0.15);
-}
-.trigger:active {
-transform: scale(0.98);
-box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-}
-.info {
-display: flex;
-flex-direction: column;
-gap: 4px;
-}
-.label {
-font-size: 11px;
-text-transform: uppercase;
-letter-spacing: 0.5px;
-color: var(--pa-muted);
-font-weight: 600;
-}
-.name {
-font-size: 15px;
-font-weight: 600;
-color: var(--pa-ink);
-display: flex;
-align-items: center;
-gap: 8px;
-}
-.chevron {
-width: 16px;
-height: 16px;
-color: var(--pa-muted);
-transition: transform 0.2s ease;
-}
-.dropdown-menu.open + .trigger .chevron {
-transform: rotate(180deg);
-}
-.dropdown-menu {
-position: absolute;
-top: calc(100% + 8px);
-left: 0;
-right: 0;
-background: var(--pa-surface-1);
-border: 1px solid var(--pa-line);
-border-radius: 12px;
-box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-opacity: 0;
-visibility: hidden;
-transform: translateY(-10px);
-transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s ease, visibility 0.2s ease;
-max-height: min(65vh, 560px);
-overflow-y: auto;
-}
-.dropdown-menu.open {
-opacity: 1;
-visibility: visible;
-transform: translateY(0);
-}
-.track-option {
-width: 100%;
-border: 0;
-background: transparent;
-text-align: left;
-font: inherit;
-padding: 12px 16px;
-cursor: pointer;
-transition: background 0.2s;
-display: flex;
-align-items: center;
-gap: 12px;
-color: var(--pa-ink-soft);
-}
-.track-option:hover {
-background: var(--pa-surface-2);
-color: var(--pa-ink);
-}
-.track-option.active {
-background: var(--pa-grad-soft);
-color: var(--pa-ink);
-font-weight: 500;
-}
-.trigger:focus-visible, .track-option:focus-visible {
-outline: 2px solid var(--pa-brand);
-outline-offset: 2px;
-}
-.track-icon {
-flex-shrink: 0;
-display: flex;
-align-items: center;
-justify-content: center;
-width: 32px;
-height: 32px;
-background: var(--pa-surface-2);
-border: 1px solid var(--pa-line);
-border-radius: 8px;
-font-size: 14px;
-transition: background 0.2s;
-}
-.track-option.active .track-icon {
-background: var(--pa-surface-2);
-color: var(--pa-brand);
-border-color: var(--pa-brand);
-}
-@media (max-width:860px) {
-:host { margin:16px 0; }
-.trigger,.track-option { min-height:48px; }
-.track-icon { flex-shrink:0; }
-.dropdown-menu { max-height:min(55dvh,400px); overscroll-behavior:contain; }
-}
+:host{display:flex;flex-direction:column;font-family:var(--pa-font);color:var(--pa-ink)}
+button{display:flex;align-items:center;gap:12px;min-height:48px;color:inherit;background:none;font:inherit;border:none;text-align:left;cursor:pointer;padding:12px}
+button:focus-visible{outline:2px solid var(--pa-brand);outline-offset:-3px}
+.trigger{order:-1;background:var(--pa-surface-2);border-radius:12px;width:100%;justify-content:space-between}
+.label{display:block;color:var(--pa-muted);font-size:.85rem}
+.name{font-weight:700}
+svg{width:20px;height:20px;flex-shrink:0}
+.trigger[aria-expanded=true] .chevron{transform:rotate(180deg)}
+.dropdown-menu{display:none;max-height:42dvh;overflow:auto;border-bottom:1px solid var(--q-line)}
+.dropdown-menu.open{display:grid}
+.track-option{width:100%;font-size:.96rem;border-bottom:1px solid var(--q-line)}
+.track-option.active{color:var(--pa-brand);font-weight:700}
+button:hover{background:var(--pa-nav-hover-bg)}
+.track-icon{display:flex;flex-shrink:0}
+.track-id{display:block;font-size:.82rem;color:var(--pa-muted)}
 </style>
 
         <div class="dropdown-menu" id="track-options">
@@ -292,8 +174,8 @@ border-color: var(--pa-brand);
             <button type="button" class="track-option ${t.trackId === this.activeTrackId ? 'active' : ''}" data-id="${escapeHtml(t.trackId)}" ${t.trackId === this.activeTrackId ? 'aria-current="true"' : ''}>
               <span class="track-icon">${trackIcon(t.trackId)}</span>
               <span>
-                <span style="display:block;font-size: 14px">${escapeHtml(t.trackName)}</span>
-                <span style="display:block;font-size: 11px; color: var(--pa-muted); margin-top: 2px">${escapeHtml(t.trackId)} Track</span>
+                <span>${escapeHtml(t.trackName)}</span>
+                <span class="track-id">${escapeHtml(t.trackId)} Track</span>
               </span>
             </button>
           `,
@@ -303,7 +185,7 @@ border-color: var(--pa-brand);
 
         <button type="button" class="trigger" aria-label="Learning track: ${escapeHtml(activeTrack.trackName)}" aria-controls="track-options" aria-expanded="${this.isOpen}">
           <span class="info">
-            <span class="label">Learning Track</span>
+            <span class="label">Learning track</span>
             <span class="name">
               ${escapeHtml(activeTrack.trackName)}
             </span>

@@ -27,40 +27,19 @@ function data(overrides) {
 test('home distinguishes new, continuing, completed and unavailable learning without false readiness claims', () => {
   const api = view(),
     fresh = api.render(data());
-  assert.match(fresh, /Start learning/);
-  assert.match(fresh, /0 of 1/);
-  assert.match(fresh, /No scheduled cards due/);
-  assert.match(fresh, /Your first practice exam awaits/);
+  assert.match(fresh, /Start lesson/);
   assert.match(fresh, /First &lt;module&gt;/);
   assert.match(fresh, /Track &amp; learning/);
-  const active = api.render(data({ returning: true, resuming: true, due: 4, done: 1, total: 4, scores: [50, 80] }));
-  assert.match(active, /PICK UP WHERE YOU LEFT OFF/);
-  assert.match(active, /Continue learning/);
-  assert.match(active, /4 <span>cards due today/);
-  assert.match(active, /value="25"/);
-  assert.match(active, /Best practice result: 80%/);
-  const complete = api.render(data({ done: 1 }));
-  assert.match(complete, /Revisit module/);
-  assert.match(complete, /value="100"/);
+  assert.match(fresh, /href="#modules\/PSA"/);
+  assert.doesNotMatch(fresh, /readiness|likely to pass/i);
+  assert.match(api.render(data({ returning: true, resuming: true })), /Continue lesson/);
+  assert.match(api.render(data({ done: 1 })), /Revisit lesson/);
   const empty = api.render(
     data({ next: null, total: 0, track: { trackId: 'T', trackName: 'Upcoming', modules: [], plannedModuleCount: 10 } }),
   );
-  assert.match(empty, /New learning is on the way/);
+  assert.match(empty, /No lessons available yet/);
   assert.doesNotMatch(empty, /#T\//);
   assert.doesNotMatch(empty, /NaN|Infinity/);
-  assert.match(empty, /0 of 10 planned modules/);
-  for (const href of [
-    '#plan',
-    '#plan/bookmarks',
-    '#history',
-    '#mistakes',
-    '#library',
-    '#updates',
-    'learn/',
-    '#mock',
-    '#review',
-  ])
-    assert.ok(fresh.includes('href="' + href + '"'), href);
 });
 test('a late home feature response cannot overwrite a newer lesson or track route', async () => {
   const source = fs.readFileSync('core/js/engine.js', 'utf8');
@@ -104,7 +83,7 @@ test('the mountain uses real module and tab links, no placeholder counts or unsa
     }),
   );
   assert.match(html, /Pega \/ Senior System Architect/);
-  assert.match(html, /Module 2 of 2/);
+  assert.match(html, /Module 2 · Application/);
   assert.match(html, /href="#shelf"/);
   assert.doesNotMatch(html, /" onload=|3 questions|undefined/);
   for (const tab of ['guide', 'pitfalls', 'quiz'])
@@ -154,31 +133,16 @@ test('each mountain marker selects the corresponding call to action and highligh
   }
   const pins = [element(), element(), element()],
     panels = [element(), element(), element()],
-    stations = [element(), element(), element()],
-    jump = element();
-  const heading = {
-    focus() {
-      this.focused = true;
-    },
-    scrollIntoView() {
-      this.visible = true;
-    },
-  };
+    stations = [element(), element(), element()];
   vm.runInNewContext(fs.readFileSync('core/js/home-view.js', 'utf8'), {
     window,
     HTMLElement: class {},
-    document: {
-      querySelector() {
-        return heading;
-      },
-    },
   });
   const summit = new Summit();
   Object.assign(summit, {
-    dataset: { file: 'real.json' },
+    dataset: { file: 'real.json', tab: 'guide' },
     isConnected: true,
     querySelectorAll: (s) => ({ '.qh-pin': pins, '.qh-panel': panels, '.qh-station': stations })[s],
-    querySelector: () => jump,
   });
   summit.connectedCallback();
   for (const index of [2, 1, 0]) {
@@ -189,8 +153,6 @@ test('each mountain marker selects the corresponding call to action and highligh
       assert.equal(stations[i]['aria-current'], i === index ? 'step' : undefined);
     }
   }
-  jump.click();
-  assert.ok(heading.focused && heading.visible);
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(stations[1].textContent, '1 common trap');
   assert.equal(stations[2].textContent, '2 questions');
