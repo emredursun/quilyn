@@ -116,7 +116,7 @@ test('a failed service worker registration is logged and the app carries on', as
   worker.register = () => Promise.reject(new Error('blocked'));
   const app = await withWorker(t, worker);
   await app.waitFor(() => app.logged.some((line) => line.includes('"event":"sw-registration-failed"')), 'the log line');
-  await app.see('All modules');
+  await app.find('.q-folio');
 });
 
 test('the sticky header height is published for in-page tabs, including after resize', async (t) => {

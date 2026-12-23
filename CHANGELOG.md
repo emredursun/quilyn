@@ -3,6 +3,9 @@
 ## Unreleased: production readiness (2026-12)
 
 ### Added
+- Folio opens the certification shelf and list. Choose a book to open its Zirve study path.
+  The mountain stops link to the study guide, exam pitfalls and practice quiz.
+  The mobile navigation bar and desktop menu keep the existing study tools within reach.
 - PCSSA ’25 mission review with original practice across all six exam domains, plus a map from
   Quilyn lessons to Pega Academy objectives and hands-on challenges.
 - Opt-in error reports (off by default; no progress, answers or personal data).

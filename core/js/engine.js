@@ -243,6 +243,11 @@
       window._paCrumbObs = null;
     }
     var hash = parseHash();
+    var shelf = !hash.trackId || hash.trackId === 'shelf';
+    var tool = ['mock', 'review', 'plan', 'history', 'mistakes', 'library', 'updates'].find(function (id) {
+      return id === hash.trackId;
+    });
+    document.body.dataset.view = shelf ? 'folio' : tool || (hash.moduleId ? 'lesson' : 'path');
     document.querySelectorAll('.pa-study-nav a').forEach(function (a) {
       var current = a.getAttribute('href') === '#' + hash.trackId + (hash.moduleId ? '/' + hash.moduleId : '');
       if (current) a.setAttribute('aria-current', 'page');
@@ -322,9 +327,34 @@
     renderSidebar();
     closeSidebarMobile();
 
+    if (shelf) {
+      var pending = moduleRequest;
+      var tracks = registry.tracks;
+      var mount = /** @type {HTMLElement} */ (document.getElementById('paContent'));
+      mount.textContent = 'Loading your library…';
+      setCrumbs('My library', null);
+      document.title = 'My library — Quilyn';
+      Promise.all([
+        window.QuilynRuntime.folio(),
+        window.QuilynRuntime.personalization().catch(function () {
+          return null;
+        }),
+      ])
+        .then(function (features) {
+          if (pending !== moduleRequest) return;
+          features[0].mount(mount, tracks, activeTrackId);
+          window.scrollTo({ top: 0 });
+          mount.focus({ preventScroll: true });
+        })
+        .catch(function (/** @type {Error} */ error) {
+          if (pending === moduleRequest) mount.textContent = error.message;
+        });
+      return;
+    }
     if (hash.moduleId) {
       var meta = getModuleMeta(activeTrackId, hash.moduleId);
       if (!meta) {
+        document.body.dataset.view = 'path';
         renderHome();
         return;
       }
@@ -790,6 +820,10 @@
     // expands to "Track / Module" when user has scrolled past the title.
     activateCrumbObserver(moduleTitle);
     if (window.QuilynStudy) window.QuilynStudy.attachLesson(c, activeTrackId, meta.id, parseHash().tab);
+    if (parseHash().tab === 'resume') {
+      var resume = /** @type {HTMLButtonElement | null} */ (c.querySelector('#sp-resume'));
+      if (resume && !resume.hidden) resume.click();
+    }
     var targetSection = parseHash().section;
     if (targetSection && parseHash().tab === 'guide') {
       var target = Array.from(c.querySelectorAll('#v-guide [data-section-id]')).find(function (el) {
@@ -1303,14 +1337,15 @@
       if (!registry) return;
       var current = parseHash();
       if (e.detail.key === 'pega_theme') {
-        var theme = window.QuilynProgress.read('pega_theme', 'dark');
+        var theme = window.QuilynProgress.read('pega_theme', 'light');
         document.documentElement.setAttribute('data-theme', theme);
         var icon = document.querySelector('#paThemeIcon use');
         if (icon) icon.setAttribute('href', theme === 'light' ? '#i-sun' : '#i-moon');
       }
       if (
         ['plan', 'history', 'mistakes'].includes(/** @type {string} */ (current.trackId)) ||
-        (!current.moduleId && (!current.trackId || current.trackId === 'home' || getTrack(current.trackId)))
+        (!current.moduleId &&
+          (!current.trackId || current.trackId === 'home' || current.trackId === 'shelf' || getTrack(current.trackId)))
       ) {
         if (current.trackId === 'plan' && document.activeElement && document.activeElement.matches('input,select'))
           return;

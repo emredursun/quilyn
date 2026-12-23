@@ -107,9 +107,12 @@ test('same-route navigation closes drawer; desktop resize removes scroll lock', 
   s.drawer.listeners.click({ composedPath: () => [link] });
   assert.equal(s.toggle.attributes['aria-expanded'], 'false');
   s.toggle.onclick();
-  s.media.matches = false;
+  s.window.innerWidth = 1280;
   s.events.resize();
+  assert.equal(s.drawer.inert, true);
+  s.toggle.onclick();
   assert.equal(s.drawer.inert, false);
+  s.close.onclick();
   assert.equal(s.main.inert, false);
   assert.equal(s.drawer.attributes.role, undefined);
   assert(!s.body.classList.contains('quilyn-menu-open'));

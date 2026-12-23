@@ -95,3 +95,104 @@ test('a late home feature response cannot overwrite a newer lesson or track rout
   await Promise.resolve();
   assert.equal(node.innerHTML, 'New route');
 });
+test('the mountain uses real module and tab links, no placeholder counts or unsafe file names', () => {
+  const next = { id: 'SSA-M01', name: 'Application', file: '" onload="bad' };
+  const html = view().render(
+    data({
+      next,
+      track: { trackId: 'PSSA', trackName: 'Pega Certified Senior System Architect', modules: [{ id: 'm0' }, next] },
+    }),
+  );
+  assert.match(html, /Pega \/ Senior System Architect/);
+  assert.match(html, /Module 2 of 2/);
+  assert.match(html, /href="#shelf"/);
+  assert.doesNotMatch(html, /" onload=|3 questions|undefined/);
+  for (const tab of ['guide', 'pitfalls', 'quiz'])
+    assert.equal(html.split('href="#PSSA/SSA-M01/' + tab + '"').length, 3);
+  assert.match(html, /Put it into<br><em>practice/);
+  assert.doesNotMatch(view().render(data({ next: null })), /<quilyn-summit/);
+});
+
+test('each mountain marker selects the corresponding call to action and highlights its route link', async () => {
+  let Summit;
+  const window = {
+    customElements: {
+      define(name, type) {
+        assert.equal(name, 'quilyn-summit');
+        Summit = type;
+      },
+    },
+    QuilynRuntime: {
+      json: async (file) => {
+        assert.equal(file, 'real.json');
+        return {
+          examPitfalls: [{}],
+          practiceQuiz: [{}, {}],
+          studyGuide: [{ sectionTitle: 'Class hierarchy structure' }],
+        };
+      },
+    },
+  };
+  function element() {
+    return {
+      addEventListener(_, fn) {
+        this.click = fn;
+      },
+      setAttribute(key, v) {
+        this[key] = v;
+      },
+      removeAttribute(key) {
+        delete this[key];
+      },
+      toggleAttribute(key, flag) {
+        this[key] = flag;
+      },
+      querySelector() {
+        return this;
+      },
+    };
+  }
+  const pins = [element(), element(), element()],
+    panels = [element(), element(), element()],
+    stations = [element(), element(), element()],
+    jump = element();
+  const heading = {
+    focus() {
+      this.focused = true;
+    },
+    scrollIntoView() {
+      this.visible = true;
+    },
+  };
+  vm.runInNewContext(fs.readFileSync('core/js/home-view.js', 'utf8'), {
+    window,
+    HTMLElement: class {},
+    document: {
+      querySelector() {
+        return heading;
+      },
+    },
+  });
+  const summit = new Summit();
+  Object.assign(summit, {
+    dataset: { file: 'real.json' },
+    isConnected: true,
+    querySelectorAll: (s) => ({ '.qh-pin': pins, '.qh-panel': panels, '.qh-station': stations })[s],
+    querySelector: () => jump,
+  });
+  summit.connectedCallback();
+  for (const index of [2, 1, 0]) {
+    pins[index].click();
+    for (let i = 0; i < 3; i++) {
+      assert.equal(pins[i]['aria-pressed'], String(i === index));
+      assert.equal(panels[i].hidden, i !== index);
+      assert.equal(stations[i]['aria-current'], i === index ? 'step' : undefined);
+    }
+  }
+  jump.click();
+  assert.ok(heading.focused && heading.visible);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(stations[1].textContent, '1 common trap');
+  assert.equal(stations[2].textContent, '2 questions');
+  assert.match(panels[0].innerHTML, /Class hierarchy<br><em>structure/);
+});

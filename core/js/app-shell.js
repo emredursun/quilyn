@@ -60,7 +60,12 @@
       var isHome = href === '#' || href === '#home' || href === 'index.html' || href === './' || href === '';
       var isMock = href === '#mock' || href.indexOf('mock-exams') >= 0;
       var isReview = href === '#review' || href.indexOf('review.html') >= 0;
-      var active = (mode === 'lms' && isHome) || (mode === 'mock' && isMock) || (mode === 'review' && isReview);
+      var view = document.body.dataset.view;
+      var active =
+        (mode === 'lms' &&
+          ((view === 'folio' && href === '#shelf') || (isHome && (view === 'lesson' || view === 'path')))) ||
+        (mode === 'mock' && isMock) ||
+        (mode === 'review' && isReview);
       a.classList.toggle('active', active);
       if (active) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
@@ -157,6 +162,7 @@
     var settingsBtn = document.getElementById('paSettingsBtn');
     if (settingsBtn) {
       settingsBtn.addEventListener('click', function () {
+        global.QuilynMobileNav.close();
         if (global.PegaSettings) global.PegaSettings.show();
       });
     }

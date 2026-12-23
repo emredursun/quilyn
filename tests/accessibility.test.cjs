@@ -60,6 +60,9 @@ const onTrack = (activeTrack) => ({
 
 test('home has no detectable accessibility violations', async (t) => {
   const app = await start(t);
+  await app.find('.q-folio');
+  await check(app, 'certification shelf');
+  app.go('#home');
   await app.see('All modules');
   await check(app, 'home');
 });

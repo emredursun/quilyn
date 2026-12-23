@@ -45,7 +45,7 @@ test('switching track updates home, progress and the stored choice', async (t) =
   for (const id of ['PBA', 'CTFL', 'TESTIM']) {
     app.click(trigger(app));
     pick(app, id);
-    await app.waitFor(() => app.text('#paContent h2') === track(id).trackName, `home for ${id}`);
+    await app.waitFor(() => app.text('.qh-heading h2') === track(id).trackName, `home for ${id}`);
     assert.equal(app.window.location.hash, `#${id}`);
     assert.equal(app.$$('.pa-card').length, track(id).modules.length);
     assert.equal(trigger(app).getAttribute('aria-label'), `Learning track: ${track(id).trackName}`);
@@ -79,7 +79,7 @@ test('switching track inside Mock Exams reloads that track’s banks without lea
 });
 
 test('the theme button toggles, persists and is applied before first paint on the next visit', async (t) => {
-  const app = await start(t);
+  const app = await start(t, { storage: { pega_theme: 'dark' } });
   const root = app.document.documentElement;
   const icon = () => app.$('#paThemeIcon use').getAttribute('href');
   assert.equal(root.getAttribute('data-theme'), 'dark');
@@ -142,5 +142,5 @@ test('unreadable saved progress shows a warning and the app still works', async 
   const notice = await app.find('#quilyn-storage-error');
   assert.equal(notice.getAttribute('role'), 'alert');
   assert.match(notice.textContent, /Saved progress could not be read/);
-  await app.see('All modules');
+  await app.find('.q-folio');
 });

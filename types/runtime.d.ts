@@ -3,6 +3,7 @@ interface QuilynRuntimeApi {
   search(): Promise<PegaSearchViewApi>;
   // Content files are dynamic JSON: pass the expected shape, e.g. json<ExamRegistry>().
   json<T = any>(path: string): Promise<T>;
+  folio(): Promise<QuilynFolioApi>;
   home(): Promise<QuilynHomeApi>;
   learning(): Promise<QuilynJournalApi>;
   personalization(): Promise<QuilynStudyApi>;

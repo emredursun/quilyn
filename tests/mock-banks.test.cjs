@@ -29,6 +29,9 @@ test('each offline package holds its own exam file and no other', () => {
 
 test('a first visit downloads no exams; Mock Exams loads only the active track', async (t) => {
   const app = await start(t);
+  await app.find('.q-folio');
+  assert.deepEqual(mockRequests(app), []);
+  app.go('#home');
   await app.see('All modules');
   assert.deepEqual(mockRequests(app), []);
   app.go('#mock');

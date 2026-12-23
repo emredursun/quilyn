@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quilyn-v248';
+const CACHE_NAME = 'quilyn-v249';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,8 @@ const STATIC_ASSETS = [
   './assets/brand/icon-maskable-512.png',
   './assets/brand/apple-touch-icon.png',
   './assets/brand/favicon-32.png',
+  './assets/design/ql-dm.woff2',
+  './assets/design/ql-manrope.woff2',
   './core/css/tokens.css',
   './core/css/learning.css',
   './core/css/components.css',
@@ -27,6 +29,10 @@ const STATIC_ASSETS = [
   './core/js/offline.js',
   './core/js/home-view.js',
   './core/css/home.css',
+  './core/css/folio.css',
+  './core/css/shell.css',
+  './core/css/studio.css',
+  './core/js/folio.js',
   './core/js/library.js',
   './core/css/library.css',
   './core/js/store.js',

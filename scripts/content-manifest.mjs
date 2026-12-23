@@ -51,7 +51,24 @@ const search = {
   bytes: searchFiles[0].bytes,
   files: searchFiles,
 };
-const result = JSON.stringify({ version: 1, tracks, search }, null, 2) + '\n';
+// The illustrations and display type travel once with any offline track.
+const artworkFiles = [
+  'ql-books.webp',
+  'ql-ridge.webp',
+  'z-more.webp',
+  'z-land.webp',
+  'ql-roman.woff2',
+  'ql-italic.woff2',
+].map((file) => describe('assets/design/' + file));
+const artwork = {
+  id: 'study-art',
+  name: 'Books and landscapes',
+  modules: 0,
+  version: hash(JSON.stringify(artworkFiles)).slice(0, 16),
+  bytes: artworkFiles.reduce((sum, file) => sum + file.bytes, 0),
+  files: artworkFiles,
+};
+const result = JSON.stringify({ version: 1, tracks, search, artwork }, null, 2) + '\n';
 const target = resolve(root, 'data/content-manifest.json');
 if (process.argv.includes('--check')) {
   if (readFileSync(target, 'utf8') !== result) {

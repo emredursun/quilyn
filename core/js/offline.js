@@ -85,7 +85,15 @@
         await cache.put(
           new URL(f.path, document.baseURI).href,
           new Response(bytes, {
-            headers: { 'Content-Type': f.path.endsWith('.js') ? 'text/javascript' : 'application/json' },
+            headers: {
+              'Content-Type': f.path.endsWith('.webp')
+                ? 'image/webp'
+                : f.path.endsWith('.woff2')
+                  ? 'font/woff2'
+                  : f.path.endsWith('.js')
+                    ? 'text/javascript'
+                    : 'application/json',
+            },
           }),
         );
       }
@@ -148,6 +156,9 @@
           ' modules · ' +
           (track.bytes / 1000000).toFixed(2) +
           ' MB content · ' +
+          (manifest.artwork && index[manifest.artwork.id]?.version !== manifest.artwork.version
+            ? (manifest.artwork.bytes / 1000000).toFixed(2) + ' MB shared illustrations · '
+            : '') +
           (!saved ? 'Not downloaded' : saved.version === track.version ? 'Offline ready' : 'Update available');
         remove.disabled = !saved || busy;
         dl.disabled = busy;
@@ -186,6 +197,13 @@
             },
             controller.signal,
           );
+          if (manifest.artwork) {
+            try {
+              await download(manifest.artwork, function () {}, controller.signal);
+            } catch (_) {
+              status.textContent += ' Illustrations could not be saved. Download again to retry.';
+            }
+          }
           if (manifest.search)
             try {
               await download(manifest.search, function () {}, controller.signal);

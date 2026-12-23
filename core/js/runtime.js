@@ -303,6 +303,9 @@
       return /** @type {Promise<PegaSearchViewApi>} */ (feature('search-view', 'PegaSearchView'));
     },
     json: json,
+    folio: function () {
+      return /** @type {Promise<QuilynFolioApi>} */ (feature('folio', 'QuilynFolio', 'core/css/folio.css'));
+    },
     home: function () {
       return /** @type {Promise<QuilynHomeApi>} */ (feature('home-view', 'QuilynHome', 'core/css/home.css'));
     },

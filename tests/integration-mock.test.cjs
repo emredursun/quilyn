@@ -132,7 +132,7 @@ test('leaving and returning offers to resume the saved answers or start fresh', 
   answerWrong(app, 1);
 
   app.go('#home');
-  await app.see('YOUR LEARNING WORKSPACE');
+  await app.find('quilyn-summit');
   app.go('#mock');
   await app.see('In progress');
 
@@ -317,7 +317,7 @@ test('a failed exam download explains what to do', async (t) => {
 
   app.intercept = null;
   app.go('#home');
-  await app.see('YOUR LEARNING WORKSPACE');
+  await app.find('quilyn-summit');
   app.go('#mock');
   await app.find('.examcard');
 });

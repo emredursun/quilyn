@@ -256,7 +256,7 @@ test('if the review feature cannot be downloaded the view says so', async (t) =>
 
   app.intercept = null;
   app.go('#home');
-  await app.see('YOUR LEARNING WORKSPACE');
+  await app.find('quilyn-summit');
   app.go('#review');
   await app.find('#rv-btn-start');
 });

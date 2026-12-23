@@ -22,12 +22,12 @@ test('the SSA applied review opens from the track with its study guide and pract
   assert.equal(app.$$('#paQuizMount .pa-q').length, lesson.practiceQuiz.length);
 });
 
-test('a first visit shows the home workspace for the default track with every module listed', async (t) => {
-  const app = await start(t);
+test('the study path shows the home workspace for the default track with every module listed', async (t) => {
+  const app = await start(t, { hash: '#home' });
   const psa = track('PSA');
-  await app.see('YOUR LEARNING WORKSPACE');
+  await app.find('quilyn-summit');
 
-  assert.equal(app.text('#paContent h2'), psa.trackName);
+  assert.equal(app.text('.qh-heading h2'), psa.trackName);
   assert.equal(app.$$('.pa-card').length, psa.modules.length);
   assert.match(app.text('.qh-next'), /YOUR NEXT STEP/);
   assert.match(app.text('.qh-next h3'), new RegExp(psa.modules[0].name));
@@ -54,6 +54,7 @@ test('saved results appear on home as score history, focus areas and due cards',
     scoreHistory: history,
   });
   const app = await start(t, {
+    hash: '#home',
     storage: {
       pega_lms_state: {
         userProgress: {
@@ -74,7 +75,7 @@ test('saved results appear on home as score history, focus areas and due cards',
 });
 
 test('opening a lesson shows the guide and the four tabs switch by click and keyboard', async (t) => {
-  const app = await start(t);
+  const app = await start(t, { hash: '#home' });
   const meta = track('PSA').modules[0];
   const data = readJSON(meta.file);
   await app.see('All modules');
@@ -147,7 +148,7 @@ test('every kind of study guide element in the content renders', async (t) => {
     pdf: '.pa-pdf-wrap iframe.pa-pdf-frame',
     'pdf-library': '.pa-pdf-lib .pa-pdf-lib-item.active',
   };
-  const app = await start(t);
+  const app = await start(t, { storage: { pega_theme: 'dark' } });
   let checked = 0;
   for (const [type, selector] of Object.entries(expected)) {
     const found = lessonWith(type);
@@ -265,8 +266,8 @@ test('a deep link opens the section, and unknown sections and modules degrade gr
   await app.see('This lesson section is no longer available');
 
   app.go('#PSSA/NOPE');
-  await app.see('YOUR LEARNING WORKSPACE');
-  assert.equal(app.text('#paContent h2'), track('PSSA').trackName);
+  await app.find('quilyn-summit');
+  assert.equal(app.text('.qh-heading h2'), track('PSSA').trackName);
 });
 
 test('a module that is not ready shows a coming soon notice', async (t) => {
@@ -274,6 +275,7 @@ test('a module that is not ready shows a coming soon notice', async (t) => {
   const meta = edited.tracks.find((x) => x.trackId === 'PSA').modules[1];
   meta.ready = false;
   const app = await start(t, {
+    hash: '#home',
     intercept: (file) => (file === 'data/registry.json' ? JSON.stringify(edited) : undefined),
   });
   await app.see('All modules');

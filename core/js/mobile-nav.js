@@ -1,4 +1,4 @@
-/* Mobile drawer: backdrop, scroll lock and focus across shadow DOM. */
+/* Navigation drawer: backdrop, scroll lock and focus across shadow DOM. */
 (function (w) {
   'use strict';
   var /** @type {HTMLElement} */ drawer,
@@ -7,16 +7,16 @@
     /** @type {HTMLButtonElement} */ backdrop,
     /** @type {HTMLButtonElement} */ close,
     /** @type {number | null} */ scrollY = null;
-  var media = w.matchMedia('(max-width: 860px)');
+
   /**
    * @param {boolean} open
    * @param {boolean} [restore]
    */
   function setOpen(open, restore) {
     if (!drawer) return;
-    open = open && media.matches;
+
     drawer.classList.toggle('open', open);
-    drawer.inert = media.matches && !open;
+    drawer.inert = !open;
     main.inert = open;
     backdrop.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
@@ -38,7 +38,7 @@
         w.scrollTo(0, scrollY);
         scrollY = null;
       }
-      if (media.matches && (restore || drawer.contains(document.activeElement))) toggle.focus();
+      if (restore || drawer.contains(document.activeElement)) toggle.focus();
     }
   }
   /**
@@ -96,7 +96,7 @@
           setOpen(false, true);
       });
       drawer.addEventListener('keydown', function (e) {
-        if (!media.matches || !drawer.classList.contains('open') || e.defaultPrevented) return;
+        if (!drawer.classList.contains('open') || e.defaultPrevented) return;
         if (e.key === 'Escape') {
           e.preventDefault();
           setOpen(false, true);
@@ -113,9 +113,10 @@
           }
         }
       });
+      var previousWidth = w.innerWidth;
       w.addEventListener('resize', function () {
-        if (!media.matches) setOpen(false, false);
-        else drawer.inert = !drawer.classList.contains('open');
+        if (drawer.classList.contains('open') && w.innerWidth !== previousWidth) setOpen(false, true);
+        previousWidth = w.innerWidth;
       });
       setOpen(false, false);
     },

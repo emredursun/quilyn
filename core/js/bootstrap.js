@@ -21,10 +21,10 @@ if (window.location.protocol === 'file:') {
 
 (function () {
   try {
-    var t = localStorage.getItem('pega_theme') === 'light' ? 'light' : 'dark';
+    var t = localStorage.getItem('pega_theme') === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', t);
   } catch (e) {
-    document.documentElement.setAttribute('data-theme', 'dark');
+    document.documentElement.setAttribute('data-theme', 'light');
   }
 })();
 
@@ -84,6 +84,21 @@ if ('serviceWorker' in navigator && window.location.protocol !== 'file:' && !loc
             if (registration.waiting) registration.waiting.postMessage({ type: 'ACTIVATE_UPDATE' });
             else location.reload();
           };
+        }
+        // On first install, displayed art may have arrived before the worker took control.
+        if (!navigator.serviceWorker.controller && typeof performance.getEntriesByType === 'function') {
+          navigator.serviceWorker.addEventListener(
+            'controllerchange',
+            function () {
+              const folder = new URL('assets/design/', document.baseURI).href;
+              for (const resource of performance.getEntriesByType('resource')) {
+                if (resource.name.startsWith(folder) && /\.(webp|woff2)$/.test(resource.name)) {
+                  fetch(resource.name, { cache: 'force-cache' }).catch(function () {});
+                }
+              }
+            },
+            { once: true },
+          );
         }
         offerUpdate();
         registration.addEventListener('updatefound', function () {
