@@ -92,7 +92,7 @@ test('a failing search catalogue shows an error inside the overlay and recovers'
 test('the learning library filters entries and the updates page lists what is new', async (t) => {
   const app = await start(t, { hash: '#library' });
   await app.find('#lib-results .lib-entry');
-  assert.equal(app.$('#lib-track').value, 'PSA');
+  assert.equal(app.$('#lib-track').value, '', 'Concepts starts with all tracks before a track is chosen');
   assert.equal(app.$$('.lib-entry').length, 30);
   app.click('#lib-more');
   assert.equal(app.$$('.lib-entry').length, 60);

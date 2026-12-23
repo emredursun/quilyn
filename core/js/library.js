@@ -146,7 +146,7 @@
         '<p>Choose a preparation track in <a href="#shelf">My library</a>. Open its study path to pick a module or continue your last lesson.</p></article>' +
         '<article><h3>Plan a study session</h3><p>Set a daily time budget in your <a href="#plan">study plan</a>. Find saved lessons and individual sections in <a href="#plan/bookmarks">Bookmarks</a>.</p></article>' +
         '<article><h3>Review a missed question</h3><p>Open your <a href="#history">attempt history</a> to check an answer. Retry questions in the <a href="#mistakes">mistakes notebook</a>.</p></article>' +
-        '<article><h3>Look up a concept</h3><p>Search the <a href="#library">learning library</a> and follow a result directly to its source lesson.</p></article></section>';
+        '<article><h3>Look up a concept</h3><p>Search <a href="#library">Concepts</a> and follow a result directly to its source lesson.</p></article></section>';
       el.focus({ preventScroll: true });
       return;
     }
@@ -160,7 +160,7 @@
     )
       return;
     el.innerHTML =
-      '<section class="lib-view"><h2>Learning library</h2><p>Find topics and concepts across preparation tracks.</p><div class="lib-index"><form class="lib-filters" role="search"><label for="lib-query">Search<input type="search" id="lib-query" placeholder="Try “case locking”" maxlength="200"></label><details class="lib-refine"><summary>Filters</summary><label for="lib-track">Learning track<select id="lib-track"><option value="">All tracks</option>' +
+      '<section class="lib-view"><h2>Concepts</h2><p>Find topics and concepts across preparation tracks.</p><div class="lib-index"><form class="lib-filters" role="search"><label for="lib-query">Search<input type="search" id="lib-query" placeholder="Try “case locking”" maxlength="200"></label><details class="lib-refine"><summary>Filters</summary><label for="lib-track">Learning track<select id="lib-track"><option value="">All tracks</option>' +
       data.tracks
         .map(function (t) {
           return (
@@ -183,7 +183,7 @@
           return '<option>' + esc(a) + '</option>';
         })
         .join('') +
-      '</select></label></details></form><div class="lib-matches"><p id="lib-count" role="status"></p><div id="lib-results"></div><button class="pa-btn" id="lib-more">Show more</button><p><a href="#updates">What’s new</a> · <a href="#home">Learning home</a></p></div></div></section>';
+      '</select></label></details></form><div class="lib-matches"><p id="lib-count" role="status"></p><div id="lib-results"></div><button class="pa-btn" id="lib-more">Show more</button><p><a href="#updates">What’s new</a> · <a href="#home">Study Path</a></p></div></div></section>';
     var query = /** @type {HTMLInputElement} */ (el.querySelector('#lib-query')),
       tracks = /** @type {HTMLSelectElement} */ (el.querySelector('#lib-track')),
       kind = /** @type {HTMLSelectElement} */ (el.querySelector('#lib-kind')),

@@ -25,7 +25,7 @@ test('the SSA applied review opens from the track with its study guide and pract
 });
 
 test('the study path links to a separate directory for the active track', async (t) => {
-  const app = await start(t, { hash: '#home' });
+  const app = await start(t, { hash: '#PSA' });
   const psa = track('PSA');
   await app.find('quilyn-summit');
   assert.match(app.text('.chapter-caption'), new RegExp(psa.modules[0].name));
@@ -77,7 +77,7 @@ test('saved results appear in the module directory with suggested focus areas', 
 });
 
 test('opening a lesson shows the guide and the four tabs switch by click and keyboard', async (t) => {
-  const app = await start(t, { hash: '#home' });
+  const app = await start(t, { hash: '#PSA' });
   const meta = track('PSA').modules[0];
   const data = readJSON(meta.file);
   app.click(await app.find('.qh-camp-title a'));
@@ -274,8 +274,9 @@ test('a deep link opens the section, and unknown sections and modules degrade gr
   await app.see('This lesson section is no longer available');
 
   app.go('#PSSA/NOPE');
-  await app.find('quilyn-summit');
-  assert.match(app.text('.qh-track'), /Pega \/ Senior System Architect/);
+  await app.see('Module unavailable');
+  app.click('a[href="#modules/PSSA"]');
+  await app.find('#directory .mname');
 });
 
 test('a module that is not ready shows a coming soon notice', async (t) => {

@@ -1,4 +1,4 @@
-/* Learning dashboard and module rendering; routes are owned by app-shell.js. */
+/* Learning routes, study dashboard and module rendering. */
 (function () {
   'use strict';
 
@@ -9,6 +9,11 @@
   var registry = null; // parsed registry.json
   // Set from the registry before anything renders, so it is typed as always present.
   var activeTrackId = /** @type {string} */ (/** @type {unknown} */ (null)); // e.g. "PBA"
+  /** @type {string | null} */
+  var selectedTrackId = null;
+  var entrySequence = 0;
+  var entryPrefix = String(Date.now());
+  var renderedRoute = '';
   /** @type {Record<string, QuilynModuleData>} */
   var moduleCache = {}; // moduleId -> parsed JSON
   var moduleRequest = 0; // invalidates responses from previous routes
@@ -169,17 +174,18 @@
 
   /* Sidebar */
   function renderSidebar() {
-    var track = /** @type {QlTrack} */ (getTrack(activeTrackId));
+    var track = getTrack(selectedTrackId);
+    var selection = track ? track.trackId : '';
     // Track switcher logic now handled by <pega-track-switcher>
     // Just sync the active track state
     var switcher = document.querySelector('pega-track-switcher');
-    if (switcher && switcher.activeTrackId !== activeTrackId) {
-      switcher.activeTrackId = activeTrackId;
+    if (switcher && switcher.activeTrackId !== selection) {
+      switcher.activeTrackId = selection;
       if (typeof switcher.render === 'function') switcher.render();
     }
 
     var pathLink = document.querySelector('.drawer-links a[href^="#modules"]');
-    if (pathLink) pathLink.setAttribute('href', '#modules/' + encodeURIComponent(track.trackId));
+    if (pathLink) pathLink.setAttribute('href', track ? '#modules/' + encodeURIComponent(track.trackId) : '#modules');
   }
 
   /** @param {QlTrack} track */
@@ -229,7 +235,7 @@
         }
         ul.addEventListener('click', function (e) {
           var link = e.target instanceof Element ? e.target.closest('a') : null;
-          if (link) history.replaceState({ module: link.hash, offset: window.scrollY }, '');
+          if (link) history.replaceState({ ...history.state, module: link.hash, offset: window.scrollY }, '');
         });
       })
       .catch(function () {
@@ -252,16 +258,147 @@
   }
 
   /**
-   * A stored or imported track id may no longer exist in the registry.
-   * @param {string} trackId
+   * Resolve the destination separately from track context. A track-bound
+   * history entry keeps its original track when another is selected later.
+   * @param {QuilynRoute} hash
    */
-  function knownTrackId(trackId) {
-    if (getTrack(trackId)) return trackId;
-    return getTrack(activeTrackId) ? activeTrackId : /** @type {QlRegistry} */ (registry).tracks[0].trackId;
+  function resolveNavigation(hash) {
+    var id = hash.trackId;
+    var shelf = !id || id === 'shelf';
+    var directory = id === 'modules';
+    var explicitTrack = getTrack(directory ? hash.moduleId : id);
+    var area = shelf
+      ? 'library'
+      : id === 'mock' || id === 'review'
+        ? id
+        : directory || id === 'home' || id === 'plan' || explicitTrack
+          ? 'study'
+          : '';
+    var view = shelf
+      ? 'folio'
+      : directory
+        ? 'directory'
+        : explicitTrack && hash.moduleId
+          ? hash.tab === 'overview'
+            ? 'overview'
+            : 'lesson'
+          : explicitTrack || id === 'home'
+            ? 'path'
+            : id || 'folio';
+    var trackBound = area === 'study' || area === 'review' || area === 'mock' || id === 'history' || id === 'mistakes';
+    var track = trackBound
+      ? explicitTrack?.trackId || getTrack(history.state?.quilynTrack)?.trackId || selectedTrackId
+      : selectedTrackId;
+    var missing =
+      (directory && !!hash.moduleId && !explicitTrack) ||
+      (!shelf && !area && !['history', 'mistakes', 'library', 'updates'].includes(id || ''));
+    return { area: area, view: view, track: track, trackBound: trackBound, missing: missing };
   }
 
-  function route() {
+  /** @param {string} track */
+  function rememberTrack(track) {
+    activeTrackId = track;
+    window.QuilynActiveTrackId = track;
+    if (window.PegaStore && (selectedTrackId !== track || window.PegaStore.state.activeTrack !== track))
+      window.PegaStore.state.activeTrack = track;
+    selectedTrackId = track;
+  }
+
+  /**
+   * @param {string} track
+   * @param {boolean} fromPicker
+   */
+  function chooseTrack(track, fromPicker) {
+    if (!getTrack(track)) return;
+    var hash = parseHash(),
+      id = hash.trackId,
+      navigation = resolveNavigation(hash);
+    var target = location.hash;
+    if (!fromPicker) {
+      if (id === 'review' || id === 'mock') target = '#' + id;
+      else if (id === 'modules') target = '#modules/' + encodeURIComponent(track);
+      else if (!['plan', 'history', 'mistakes', 'library', 'updates'].includes(id || ''))
+        target = '#' + encodeURIComponent(track);
+      if (target === location.hash && navigation.track === track) {
+        closeSidebarMobile();
+        return;
+      }
+    }
+    rememberTrack(track);
+    if (fromPicker) history.replaceState({ ...history.state, quilynTrack: track }, '', target);
+    else history.pushState({ quilynTrack: track }, '', target);
+    route();
+  }
+
+  /** @param {string | null} destination */
+  function renderTrackPicker(destination) {
+    var label =
+      destination === 'mock'
+        ? 'Mock Exams'
+        : destination === 'review'
+          ? 'Smart Review'
+          : destination === 'plan'
+            ? parseHash().moduleId === 'bookmarks'
+              ? 'Bookmarks'
+              : 'Study Plan'
+            : destination === 'history'
+              ? 'Attempt History'
+              : destination === 'mistakes'
+                ? 'Mistakes'
+                : destination === 'modules'
+                  ? 'All modules'
+                  : 'Study Path';
+    var content = /** @type {HTMLElement} */ (document.getElementById('paContent'));
+    document.title = 'Choose a preparation track — Quilyn';
+    setCrumbs(label, null);
+    content.innerHTML =
+      '<section class="track-choice"><h1 tabindex="-1">Choose a preparation track</h1><p>Continue to ' +
+      esc(label) +
+      ' with a preparation track.</p><ul>' +
+      /** @type {QlRegistry} */ (registry).tracks
+        .map(function (track) {
+          return (
+            '<li><button type="button" class="pa-btn" data-choose-track="' +
+            esc(track.trackId) +
+            '">' +
+            esc(track.trackName) +
+            '</button></li>'
+          );
+        })
+        .join('') +
+      '</ul></section>';
+    content.querySelectorAll('button[data-choose-track]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        chooseTrack(button.getAttribute('data-choose-track') || '', true);
+      });
+    });
+    content.querySelector('h1')?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+
+  /** @param {boolean} [refresh] */
+  function route(refresh) {
     if (!registry) return;
+    var hash = parseHash();
+    var navigation = resolveNavigation(hash);
+    var entry = history.state?.quilynEntry || entryPrefix + '/' + ++entrySequence;
+    var key = [entry, location.hash, navigation.track].join('|');
+    if (!refresh && key === renderedRoute) return;
+    renderedRoute = key;
+    if (
+      entry !== history.state?.quilynEntry ||
+      (navigation.trackBound && navigation.track !== history.state?.quilynTrack)
+    ) {
+      history.replaceState(
+        {
+          ...history.state,
+          quilynEntry: entry,
+          ...(navigation.trackBound && navigation.track ? { quilynTrack: navigation.track } : {}),
+        },
+        '',
+      );
+    }
+
     if (window.QuilynStudy) window.QuilynStudy.leaveLesson();
     moduleRequest++;
     if (window.PegaQuiz) window.PegaQuiz.unmount();
@@ -269,60 +406,66 @@
       window._paCrumbObs.disconnect();
       window._paCrumbObs = null;
     }
-    var hash = parseHash();
-    var shelf = !hash.trackId || hash.trackId === 'shelf';
-    var tool = ['mock', 'review', 'plan', 'history', 'mistakes', 'library', 'updates'].find(function (id) {
-      return id === hash.trackId;
-    });
-    document.body.dataset.view = shelf ? 'folio' : tool || (hash.moduleId ? 'lesson' : 'path');
-    document.querySelectorAll('.pa-study-nav a').forEach(function (a) {
-      var current = a.getAttribute('href') === '#' + hash.trackId + (hash.moduleId ? '/' + hash.moduleId : '');
-      if (current) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
-    });
+    if (navigation.trackBound && navigation.track && !navigation.missing) rememberTrack(navigation.track);
+    document.body.dataset.area = navigation.area;
+    document.body.dataset.view = navigation.view;
+    renderSidebar();
+    closeSidebarMobile();
 
-    if (hash.trackId === 'modules') {
-      document.body.dataset.view = 'directory';
-      window.QuilynShell?.renderMode('lms');
-      activeTrackId = knownTrackId(hash.moduleId || window.PegaStore.state.activeTrack);
-      window.QuilynActiveTrackId = activeTrackId;
-      window.PegaStore.state.activeTrack = activeTrackId;
-      renderSidebar();
-      closeSidebarMobile();
+    /** @param {QuilynShellMode} mode */
+    function setMode(mode) {
+      window.QuilynShell?.renderMode(mode);
+    }
+    if (navigation.missing) {
+      setMode('lms');
+      var recovery = /** @type {HTMLElement} */ (document.getElementById('paContent'));
+      document.title = 'Preparation track unavailable — Quilyn';
+      setCrumbs('Preparation track unavailable', null);
+      recovery.innerHTML =
+        '<div class="pa-empty"><h1 tabindex="-1">Preparation track unavailable</h1><p><a href="#shelf">Choose a track in Library</a></p></div>';
+      recovery.querySelector('h1')?.focus();
+      return;
+    }
+    if (navigation.trackBound && !navigation.track) {
+      document.body.dataset.view = 'track-picker';
+      setMode('lms');
+      renderTrackPicker(hash.trackId);
+      return;
+    }
+    if (hash.trackId === 'mock' || hash.trackId === 'review') {
+      setMode(hash.trackId);
+      return;
+    }
+    setMode('lms');
+    if (navigation.view === 'directory') {
       var directoryTrack = getTrack(activeTrackId);
       if (directoryTrack) showDirectory(directoryTrack);
       return;
     }
+
+    var request = moduleRequest;
+    var content = /** @type {HTMLElement} */ (document.getElementById('paContent'));
+    /** @param {Error} error */
+    function loadFailed(error) {
+      if (request === moduleRequest) content.textContent = error.message;
+    }
     if (hash.trackId === 'library' || hash.trackId === 'updates') {
-      var libraryRequest = moduleRequest;
-      if (window.QuilynShell) window.QuilynShell.renderMode('lms');
-      activeTrackId = knownTrackId(window.PegaStore.state.activeTrack);
-      renderSidebar();
-      closeSidebarMobile();
-      var libraryContent = /** @type {HTMLElement} */ (document.getElementById('paContent'));
-      libraryContent.textContent = 'Loading library…';
-      setCrumbs(hash.trackId === 'updates' ? 'What’s new' : 'Learning library', null);
-      document.title = (hash.trackId === 'updates' ? 'What’s new' : 'Learning library') + ' — Quilyn';
+      content.textContent = 'Loading library…';
+      var title = hash.trackId === 'updates' ? 'What’s new' : 'Concepts';
+      setCrumbs(title, null);
+      document.title = title + ' — Quilyn';
       window.QuilynRuntime.library()
-        .then(function (/** @type {QuilynLibraryApi} */ api) {
-          if (libraryRequest === moduleRequest)
-            return api.mount(libraryContent, activeTrackId, /** @type {string} */ (hash.trackId));
+        .then(function (api) {
+          if (request === moduleRequest)
+            return api.mount(content, navigation.track || '', /** @type {string} */ (hash.trackId));
         })
-        .catch(function (/** @type {Error} */ e) {
-          if (libraryRequest === moduleRequest) libraryContent.textContent = e.message;
-        });
+        .catch(loadFailed);
       return;
     }
     if (hash.trackId === 'history' || hash.trackId === 'mistakes' || hash.trackId === 'plan') {
-      var request = moduleRequest;
-      if (window.QuilynShell) window.QuilynShell.renderMode('lms');
-      activeTrackId = knownTrackId(window.PegaStore.state.activeTrack);
-      renderSidebar();
-      closeSidebarMobile();
-      var content = /** @type {HTMLElement} */ (document.getElementById('paContent'));
       content.textContent = 'Loading learning records…';
       window.QuilynRuntime.personalization()
-        .then(function (/** @type {QuilynStudyApi} */ study) {
+        .then(function (study) {
           if (request !== moduleRequest) return;
           var title =
             hash.trackId === 'plan'
@@ -342,37 +485,13 @@
             );
           else window.QuilynJournal.mount(content, activeTrackId, /** @type {string} */ (hash.trackId));
         })
-        .catch(function (/** @type {Error} */ e) {
-          if (request === moduleRequest) content.textContent = e.message;
-        });
+        .catch(loadFailed);
       return;
     }
-    if (hash.trackId === 'mock' || hash.trackId === 'review') {
-      closeSidebarMobile();
-      activeTrackId = knownTrackId(window.PegaStore.state.activeTrack);
-      renderSidebar();
-      if (window.QuilynShell) window.QuilynShell.renderMode(hash.trackId);
-      return;
-    }
-    if (window.QuilynShell) window.QuilynShell.renderMode('lms');
 
-    if (window.PegaStore && getTrack(window.PegaStore.state.activeTrack))
-      activeTrackId = window.PegaStore.state.activeTrack;
-    if (hash.trackId && getTrack(hash.trackId)) {
-      activeTrackId = hash.trackId;
-    }
-    // Home and deep links must agree with the track used by mock/review views.
-    window.QuilynActiveTrackId = activeTrackId;
-    if (window.PegaStore && window.PegaStore.state.activeTrack !== activeTrackId)
-      window.PegaStore.state.activeTrack = activeTrackId;
-    renderSidebar();
-    closeSidebarMobile();
-
-    if (shelf) {
-      var pending = moduleRequest;
+    if (navigation.view === 'folio') {
       var tracks = registry.tracks;
-      var mount = /** @type {HTMLElement} */ (document.getElementById('paContent'));
-      mount.textContent = 'Loading your library…';
+      content.textContent = 'Loading your library…';
       setCrumbs('My library', null);
       document.title = 'My library — Quilyn';
       Promise.all([
@@ -382,21 +501,22 @@
         }),
       ])
         .then(function (features) {
-          if (pending !== moduleRequest) return;
-          features[0].mount(mount, tracks, activeTrackId);
-          window.scrollTo({ top: 0 });
-          mount.focus({ preventScroll: true });
+          if (request === moduleRequest) features[0].mount(content, tracks, navigation.track || '');
         })
-        .catch(function (/** @type {Error} */ error) {
-          if (pending === moduleRequest) mount.textContent = error.message;
-        });
+        .catch(loadFailed);
       return;
     }
     if (hash.moduleId) {
       var meta = getModuleMeta(activeTrackId, hash.moduleId);
       if (!meta) {
-        document.body.dataset.view = 'path';
-        renderHome();
+        var track = /** @type {QlTrack} */ (getTrack(activeTrackId));
+        setCrumbs(track.trackName, null);
+        document.title = 'Module unavailable — Quilyn';
+        content.innerHTML =
+          '<div class="pa-empty"><h1 tabindex="-1">Module unavailable</h1><p><a href="#modules/' +
+          encodeURIComponent(track.trackId) +
+          '">Back to all modules</a></p></div>';
+        content.querySelector('h1')?.focus();
         return;
       }
       if (meta.ready === false) {
@@ -909,7 +1029,10 @@
           x.hidden = true;
         });
         b.classList.add('active');
-        if (lessonReady) history.replaceState(null, '', base + b.dataset.v);
+        if (lessonReady) {
+          history.replaceState(history.state, '', base + b.dataset.v);
+          renderedRoute = [history.state?.quilynEntry, location.hash, activeTrackId].join('|');
+        }
         /** @type {HTMLElement} */ (document.getElementById('v-' + b.getAttribute('data-v'))).classList.add('active');
         /** @type {HTMLElement} */ (document.getElementById('v-' + b.getAttribute('data-v'))).hidden = false;
         if (pill) pill.hidden = b.getAttribute('data-v') !== 'quiz';
@@ -1458,11 +1581,15 @@
   /* Boot */
   function boot() {
     window.addEventListener('pega-track-changed', function (e) {
-      activeTrackId = e.detail;
-      route();
+      chooseTrack(e.detail, document.body.dataset.view === 'track-picker');
     });
     window.QuilynMobileNav.init();
-    window.addEventListener('hashchange', route);
+    window.addEventListener('hashchange', function () {
+      route();
+    });
+    window.addEventListener('popstate', function () {
+      route();
+    });
     window.addEventListener('quilyn-progress-external', function (e) {
       if (!registry) return;
       var current = parseHash();
@@ -1484,7 +1611,7 @@
           if (
             ['pega_lms_state', 'pega_universal_state', 'quilyn_study', 'quilyn_learning', null].includes(e.detail.key)
           )
-            route();
+            route(true);
         });
       } else if (e.detail.key === 'pega_lms_state' && current.trackId !== 'mock' && current.trackId !== 'review')
         renderSidebar();
@@ -1495,7 +1622,10 @@
       .then(function (/** @type {QlRegistry} */ data) {
         registry = data;
         window.QuilynRegistry = data;
-        activeTrackId = /** @type {string} */ ((registry.tracks[0] || /** @type {Partial<QlTrack>} */ ({})).trackId);
+        var stored = /** @type {StoredUniversalState | null} */ (
+          window.QuilynProgress.read('pega_universal_state', null)
+        );
+        selectedTrackId = getTrack(stored?.activeTrack || null)?.trackId || null;
         route();
       })
       .catch(function (/** @type {Error} */ err) {

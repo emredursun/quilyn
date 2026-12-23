@@ -567,12 +567,74 @@
     var root = document.createElement('section');
     root.className = 'jl-view';
     el.replaceChildren(root);
+    var exactRoute = view === 'history' && /^#history\/([^/]+)$/.exec(global.location?.hash || '');
+    if (exactRoute) {
+      var exactId = exactRoute[1];
+      try {
+        exactId = decodeURIComponent(exactId);
+      } catch (_) {}
+      var exact = read().attempts.find(function (attempt) {
+        return attempt.id === exactId && attempt.kind === 'mock' && attempt.status === 'completed';
+      });
+      root.innerHTML =
+        '<nav class="jl-links"><a href="#history">Attempt history</a></nav>' +
+        (exact
+          ? '<h2 tabindex="-1">' +
+            esc(exact.name) +
+            ' · Completed result</h2>' +
+            '<p>' +
+            esc(exact.track) +
+            ' · ' +
+            esc(exact.mode) +
+            ' · ' +
+            score(exact) +
+            ' / ' +
+            exact.total +
+            ' correct</p>' +
+            '<p>Recorded ' +
+            esc(new Date(exact.updatedAt).toLocaleString()) +
+            '. Explanations reflect the recorded content version.</p>' +
+            exact.rows.map(rowHTML).join('')
+          : '<h2 tabindex="-1">Completed result unavailable</h2><p>This attempt is no longer in the records on this device.</p>');
+      root.querySelector('h2')?.focus();
+      return;
+    }
+    var saved = global.history?.state?.quilynRecords;
+    if (saved?.track !== track || saved?.view !== view) saved = null;
     var state = read(),
-      kind = '',
-      domain = '',
-      status = 'active',
-      confidence = 'all',
-      query = '';
+      kind = saved?.kind || '',
+      domain = saved?.domain || '',
+      status = saved?.status || 'active',
+      confidence = saved?.confidence || 'all',
+      query = saved?.query || '';
+    /** @param {{ key: string, href: string, index: number } | null} link */
+    function remember(link) {
+      global.history?.replaceState(
+        {
+          ...global.history.state,
+          quilynRecords: { track, view, kind, domain, status, confidence, query, offset: global.scrollY, link },
+        },
+        '',
+      );
+    }
+    root.onclick = function (event) {
+      if (
+        !(event.target instanceof Element) ||
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey
+      )
+        return;
+      var link = event.target.closest('a[href^="#"]');
+      var href = link?.getAttribute('href');
+      var record = link?.closest('details[data-record-key]');
+      var key = record?.getAttribute('data-record-key');
+      if (key && href && link && record) {
+        remember({ key, href, index: Array.from(record.querySelectorAll('a[href^="#"]')).indexOf(link) });
+      } else if (href && href !== global.location.hash) remember(null);
+    };
     function matchingMistakes() {
       return Object.values(state.mistakes)
         .filter(function (m) {
@@ -595,7 +657,9 @@
         ? misses
             .map(function (m) {
               return (
-                '<details><summary>' +
+                '<details data-record-key="' +
+                esc(m.snapshot.key) +
+                '"><summary>' +
                 esc(m.snapshot.scenario) +
                 ' · ' +
                 (m.resolved ? 'Resolved' : 'Active') +
@@ -630,7 +694,7 @@
         ),
       ).sort();
       root.innerHTML =
-        '<h2>' +
+        '<h2 tabindex="-1">' +
         (view === 'history' ? 'Attempt history' : 'Mistakes notebook') +
         '</h2><nav class="jl-links"><a href="#history"' +
         (view === 'history' ? ' aria-current="page"' : '') +
@@ -687,7 +751,9 @@
                       );
                     });
                     return (
-                      '<details><summary>' +
+                      '<details data-record-key="' +
+                      esc(a.id) +
+                      '"><summary>' +
                       esc(a.name) +
                       ' · ' +
                       esc(a.mode) +
@@ -737,24 +803,32 @@
       }
       /** @type {HTMLSelectElement} */ (root.querySelector('#jl-kind')).onchange = function () {
         kind = /** @type {HTMLSelectElement} */ (this).value;
+        remember(null);
         if (view === 'mistakes') refreshMistakes();
-        else draw();
+        else {
+          draw();
+          /** @type {HTMLElement | null} */ (root.querySelector('#jl-kind'))?.focus({ preventScroll: true });
+        }
       };
       if (view === 'mistakes') {
         /** @type {HTMLSelectElement} */ (root.querySelector('#jl-status')).onchange = function () {
           status = /** @type {HTMLSelectElement} */ (this).value;
+          remember(null);
           refreshMistakes();
         };
         /** @type {HTMLSelectElement} */ (root.querySelector('#jl-domain')).onchange = function () {
           domain = /** @type {HTMLSelectElement} */ (this).value;
+          remember(null);
           refreshMistakes();
         };
         /** @type {HTMLSelectElement} */ (root.querySelector('#jl-confidence')).onchange = function () {
           confidence = /** @type {HTMLSelectElement} */ (this).value;
+          remember(null);
           refreshMistakes();
         };
         /** @type {HTMLInputElement} */ (root.querySelector('#jl-search')).oninput = function () {
           query = /** @type {HTMLInputElement} */ (this).value;
+          remember(null);
           refreshMistakes();
         };
         /** @type {HTMLButtonElement} */ (root.querySelector('#jl-retry')).onclick = function () {
@@ -786,7 +860,10 @@
               var b = document.createElement('button');
               b.className = 'pa-btn';
               b.textContent = 'Return to notebook';
-              b.onclick = draw;
+              b.onclick = function () {
+                draw();
+                /** @type {HTMLElement | null} */ (root.querySelector('h2'))?.focus();
+              };
               host.appendChild(b);
             },
             null,
@@ -801,9 +878,25 @@
           host.scrollIntoView({ block: 'start' });
         };
       }
-      /** @type {HTMLElement} */ (document.getElementById('paContent')).focus({ preventScroll: true });
     }
     draw();
+    var previous = saved?.link;
+    var active = /** @type {HTMLElement | null} */ (root.querySelector('h2'));
+    if (previous) {
+      var record = Array.from(
+        /** @type {NodeListOf<HTMLDetailsElement>} */ (root.querySelectorAll('details[data-record-key]')),
+      ).find(function (entry) {
+        return entry.dataset.recordKey === previous.key;
+      });
+      if (record) {
+        record.open = true;
+        var candidates = /** @type {NodeListOf<HTMLAnchorElement>} */ (record.querySelectorAll('a[href^="#"]'));
+        var link = candidates[previous.index];
+        active = link?.getAttribute('href') === previous.href ? link : record.querySelector('summary');
+      }
+    }
+    global.scrollTo?.(0, saved?.offset || 0);
+    active?.focus?.({ preventScroll: true });
   }
   /**
    * @param {QlTrack} track

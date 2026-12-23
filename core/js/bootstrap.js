@@ -63,7 +63,7 @@ if ('serviceWorker' in navigator && window.location.protocol !== 'file:' && !loc
           /** @type {HTMLElement} */ (document.querySelector('.pa-app')).appendChild(notice);
           /** @type {HTMLButtonElement} */ (notice.querySelector('button')).onclick = function () {
             var exam = document.getElementById('mv-exam');
-            if (exam && !exam.classList.contains('v-hide')) {
+            if (exam?.hasAttribute('data-assessment-focus') && !exam.classList.contains('v-hide')) {
               /** @type {HTMLSpanElement} */ (notice.querySelector('span')).textContent =
                 'Return to the exam list before updating. Your answers are saved.';
               return;

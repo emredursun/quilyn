@@ -33,6 +33,7 @@ test('a first visit downloads no exams; Mock Exams loads only the active track',
   await app.find('.q-folio');
   assert.deepEqual(mockRequests(app), []);
   app.go('#home');
+  app.click(await app.find('[data-choose-track="PSA"]'));
   await app.see('All modules');
   assert.deepEqual(mockRequests(app), []);
   app.go('#mock/sets');

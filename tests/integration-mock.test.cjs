@@ -45,13 +45,15 @@ test('the exam list shows every bank for the track with its coverage table', asy
   assert.equal(app.document.activeElement, app.$('#mv-brief-title'));
   app.click('#mv-change-set');
   await app.waitFor(() => app.$('#mv-examGrid:not([hidden])'), 'return to set list');
-  assert.equal(app.$('#paNavMock').getAttribute('aria-current'), 'page');
+  assert.equal(app.$('#paNavMock').getAttribute('aria-current'), 'location');
 });
 
 test('answer, check, pause, resume, submit and review a full attempt', async (t) => {
   const app = await openList(t);
   await begin(app);
+  assert.ok(app.$('#mv-exam[data-assessment-focus]:not(.v-hide)'));
   assert.match(app.text('#mv-examTitle'), /Learning mode — answer all 5 questions/);
+  assert.equal(app.document.activeElement, app.$('#mv-examTitle'));
   assert.equal(app.text('#mv-timer'), '10:00');
   assert.equal(app.$$('#mv-questions .q').length, questions.length);
 
@@ -74,6 +76,7 @@ test('answer, check, pause, resume, submit and review a full attempt', async (t)
   assert.equal(app.text('#mv-pauseBtn'), 'Resume');
   app.click('#mv-resumeLayer');
   assert.equal(app.$('#mv-pauseLayer'), null);
+  assert.equal(app.$('.pa-app').inert, false);
   assert.equal(app.text('#mv-pauseBtn'), 'Pause');
   // Escape also resumes, and the header button toggles both ways.
   app.click('#mv-pauseBtn');
@@ -94,6 +97,7 @@ test('answer, check, pause, resume, submit and review a full attempt', async (t)
   const correct = questions.length - 2;
   const pct = Math.round((correct / questions.length) * 100);
   assert.ok(visible(app, 'results'));
+  assert.equal(app.$('[data-assessment-focus]:not(.v-hide)'), null);
   assert.equal(app.text('#mv-resScore'), `${correct} / ${questions.length}`);
   assert.equal(app.text('#mv-resPct'), `${pct}% (pass mark 65%)`);
   assert.equal(app.document.activeElement, app.$('#mv-resTitle'));
@@ -106,11 +110,13 @@ test('answer, check, pause, resume, submit and review a full attempt', async (t)
 
   app.click('#mv-reviewBtn');
   assert.ok(visible(app, 'exam'));
+  assert.equal(app.$('#mv-exam[data-assessment-focus]'), null);
   assert.equal(app.document.activeElement, app.$('#mv-questions .q:not([hidden]) .stem'));
   assert.equal(app.text('#mv-timer'), 'Review');
   assert.equal(app.text('#mv-quitBtn'), 'Back to results');
   assert.equal(app.text('#mv-examTitle'), 'Review your answers for Mini Practice 1.');
   assert.ok(app.$('#mv-submitBtn').classList.contains('v-hide'));
+  assert.ok(app.$('#mv-saveExit').classList.contains('v-hide'));
   assert.equal(app.$$('#mv-questions .q.reviewed').length, questions.length);
   assert.equal(app.$$('#mv-questions .q.no').length, 2);
   assert.ok(app.text('#mv-questions').includes(questions[1].r.slice(0, 60)));
@@ -119,7 +125,9 @@ test('answer, check, pause, resume, submit and review a full attempt', async (t)
   assert.equal(app.document.activeElement, app.$('#mv-resTitle'));
 
   app.click('#mv-homeBtn');
-  await app.waitFor(() => visible(app, 'home'), 'the lobby');
+  await app.waitFor(() => visible(app, 'home'), 'the practice set list');
+  assert.equal(app.window.location.hash, '#mock/sets');
+  assert.equal(app.document.activeElement, app.$('#mv-sets-title'));
   assert.equal(app.text('.examcard .best'), `Best: ${pct}%`);
 });
 
@@ -197,7 +205,7 @@ test('a rounded near-pass result shows the percentage below the pass mark', asyn
   assert.equal(app.$$('.examcard .best')[3].textContent, 'Best: 64.52%');
 });
 
-test('quitting asks for confirmation and clears the saved session', async (t) => {
+test('abandoning asks for confirmation and clears the saved session', async (t) => {
   const app = await openList(t);
   await begin(app);
   answerRight(app, 0);
@@ -210,12 +218,17 @@ test('quitting asks for confirmation and clears the saved session', async (t) =>
   assert.equal(app.$('#mv-actionToggle').getAttribute('aria-expanded'), 'false');
 
   app.click('#mv-quitBtn');
-  assert.match(app.document.body.textContent, /Quit this exam\? Your saved progress will be cleared\./);
+  assert.match(
+    app.document.body.textContent,
+    /Abandon this attempt\? Your saved answers for this exam will be cleared\./,
+  );
+  assert.equal(app.text('#mv-confirmOk'), 'Abandon attempt');
   app.key('Escape');
   assert.equal(app.$('#mv-confirmOk'), null);
   app.click('#mv-quitBtn');
   app.click('#mv-confirmOk');
-  await app.waitFor(() => visible(app, 'home'), 'the lobby');
+  await app.waitFor(() => visible(app, 'home'), 'the practice set list');
+  assert.equal(app.window.location.hash, '#mock/sets');
   assert.equal(app.window.localStorage.getItem(KEY), null);
   assert.equal(app.stored('quilyn_learning').attempts.at(-1).status, 'abandoned');
 });
@@ -239,7 +252,7 @@ test('the timer warns, then submits automatically when time runs out', async (t)
   assert.match(app.text('#mv-resTime'), /Time used: 10m 00s \(time expired — auto-submitted\)/);
 });
 
-test('auto-submit dismisses Quit and a stale confirmation cannot overwrite the result', async (t) => {
+test('auto-submit dismisses Abandon and a stale confirmation cannot overwrite the result', async (t) => {
   const app = await openList(t);
   await begin(app, 'simulation');
   answerRight(app, 0);
@@ -261,7 +274,7 @@ test('auto-submit dismisses Quit and a stale confirmation cannot overwrite the r
   await app.waitFor(() => !app.$('.pa-app').inert, 'interactive results');
 });
 
-test('Quit confirmed after the deadline and before the next timer tick auto-submits', async (t) => {
+test('Abandon confirmed after the deadline and before the next timer tick auto-submits', async (t) => {
   const app = await openList(t);
   await begin(app, 'simulation');
   app.click('#mv-quitBtn');
@@ -299,6 +312,127 @@ test('simulation mode hides answers and cannot be paused, and keeps its deadline
   assert.ok(app.text('#mv-questions').includes(questions[0].r.slice(0, 60)));
   app.click('#mv-quitBtn');
   assert.ok(app.$('#mv-pauseBtn').classList.contains('v-hide'));
+});
+
+test('Save and exit keeps the simulation deadline, question view and original attempt', async (t) => {
+  const app = await openList(t, 'TAS1', { mobile: true });
+  await begin(app, 'simulation');
+  answerRight(app, 0);
+  app.click('#jl-flag');
+  app.click('#jl-next');
+  const before = app.stored(KEY);
+  app.advanceClock(30_000);
+  app.click('#mv-saveExit');
+  await app.find('.examcard[data-saved]');
+  assert.equal(app.window.location.hash, '#mock/sets');
+  assert.equal(app.$('#mv-confirmOk'), null);
+  const saved = app.stored(KEY);
+  assert.deepEqual(saved.answers, before.answers);
+  assert.deepEqual(saved.flags, before.flags);
+  assert.equal(saved.index, 1);
+  assert.equal(saved.view, 'single');
+  assert.equal(saved.deadline, before.deadline);
+  assert.equal(saved.remaining, 570);
+  assert.deepEqual(
+    app.stored('quilyn_learning').attempts.map((a) => [a.id, a.status]),
+    [[before.attemptId, 'in-progress']],
+  );
+
+  app.click('.examcard[data-saved]');
+  app.click('#mv-rdResume');
+  assert.ok(visible(app, 'exam'));
+  assert.equal(card(app, 1).hidden, false);
+  assert.equal(card(app, 0).hidden, true);
+  assert.equal(app.stored(KEY).deadline, before.deadline);
+  assert.equal(app.stored(KEY).attemptId, before.attemptId);
+  assert.equal(app.stored('quilyn_learning').attempts.length, 1);
+});
+
+test('paused Save and exit closes the dialog and keeps the frozen practice timer', async (t) => {
+  const app = await openList(t);
+  await begin(app);
+  app.advanceClock(20_000);
+  answerRight(app, 0);
+  app.click('#mv-pauseBtn');
+  assert.equal(app.$('.pa-app').inert, true);
+  assert.ok(app.$('#mv-exam[data-assessment-focus]:not(.v-hide)'));
+  const before = app.stored(KEY);
+  app.advanceClock(60_000);
+  app.click('#mv-saveExitLayer');
+  await app.find('.examcard[data-saved]');
+  assert.equal(app.$('#mv-pauseLayer'), null);
+  assert.equal(app.$('.pa-app').inert, false);
+  assert.equal(app.document.activeElement, app.$('#mv-sets-title'));
+  assert.deepEqual(app.stored(KEY), before);
+});
+
+test('Save and exit refuses to overwrite a draft changed in another tab', async (t) => {
+  const app = await openList(t);
+  await begin(app);
+  const newer = app.stored(KEY);
+  newer.answers[0] = questions[0].a;
+  app.window.localStorage.setItem(KEY, JSON.stringify(newer));
+  app.click('#mv-saveExit');
+  assert.ok(visible(app, 'exam'));
+  assert.ok(app.$('#mv-exam-conflict'));
+  assert.deepEqual(app.stored(KEY), newer);
+  assert.equal(app.stored('quilyn_learning').attempts.at(-1).status, 'in-progress');
+});
+
+test('browser Back preserves the attempt and Forward does not restart it', async (t) => {
+  const app = await openList(t);
+  await begin(app);
+  answerRight(app, 0);
+  const before = app.stored(KEY);
+  app.window.history.back();
+  await app.waitFor(() => app.window.location.hash === '#mock/sets' && visible(app, 'home'), 'the set list');
+  assert.ok(app.$('.examcard[data-saved]'));
+  assert.equal(app.stored(KEY).attemptId, before.attemptId);
+  assert.equal(app.stored('quilyn_learning').attempts.at(-1).status, 'in-progress');
+  app.window.history.forward();
+  await app.waitFor(
+    () => app.window.location.hash === '#mock/sets/1' && app.$('.examcard[data-saved]'),
+    'the saved set behind its original route',
+  );
+  assert.ok(visible(app, 'home'));
+  assert.equal(visible(app, 'exam'), false);
+  assert.deepEqual(app.stored(KEY).answers, before.answers);
+  assert.equal(app.stored('quilyn_learning').attempts.length, 1);
+});
+
+test('Back after leaving results recovers the exact completed attempt as read-only history', async (t) => {
+  const app = await openList(t);
+  await begin(app);
+  answerRight(app, 0);
+  app.click('#mv-submitBtn');
+  app.click('#mv-confirmOk');
+  const original = app.stored('quilyn_learning').attempts.at(-1);
+  assert.equal(original.status, 'completed');
+  assert.equal(app.window.history.state.quilynCompletedMock, original.id);
+
+  app.go('#shelf');
+  await app.find('.q-folio');
+  app.window.history.back();
+  const recovery = await app.find('#mv-completed-result:not([hidden])');
+  assert.equal(recovery.getAttribute('href'), '#history/' + encodeURIComponent(original.id));
+  assert.equal(app.document.activeElement, recovery);
+  assert.equal(visible(app, 'exam'), false);
+  app.click(recovery);
+  await app.see('Completed result');
+  assert.equal(app.document.activeElement, app.$('.jl-view h2'));
+  assert.match(app.text('.jl-view'), /1 \/ 5 correct/);
+  assert.equal(app.$('#mv-submitBtn'), null);
+  assert.deepEqual(app.stored('quilyn_learning').attempts, [original]);
+
+  const direct = await start(t, {
+    hash: recovery.getAttribute('href'),
+    storage: { ...onTrack('PSSA'), quilyn_learning: app.stored('quilyn_learning') },
+  });
+  await direct.see('Completed result');
+  assert.match(direct.text('.jl-view'), /TAS1.*1 \/ 5 correct/);
+  direct.go('#history/missing-result');
+  await direct.see('Completed result unavailable');
+  assert.ok(direct.$('.jl-links a[href="#history"]'));
 });
 
 test('a multi-answer question toggles choices and needs the whole set', async (t) => {
@@ -487,6 +621,7 @@ test('a saved attempt from changed exam content is archived rather than resumed'
 test('a failed exam download explains what to do', async (t) => {
   const app = await start(t, {
     hash: '#mock',
+    storage: onTrack('PSA'),
     intercept: (file) => (file === 'data/mock-exams/PSA.json' ? 503 : undefined),
     ready: false,
   });

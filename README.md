@@ -87,6 +87,7 @@ The older address, https://emredursun.github.io/quilyn/, is still served by GitH
 - [Runbook: environments, release checks, rollback, setup](docs/runbook.md)
 - [Changelog](CHANGELOG.md)
 - [Design system and interaction specification](docs/design-system-spec.md)
+- [Proposed screen map and navigation](docs/screen-map.md)
 - [Verification plan of 2026-10-01](docs/verification-plan.md) (historical; the current release checks are in the runbook)
 
 ## Privacy

@@ -20,6 +20,13 @@
 - A small structured logger for load, storage and service worker failures.
 
 ### Changed
+- Keep Library, Study Path, Smart Review and Mock Exams in a stable navigation shell.
+  Keep the active track when browsing the Library and restore filters and focus
+  when returning from linked content.
+- Double the Shelf arrow targets and let learners drag or swipe the books.
+- Use the refined compass mark across the header, browser tabs and installed app.
+- Save and exit a mock exam without abandoning it. Restore the standard navigation
+  on results and in the read-only answer walkthrough.
 - Keep completed mock exam results safe when a second tab still has an older session open.
   Label the answer walkthrough, show when a Smart Review session ended early, and make
   Enter advance after grading a review card.

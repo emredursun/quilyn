@@ -15,6 +15,10 @@
     ['TMOB', 'Mobile Test\nAutomation'],
     ['TAS2', 'Automation\nSpecialist 2'],
   ]);
+  /** @type {{ list: boolean, at: number, offset: number } | null} */
+  let lastPresentation = null;
+  /** @type {(() => void) | null} */
+  let stopWatching = null;
 
   /** @param {string} s */
   function esc(s) {
@@ -82,15 +86,87 @@
   }
 
   /**
+   * @param {HTMLElement} shelf
+   * @param {(direction: number) => void} shift
+   */
+  function dragShelf(shelf, shift) {
+    /** @type {{ id: number, x: number, y: number, horizontal: boolean } | null} */
+    let drag = null;
+    let suppressClick = false;
+    const reset = () => {
+      drag = null;
+      shelf.removeAttribute('data-dragging');
+      shelf.style.removeProperty('--shelf-drag');
+    };
+    shelf.onpointerdown = (event) => {
+      if (!event.isPrimary || event.button !== 0 || drag) return;
+      suppressClick = false;
+      if (/** @type {Element} */ (event.target).closest('button')) return;
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, horizontal: false };
+    };
+    shelf.onpointermove = (event) => {
+      if (!drag || drag.id !== event.pointerId) return;
+      const x = event.clientX - drag.x;
+      const y = event.clientY - drag.y;
+      if (!drag.horizontal) {
+        if (Math.abs(y) >= 12 && Math.abs(y) > Math.abs(x)) {
+          reset();
+          return;
+        }
+        if (Math.abs(x) < 12 || Math.abs(x) <= Math.abs(y) * 1.2) return;
+        drag.horizontal = true;
+        suppressClick = true;
+        shelf.setPointerCapture?.(event.pointerId);
+        shelf.setAttribute('data-dragging', '');
+      }
+      event.preventDefault();
+      shelf.style.setProperty('--shelf-drag', Math.max(-28, Math.min(28, x * 0.3)) + 'px');
+    };
+    shelf.onpointerup = (event) => {
+      if (!drag || drag.id !== event.pointerId) return;
+      const x = event.clientX - drag.x;
+      const direction = drag.horizontal && Math.abs(x) >= 32 ? (x < 0 ? 1 : -1) : 0;
+      reset();
+      if (direction) shift(direction);
+    };
+    shelf.onpointerleave = (event) => {
+      if (drag?.id === event.pointerId && !drag.horizontal) reset();
+    };
+    shelf.onpointercancel = (event) => {
+      if (drag?.id === event.pointerId) reset();
+    };
+    shelf.onlostpointercapture = (event) => {
+      if (event.target === shelf && drag?.id === event.pointerId) reset();
+    };
+    shelf.ondragstart = (event) => event.preventDefault();
+    shelf.addEventListener?.(
+      'click',
+      (event) => {
+        if (!suppressClick || !event.detail) return;
+        suppressClick = false;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      },
+      true,
+    );
+  }
+
+  /**
    * @param {HTMLElement} container
    * @param {QlTrack[]} tracks
    * @param {string} activeId
    */
   function mount(container, tracks, activeId) {
+    stopWatching?.();
     const books = tracks.map(edition).sort((a, b) => a.number - b.number);
     const last = lastReading(books, activeId);
-    let at = last ? books.indexOf(last.book) : Math.min(1, books.length - 1);
-    let list = false;
+    const saved = global.history?.state?.quilynFolio;
+    const presentation = saved || lastPresentation;
+    const fallback = last ? books.indexOf(last.book) : Math.min(1, books.length - 1);
+    let at = Number.isInteger(presentation?.at) && books[presentation.at] ? presentation.at : fallback;
+    let list = presentation?.list === true;
+    /** @type {{ href: string, resume: boolean } | null} */
+    let activeLink = saved?.activated || null;
     const chevron = icon('chevron-right');
     const rows = books
       .map(
@@ -103,8 +179,11 @@
       action = '<button type="button" class="call" data-view="list">Browse all tracks ' + chevron + '</button>';
     if (last) {
       const { book, module, pos } = last;
-      label = esc(book.publisher + ' · ' + book.title);
-      heading = esc(pos.tab === 'guide' && pos.section ? pos.section : module.name);
+      const section = pos.tab === 'guide' && pos.section;
+      label = esc(
+        book.publisher + ' · ' + book.title + (section && section !== module.name ? ' · ' + module.name : ''),
+      );
+      heading = esc(section || module.name);
       const tab = pos.tab === 'guide' && pos.section ? 'resume' : encodeURIComponent(pos.tab);
       action = `<a class="call" href="${book.href}/${esc(encodeURIComponent(module.id))}/${esc(tab)}">${pos.tab === 'guide' ? 'Continue reading' : 'Continue learning'} ${chevron}</a>`;
     }
@@ -127,6 +206,28 @@
     </div>`;
     const root = /** @type {HTMLElement} */ (container.firstElementChild);
     const end = /** @type {HTMLButtonElement} */ (root.querySelector('[data-shift="1"]'));
+    const route = global.location?.hash;
+    /** @param {{ href: string, resume: boolean } | null} [activated] */
+    function remember(activated) {
+      if (activated !== undefined) activeLink = activated;
+      lastPresentation = { list, at, offset: global.scrollY || 0 };
+      if (global.history)
+        global.history.replaceState(
+          {
+            ...global.history.state,
+            quilynFolio: { ...lastPresentation, activated: activeLink },
+          },
+          '',
+        );
+    }
+
+    function applyView() {
+      root.querySelectorAll('.view-select button').forEach((el) => {
+        el.setAttribute('aria-pressed', String((el.getAttribute('data-view') === 'list') === list));
+      });
+      root.querySelectorAll('.volumes,.ledge,.continue').forEach((el) => el.toggleAttribute('hidden', list));
+      root.querySelector('.flatlist')?.toggleAttribute('hidden', !list);
+    }
     function show() {
       const start = Math.floor(at / 3) * 3;
       root.querySelectorAll('.volume').forEach((el) => el.remove());
@@ -143,6 +244,7 @@
     }
     /** @param {number} direction */
     function shift(direction) {
+      if (!books.length) return;
       if (global.matchMedia('(max-width: 660px)').matches) at = (at + direction + books.length) % books.length;
       else {
         const pages = Math.ceil(books.length / 3);
@@ -150,21 +252,24 @@
         at = Math.min(page * 3 + 1, books.length - 1);
       }
       show();
+      remember(null);
     }
     root.onclick = (e) => {
-      const button = /** @type {Element} */ (e.target).closest('button');
-      if (!button) return;
+      const target = /** @type {Element} */ (e.target);
+      const button = target.closest('button');
+      if (!button) {
+        const link = target.closest('a[href^="#"]');
+        const href = link?.getAttribute('href');
+        if (link && href && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey)
+          remember({ href, resume: link.classList.contains('call') });
+        return;
+      }
       if (button.dataset.shift) shift(Number(button.dataset.shift));
       else if (button.dataset.view) {
         list = button.dataset.view === 'list';
-        root
-          .querySelectorAll('.view-select button')
-          .forEach((el) =>
-            el.setAttribute('aria-pressed', String(el.getAttribute('data-view') === button.dataset.view)),
-          );
-        root.querySelectorAll('.volumes,.ledge,.continue').forEach((el) => el.toggleAttribute('hidden', list));
-        root.querySelector('.flatlist')?.toggleAttribute('hidden', !list);
+        applyView();
         if (button.classList.contains('call')) /** @type {HTMLElement} */ (root.querySelector('.flatlist a'))?.focus();
+        remember(null);
       }
     };
     root.onkeydown = (e) => {
@@ -175,6 +280,46 @@
       if (book) /** @type {HTMLElement} */ (root.querySelector('.front'))?.focus();
     };
     show();
+    dragShelf(/** @type {HTMLElement} */ (root.querySelector('.volumes')), shift);
+    if (list) applyView();
+    const offset = Number.isFinite(presentation?.offset) ? Math.max(0, presentation.offset) : 0;
+    global.scrollTo?.(0, offset);
+    const previous = activeLink;
+    const links = Array.from(root.querySelectorAll(list ? '.flatlist a' : '.volume, .continue a'));
+    const activated =
+      previous &&
+      (links.find((el) => el.getAttribute('href') === previous.href) ||
+        (previous.resume && root.querySelector('.continue a')));
+    /** @type {HTMLElement} */ (activated || container).focus?.({ preventScroll: true });
+
+    if (global.addEventListener) {
+      let timer = 0;
+      const scroll = () => {
+        if (!root.isConnected || global.location.hash !== route) return;
+        lastPresentation = { list, at, offset: global.scrollY };
+        clearTimeout(timer);
+        timer = global.setTimeout(() => {
+          if (root.isConnected && global.location.hash === route) remember();
+        }, 180);
+      };
+      const beforeLink = (/** @type {MouseEvent} */ event) => {
+        if (
+          root.isConnected &&
+          global.location.hash === route &&
+          event.target instanceof Element &&
+          !root.contains(event.target) &&
+          event.target.closest('a[href^="#"]')
+        )
+          remember(null);
+      };
+      global.addEventListener('scroll', scroll, { passive: true });
+      document.addEventListener('click', beforeLink);
+      stopWatching = () => {
+        clearTimeout(timer);
+        global.removeEventListener('scroll', scroll);
+        document.removeEventListener('click', beforeLink);
+      };
+    }
   }
   global.QuilynFolio = { mount };
 })(window);

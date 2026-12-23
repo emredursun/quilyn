@@ -29,7 +29,12 @@ for (const [name, hash, file] of [
   ['library', '#library', 'core/js/library.js'],
 ]) {
   test(`the ${name} screen reports a feature that fails to download`, async (t) => {
-    const app = await start(t, { hash, ready: false, intercept: failing(file) });
+    const app = await start(t, {
+      hash,
+      ready: false,
+      storage: { pega_universal_state: { activeTrack: 'PSA', tracks: {}, lms: { userProgress: {} }, quiz: {} } },
+      intercept: failing(file),
+    });
     await app.see(`Unable to load ${file.slice(8, -3)}. Reopen this page to retry.`);
     app.intercept = null;
     app.go('#PSA');
@@ -77,6 +82,7 @@ test('a waiting app update is offered, held back during an exam, then applied', 
   const worker = fakeServiceWorker({ waiting: true });
   const app = await withWorker(t, worker, { hash: '#mock/sets' });
   await app.find('#quilyn-update');
+  app.click(await app.find('[data-choose-track="PSA"]'));
   assert.deepEqual(worker.registered, ['sw.js']);
   assert.match(app.text('#quilyn-update'), /An app update is ready/);
 

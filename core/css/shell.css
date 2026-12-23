@@ -37,14 +37,55 @@ body:is([data-view='folio'], [data-view='path']) #paContent {
   max-width: none;
   padding: 0;
 }
+.track-choice {
+  max-width: 900px;
+  margin-inline: auto;
+}
+.track-choice h1 {
+  margin: 0;
+  font: 400 clamp(2rem, 5vw, 3.8rem) / 1.1 var(--q-display);
+}
+.track-choice h1 + p {
+  color: var(--pa-muted);
+}
+.track-choice ul {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.track-choice button[data-choose-track] {
+  justify-content: flex-start;
+  width: 100%;
+  height: 100%;
+  min-height: 60px;
+  padding: 12px 16px;
+  border: 1px solid var(--q-line);
+  border-radius: 10px;
+  background: var(--pa-surface-1);
+  text-align: start;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.track-choice button[data-choose-track]:hover {
+  background: var(--pa-nav-hover-bg);
+}
+@media (min-width: 580px) {
+  .track-choice ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 960px) {
+  .track-choice ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 body {
   --bar-h: 76px;
   --gutter: 5.2vw;
   --bar-paper: var(--pa-bg);
   --bar-ink: var(--pa-ink);
-}
-body:is([data-view='folio'], [data-view='path']) {
-  --bar-h: clamp(64px, 7.2vw, 104px);
 }
 [data-theme='light'] body[data-view='folio'] {
   --bar-paper: #f5f2eb;
@@ -67,12 +108,11 @@ body[data-view='path'] {
 .pa-topbar .pa-topbar-inner {
   width: 100%;
   max-width: none;
-  display: flex;
-  position: relative;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr);
   padding: 0 var(--gutter);
   height: var(--bar-h);
-  gap: 2vw;
+  gap: clamp(16px, 2vw, 32px);
   border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent);
 }
 .pa-topbar .wordmark {
@@ -87,44 +127,11 @@ body[data-view='path'] {
   color: inherit;
   min-height: 44px;
 }
-.pa-app .insignia {
-  position: relative;
-  display: inline-block;
+.pa-topbar .brand-mark {
+  display: block;
+  flex: none;
   width: 1em;
   height: 1em;
-  border-radius: 100%;
-  border: 0.18em solid currentColor;
-}
-.pa-app .insignia:after {
-  content: '';
-  position: absolute;
-  background: currentColor;
-  width: 0.53em;
-  height: 0.18em;
-  left: 40%;
-  top: 85%;
-  border-radius: 0 5px 0 5px;
-  transform: rotate(43deg);
-}
-.pa-app .insignia:before {
-  content: '';
-  position: absolute;
-  background: #e9572a;
-  clip-path: polygon(0 100%, 38% 30%, 100% 0, 68% 63%);
-  inset: 13%;
-}
-body[data-view='folio'] .insignia {
-  border: 0;
-  border-radius: 0;
-  background: repeating-linear-gradient(90deg, #e74722 0 22%, transparent 22% 32%);
-  width: 0.97em;
-  height: 0.82em;
-  transform: skew(-13deg);
-  margin-right: 0.08em;
-}
-body[data-view='folio'] .insignia:after,
-body[data-view='folio'] .insignia:before {
-  display: none;
 }
 #paCrumbs {
   position: absolute;
@@ -135,7 +142,7 @@ body[data-view='folio'] .insignia:before {
 }
 .pa-topbar .pa-nav {
   padding: 0;
-  gap: clamp(14px, 2.8vw, 42px);
+  gap: clamp(16px, 2.2vw, 36px);
   border: 0;
   background: none;
   box-shadow: none;
@@ -144,22 +151,20 @@ body[data-view='folio'] .insignia:before {
 }
 .pa-topbar .pa-nav .pa-nav-link {
   padding: 0;
+  min-width: 44px;
   flex: none;
   color: inherit;
   box-shadow: none;
   background: none;
   border: 0;
   border-radius: 0;
-  font: 600 clamp(14px, 1.42vw, 19px)/1.2 var(--pa-font);
+  font: 650 clamp(14px, 1.35vw, 19px)/1.2 var(--pa-font);
   white-space: nowrap;
   justify-content: center;
 }
-.pa-topbar .pa-nav .pa-nav-link.active {
-  font-weight: 800;
-}
 .pa-topbar .pa-nav-link:before,
 .pa-topbar .pa-nav-link .i,
-.pa-topbar .pa-nav small {
+#paMenuToggle small {
   display: none;
 }
 .pa-topbar .pa-nav-link:is(.active, :hover):after {
@@ -172,11 +177,10 @@ body[data-view='folio'] .insignia:before {
   background: #d84a21;
 }
 .pa-topbar .pa-topbar-tools {
-  margin-right: 50px;
+  justify-self: end;
   gap: 8px;
 }
-.pa-topbar .pa-icon-btn,
-#paMenuToggle {
+.pa-topbar .pa-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -189,33 +193,8 @@ body[data-view='folio'] .insignia:before {
   border-radius: 50%;
 }
 .pa-topbar .pa-icon-btn:hover,
-#paMenuToggle:hover {
+.pa-topbar .pa-icon-btn[aria-current='page'] {
   background: color-mix(in srgb, currentColor 8%, transparent);
-}
-#paMenuToggle {
-  position: absolute;
-  right: var(--gutter);
-  border: 0;
-}
-body[data-view='folio'] .shelf-link {
-  display: none;
-}
-@media (min-width: 861px) {
-  body[data-view='folio'] .pa-topbar .pa-nav {
-    margin-right: auto;
-    margin-left: 3vw;
-  }
-  body[data-view='folio'] .pa-nav #paNavHome,
-  body:not([data-view='folio']) .pa-nav #paShelf {
-    display: none;
-  }
-  body[data-view='folio'] .pa-topbar .pa-nav-link.active:after {
-    width: 7px;
-    height: 7px;
-    top: calc(50% - 3.5px);
-    left: -16px;
-    border-radius: 50%;
-  }
 }
 .pa-app .pa-sidebar {
   position: fixed;
@@ -367,8 +346,11 @@ body.quilyn-menu-open {
   color: var(--pa-brand);
 }
 .drawer-tools button:hover,
-.drawer-links a:hover {
+.drawer-links a:is(:hover, [aria-current='page']) {
   background: var(--pa-bg-2);
+}
+.drawer-links a[aria-current='page'] {
+  box-shadow: inset 2px 0 var(--pa-brand);
 }
 .pa-app .pa-sidebar {
   inset: 0 0 0 auto;
@@ -393,22 +375,25 @@ body.quilyn-menu-open {
 }
 html {
   scroll-padding-top: var(--pa-topbar-h, 76px);
+  scrollbar-gutter: stable;
 }
 @media (max-width: 860px) {
-  body[data-view],
   body {
     --bar-h: 68px;
     --bar-dock: calc(68px + env(safe-area-inset-bottom));
   }
   html {
-    scroll-padding-bottom: 84px;
-    scroll-padding-top: 10px;
+    scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    scroll-padding-top: calc(var(--pa-topbar-h, 68px) + 10px);
   }
   .pa-main {
     padding-bottom: var(--bar-dock);
   }
-  .pa-main .pa-topbar {
-    position: static;
+  .pa-topbar .pa-topbar-inner {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 4px;
+    padding-left: max(var(--gutter), env(safe-area-inset-left));
+    padding-right: max(var(--gutter), env(safe-area-inset-right));
   }
   .pa-topbar .pa-nav {
     display: grid;
@@ -419,45 +404,63 @@ html {
     gap: 0;
     width: 100%;
     height: var(--bar-dock);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--pa-bg);
     border-top: 1px solid var(--pa-line-2);
     color: var(--pa-ink-soft);
   }
   .pa-topbar .pa-nav .pa-nav-link,
-  #paMenuToggle {
-    position: static;
-    width: auto;
+  .pa-topbar #paMenuToggle {
     display: flex;
     flex-direction: column;
     justify-content: center;
     gap: 4px;
     min-height: 60px;
     font-size: 11px;
+    font-weight: 700;
     border-radius: 0;
+  }
+  .pa-topbar #paMenuToggle {
+    position: fixed;
+    z-index: 39;
+    right: env(safe-area-inset-right);
+    bottom: 0;
+    width: calc((100% - env(safe-area-inset-left) - env(safe-area-inset-right)) / 5);
+    height: var(--bar-dock);
+    padding-bottom: env(safe-area-inset-bottom);
+    border: 0;
+    border-top: 1px solid transparent;
+    color: var(--pa-ink-soft);
+  }
+  .pa-topbar :is(.pa-nav-link, #paMenuToggle):focus-visible {
+    outline-offset: -4px;
   }
   .pa-topbar .pa-nav .pa-nav-link.active {
     color: var(--pa-brand);
   }
-  .pa-topbar .pa-nav-link:is(.active, :hover):after,
-  .pa-topbar .pa-nav-link span,
-  .pa-topbar .shelf-link {
+  .pa-topbar .pa-nav-link:is(.active, :hover):after {
+    top: 3px;
+    bottom: auto;
+    left: calc(50% - 9px);
+    right: calc(50% - 9px);
+  }
+  .pa-topbar .pa-nav-link .pa-nav-label-detail {
     display: none;
   }
-  .pa-topbar .pa-nav small,
+  .pa-topbar #paMenuToggle small,
   .pa-topbar .pa-nav .i {
     display: block;
   }
-  .pa-topbar .pa-nav small {
+  .pa-topbar #paMenuToggle small {
     font-size: 11px;
     font-weight: 700;
   }
-  .pa-topbar .pa-nav .i {
+  .pa-topbar :is(.pa-nav, #paMenuToggle) .i {
     height: 20px;
     width: 20px;
   }
   .pa-topbar .pa-topbar-tools {
-    margin: 0;
     gap: 4px;
   }
   .pa-topbar .wordmark {
@@ -475,10 +478,6 @@ html {
   }
 }
 
-.pa-brandbar .insignia {
-  font-size: 30px;
-  color: var(--pa-ink);
-}
 .drawer-tools,
 .drawer-links {
   --pa-font-primary: var(--pa-font);

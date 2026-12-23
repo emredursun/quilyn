@@ -43,13 +43,13 @@ function page(path, title, description, content, depth) {
     up +
     'core/css/reading-page.css"></head><body><a class="skip" href="#content">Skip to content</a><header><a class="brand" href="' +
     up +
-    'index.html#home"><img src="' +
+    'index.html#shelf"><img src="' +
     up +
     'icon.svg" width="36" height="36" alt="">Quilyn</a><nav aria-label="Primary"><a href="' +
     up +
     'learn/">All tracks</a><a href="' +
     up +
-    'index.html#library">Learning library</a></nav></header><main id="content">' +
+    'index.html#library">Concepts</a></nav></header><main id="content">' +
     content +
     '</main><footer>Independent study notes. Quilyn is not affiliated with or endorsed by the certification providers. Practice content is not an official exam bank.</footer></body></html>\n'
   );

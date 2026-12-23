@@ -35,15 +35,12 @@
       this.attachShadow({ mode: 'open' });
       /** @type {QlTrack[]} */
       this.tracks = [];
-      this.activeTrackId = 'PSA';
+      this.activeTrackId = '';
       this.isOpen = false;
     }
 
     connectedCallback() {
-      // Sync initial state from PegaStore
-      if (global.PegaStore && global.PegaStore.state.activeTrack) {
-        this.activeTrackId = global.PegaStore.state.activeTrack;
-      }
+      this.activeTrackId = global.QuilynActiveTrackId || '';
 
       // Load registry
       global.QuilynRuntime.json('data/registry.json')
@@ -78,20 +75,9 @@
         }
       };
       /** @type {ShadowRoot} */ (this.shadowRoot).addEventListener('keydown', this._escapeListener);
-
-      // Listen to PegaStore changes in case track changes elsewhere
-      if (global.PegaStore) {
-        this._unsubscribe = global.PegaStore.watch((/** @type {{ activeTrack?: string }} */ state) => {
-          if (state.activeTrack && state.activeTrack !== this.activeTrackId) {
-            this.activeTrackId = state.activeTrack;
-            this.render();
-          }
-        });
-      }
     }
 
     disconnectedCallback() {
-      if (this._unsubscribe) this._unsubscribe();
       if (this._outsideClickListener) {
         document.removeEventListener('click', this._outsideClickListener);
       }
@@ -109,25 +95,9 @@
         )?.focus();
         return;
       }
-      global.QuilynMobileNav?.close();
-      this.activeTrackId = id;
       this.isOpen = false;
-      if (global.PegaStore) {
-        global.PegaStore.state.activeTrack = id;
-      }
-      // If we are in lms mode (hash has track id or is home), change hash to the new track
-      const mode = location.hash.replace('#', '').split('/')[0];
-      if (!['mock', 'review', 'history', 'mistakes', 'plan'].includes(mode)) {
-        location.hash = '#' + id;
-      } else {
-        // We are in mock/review view. Since mock-view reads on mount, fire a custom event
-        window.dispatchEvent(new CustomEvent('pega-track-changed', { detail: id }));
-      }
-      this.render();
-      if (this.closest('[inert]')) return;
-      /** @type {HTMLElement | null | undefined} */ (
-        /** @type {ShadowRoot} */ (this.shadowRoot).querySelector('.trigger')
-      )?.focus();
+      this.updateDropdown();
+      window.dispatchEvent(new CustomEvent('pega-track-changed', { detail: id }));
     }
 
     toggleDropdown() {
@@ -145,8 +115,9 @@
     }
 
     render() {
-      const activeTrack = this.tracks.find((t) => t.trackId === this.activeTrackId) || this.tracks[0];
-      if (!activeTrack) return;
+      const activeTrack = this.tracks.find((t) => t.trackId === this.activeTrackId);
+      if (!this.tracks.length) return;
+      const name = activeTrack?.trackName || 'Choose a preparation track';
 
       /** @type {ShadowRoot} */ (this.shadowRoot).innerHTML = `
         <style>
@@ -167,11 +138,11 @@ button:hover{background:var(--pa-nav-hover-bg)}
 .track-id{display:block;font-size:.82rem;color:var(--pa-muted)}
 </style>
 
-        <button type="button" class="trigger" aria-label="Learning track: ${escapeHtml(activeTrack.trackName)}" aria-controls="track-options" aria-expanded="${this.isOpen}">
+        <button type="button" class="trigger" aria-label="Learning track: ${escapeHtml(name)}" aria-controls="track-options" aria-expanded="${this.isOpen}">
           <span class="info">
             <span class="label">Learning track</span>
             <span class="name">
-              ${escapeHtml(activeTrack.trackName)}
+              ${escapeHtml(name)}
             </span>
           </span>
           <svg class="chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">

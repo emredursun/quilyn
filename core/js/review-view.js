@@ -86,6 +86,8 @@
   /** @typedef {{ key: string; correct: boolean; conf: string; wasSurprise: boolean }} SessionResult */
   /** @type {HTMLElement | null} */
   var _root = null;
+  /** @type {string | null} */
+  var mountedTrack = null;
   /** @type {Record<string, Card>} */
   var cardBank = {};
   /* Filled by loadSRS() on mount; empty only while unmounted. */
@@ -167,7 +169,7 @@
   }
 
   function getTrack() {
-    return global.PegaStore && global.PegaStore.state.activeTrack ? global.PegaStore.state.activeTrack : 'PSA';
+    return mountedTrack || global.PegaStore?.state.activeTrack || 'PSA';
   }
 
   /**
@@ -178,6 +180,14 @@
       var el = r(s);
       if (el) el.classList.toggle('v-hide', s !== id);
     });
+    if (global.Event) global.dispatchEvent(new global.Event('quilyn-assessment-phase'));
+  }
+
+  function returnToDashboard() {
+    showSec('dashboard');
+    renderDashboard();
+    r('lobby-title')?.focus({ preventScroll: true });
+    scrollTop();
   }
 
   /* SRS state */
@@ -361,6 +371,8 @@
     sessResults = [];
     reviewAttempt = global.QuilynJournal ? global.QuilynJournal.id() : null;
     reviewStarted = new Date().toISOString();
+    var sessionTrack = r('session-track');
+    if (sessionTrack) sessionTrack.textContent = r('track')?.textContent || getTrack();
     showSec('session');
     var st = r('scnt-tot');
     if (st) st.textContent = /** @type {string} */ (/** @type {unknown} */ (session.length));
@@ -818,7 +830,7 @@
       /* dashboard */
       '<section id="rv-dashboard" class="v-hide">' +
       '<div>' +
-      '<div id="rv-lobby"><header class="assessment-scene"><a class="assessment-track" href="#home"><svg class="i" aria-hidden="true"><use href="#i-path"/></svg><span id="rv-track"></span></a><h2>Smart Review</h2><p id="rv-session-note"></p><button class="v-btn v-primary" id="rv-btn-start">Start review</button></header><nav class="journey-links"><a href="#review/progress">Review progress</a><a href="#mistakes">Mistakes notebook</a></nav></div><div id="rv-detail" hidden><a class="route-back" href="#review">Back to Smart Review</a><h2 class="review-heading">Review progress</h2><p id="rv-track-detail"></p>' +
+      '<div id="rv-lobby"><header class="assessment-scene"><a class="assessment-track" href="#home"><svg class="i" aria-hidden="true"><use href="#i-path"/></svg><span id="rv-track"></span></a><h2 id="rv-lobby-title" tabindex="-1">Smart Review</h2><p id="rv-session-note"></p><button class="v-btn v-primary" id="rv-btn-start">Start review</button></header><nav class="journey-links"><a href="#review/progress">Review progress</a><a href="#mistakes">Mistakes notebook</a></nav></div><div id="rv-detail" hidden><a class="route-back" href="#review">Back to Smart Review</a><h2 id="rv-progress-title" class="review-heading" tabindex="-1">Review progress</h2><p id="rv-track-detail"></p>' +
       '<div class="stats-row" id="rv-stats-row"></div><div class="review-board"><div class="v-card">' +
       '<h2>Topic mastery</h2><p class="v-muted">Cards reach mastery in Box 5. These counts show your progress, not exam weights.</p>' +
       '<div class="domain-grid" id="rv-domain-grid"></div>' +
@@ -838,18 +850,20 @@
       '<details class="rv-data-management"><summary>Manage review data</summary><p>Reset spaced repetition for this track only. Quiz scores, bookmarks and attempt history are kept. Export a backup in Settings first.</p><button class="v-btn v-danger" id="rv-btn-reset">Reset this track’s review progress</button></details></div></div>' +
       '</section>' +
       /* session */
-      '<section id="rv-session" class="v-hide">' +
+      '<section id="rv-session" class="v-hide" data-assessment-focus>' +
       '<div class="sess-bar">' +
       '<div class="sprg"><i id="rv-sprg-bar"></i></div>' +
       '<span class="scnt"><b id="rv-scnt-cur">1</b> / <b id="rv-scnt-tot">15</b></span>' +
-      '<button class="v-btn" id="rv-btn-quit">Exit</button>' +
+      '<button class="v-btn" id="rv-btn-quit">Exit review</button>' +
       '</div>' +
+      '<p class="v-muted" id="rv-session-track"></p>' +
       '<div id="rv-qcontainer"></div>' +
       '</section>' +
       /* summary */
       '<section id="rv-summary" class="v-hide">' +
       '<div class="v-card">' +
       '<h2 tabindex="-1">Session complete</h2>' +
+      '<p class="v-muted" id="rv-summary-track"></p>' +
       '<div class="sum-grid" id="rv-sum-grid"></div>' +
       '<div id="rv-sum-surp" class="v-hide">' +
       '<b id="rv-sum-surp-title">Surprise errors detected</b>' +
@@ -857,7 +871,7 @@
       '</div>' +
       '<div class="v-row">' +
       '<button class="v-btn v-primary" id="rv-btn-newsess">New session</button>' +
-      '<button class="v-btn" id="rv-btn-todash">Dashboard</button>' +
+      '<button class="v-btn" id="rv-btn-todash">Back to Smart Review</button>' +
       '</div>' +
       '</div>' +
       '</section>' +
@@ -887,6 +901,7 @@
     currentKey = null;
     _root = null;
     _sidebarEl = sidebarEl || null;
+    mountedTrack = global.PegaStore?.state.activeTrack || null;
 
     contentEl.innerHTML = getHTML();
     /** @type {HTMLElement} */ (document.getElementById('paContent')).focus({ preventScroll: true });
@@ -921,18 +936,13 @@
         if (sessResults.length > 0) {
           renderSummary(sessResults.length < session.length);
         } else {
-          showSec('dashboard');
-          renderDashboard();
+          returnToDashboard();
         }
       });
     var btnNew = r('btn-newsess');
     if (btnNew) btnNew.addEventListener('click', startSession);
     var btnToDash = r('btn-todash');
-    if (btnToDash)
-      btnToDash.addEventListener('click', function () {
-        showSec('dashboard');
-        renderDashboard();
-      });
+    if (btnToDash) btnToDash.addEventListener('click', returnToDashboard);
 
     if (sidebarEl) {
       sidebarEl.innerHTML = '<li><div class="rv-sidebar-stat"><span>Loading…</span></div></li>';
@@ -958,6 +968,8 @@
         var label = r('track');
         if (label) label.textContent = track.trackName;
         var detailLabel = r('track-detail');
+        var summaryLabel = r('summary-track');
+        if (summaryLabel) summaryLabel.textContent = track.trackName;
         if (detailLabel) detailLabel.textContent = track.trackName;
         var mods = track.modules.filter(function (m) {
           return m.ready !== false;
@@ -998,6 +1010,7 @@
         } else {
           showSec('dashboard');
           renderDashboard();
+          r(location.hash === '#review/progress' ? 'progress-title' : 'lobby-title')?.focus({ preventScroll: true });
         }
       })
       .catch(function (err) {
@@ -1018,6 +1031,7 @@
     if (global.QuilynJournal) global.QuilynJournal.abandon(reviewAttempt);
     reviewAttempt = null;
     _root = null;
+    mountedTrack = null;
     _sidebarEl = null;
     cardBank = {};
     srs = /** @type {ExamReviewState} */ ({});

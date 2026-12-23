@@ -73,12 +73,15 @@ test('the dashboard counts the cards available for the track', async (t) => {
     'Day Streak': '0',
   });
   assert.equal(app.text('#rv-dashboard .assessment-scene h2'), 'Smart Review');
+  assert.equal(app.document.activeElement, app.$('#rv-lobby-title'));
+  assert.equal(app.$('[data-assessment-focus]:not(.v-hide)'), null);
   assert.doesNotMatch(app.text('#rv-dashboard'), /\p{Extended_Pictographic}/u);
   assert.equal(app.text('#rv-btn-start'), 'Review 15 Cards');
   assert.ok(app.$$('#rv-domain-grid .drow').length > 0);
   assert.equal(app.$('#rv-detail').hidden, true);
   app.click('a[href="#review/progress"]');
   await app.find('#rv-detail:not([hidden])');
+  assert.equal(app.document.activeElement, app.$('#rv-progress-title'));
   assert.equal(stats(app)['New Cards'], String(cards.length));
   assert.ok(!visible(app, 'card-surp'));
 });
@@ -87,6 +90,8 @@ test('a full session grades by confidence, schedules the cards and summarises th
   const app = await open(t);
   app.click('#rv-btn-start');
   assert.ok(visible(app, 'session'));
+  assert.ok(app.$('#rv-session[data-assessment-focus]:not(.v-hide)'));
+  assert.equal(app.text('#rv-session-track'), tas1.trackName);
   assert.equal(app.text('#rv-scnt-tot'), '15');
 
   // Confident and right: promoted.
@@ -133,6 +138,7 @@ test('a full session grades by confidence, schedules the cards and summarises th
 
   assert.ok(visible(app, 'summary'));
   assert.equal(app.text('#rv-summary h2'), 'Session complete');
+  assert.equal(app.$('[data-assessment-focus]:not(.v-hide)'), null);
   assert.equal(app.document.activeElement, app.$('#rv-summary h2'));
   assert.equal(app.stored('quilyn_learning').attempts.at(-1).status, 'completed');
   const summary = app.text('#rv-sum-grid');
@@ -154,6 +160,7 @@ test('a full session grades by confidence, schedules the cards and summarises th
   assert.ok(saved.cards[promoted.key].dueDate > saved.lastStudyDate);
 
   app.click('#rv-btn-todash');
+  assert.equal(app.document.activeElement, app.$('#rv-lobby-title'));
   assert.equal(stats(app)['Day Streak'], '1');
   assert.equal(stats(app)['New Cards'], String(cards.length - 15));
   assert.ok(visible(app, 'card-surp'));
@@ -171,6 +178,8 @@ test('exiting early shows what was answered, or returns to the dashboard', async
   assert.ok(visible(app, 'session'));
   app.click('#rv-btn-quit');
   assert.ok(visible(app, 'dashboard'));
+  assert.equal(app.document.activeElement, app.$('#rv-lobby-title'));
+  assert.equal(app.$('[data-assessment-focus]:not(.v-hide)'), null);
   assert.equal(visible(app, 'summary'), false);
   app.click('#rv-btn-start');
   grade(app, false, 'unsure');
@@ -281,6 +290,7 @@ test('if the review feature cannot be downloaded the view says so', async (t) =>
   const app = await start(t, {
     hash: '#review',
     ready: false,
+    storage: state(),
     intercept: (file) => (file === 'core/js/review-view.js' ? 503 : undefined),
   });
   await app.see('Unable to load review-view. Reopen this page to retry.');

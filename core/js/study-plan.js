@@ -968,8 +968,18 @@
    * @param {string | null} [activeId]
    */
   function moduleNavigation(root, track, progress, activeId) {
-    var pref =
-      moduleMenus[track.trackId] || (moduleMenus[track.trackId] = { view: 'course', status: 'all', closed: {} });
+    var entry = root.id === 'directory' ? global.history.state?.quilynEntry : null;
+    var saved = entry ? global.history.state?.quilynDirectory : null;
+    var defaultMenu = moduleMenus[track.trackId] || { view: 'course', status: 'all', closed: {} };
+    var pref = saved?.track === track.trackId ? { ...saved.filters, closed: { ...saved.filters.closed } } : defaultMenu;
+    moduleMenus[track.trackId] = pref;
+    function rememberFilters() {
+      if (entry && global.history.state?.quilynEntry === entry)
+        global.history.replaceState(
+          { ...global.history.state, quilynDirectory: { track: track.trackId, filters: pref } },
+          '',
+        );
+    }
     var /** @type {Record<string, boolean>} */ practice = {};
     track.modules.forEach(function (m) {
       var saved = /** @type {{ answers?: object }} */ (
@@ -989,6 +999,7 @@
     find.oninput = function () {
       pref.query = find.value;
       draw();
+      rememberFilters();
     };
     status.value = pref.status;
     view.value = pref.view;
@@ -1102,25 +1113,32 @@
       results.querySelectorAll('details').forEach(function (group, i) {
         var name = Array.from(groups.keys())[i];
         group.ontoggle = function () {
-          if (group.isConnected) pref.closed[name] = !group.open;
+          if (group.isConnected) {
+            pref.closed[name] = !group.open;
+            rememberFilters();
+          }
         };
       });
     }
     status.onchange = function () {
       pref.status = status.value;
       draw();
+      rememberFilters();
     };
     view.onchange = function () {
       pref.view = view.value;
       draw();
+      rememberFilters();
     };
     clear.onclick = function () {
       pref.query = find.value = '';
       pref.status = status.value = 'all';
       draw();
+      rememberFilters();
       status.focus();
     };
     draw();
+    rememberFilters();
   }
 
   /**

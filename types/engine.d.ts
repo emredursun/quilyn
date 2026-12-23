@@ -14,6 +14,6 @@ interface Window {
 }
 
 interface WindowEventMap {
-  /** Fired by track-switcher.js when the track changes on a view without a track hash. */
+  /** Request a track selection in the current navigation context. */
   'pega-track-changed': CustomEvent<string>;
 }

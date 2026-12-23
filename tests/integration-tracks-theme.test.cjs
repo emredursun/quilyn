@@ -15,7 +15,7 @@ async function ready(app) {
 }
 
 test('the track switcher lists every track and opens and closes accessibly', async (t) => {
-  const app = await start(t);
+  const app = await start(t, { hash: '#PSA' });
   await ready(app);
   assert.equal(switcher(app).querySelectorAll('.track-option').length, registry.tracks.length);
   assert.equal(trigger(app).getAttribute('aria-label'), `Learning track: ${track('PSA').trackName}`);
@@ -36,7 +36,7 @@ test('the track switcher lists every track and opens and closes accessibly', asy
   app.click(trigger(app));
   pick(app, 'PSA');
   assert.ok(!menuOpen(app));
-  assert.equal(app.window.location.hash, '');
+  assert.equal(app.window.location.hash, '#PSA');
 });
 
 test('opening the track selector places its options immediately after the trigger in tab order', async (t) => {
@@ -61,10 +61,13 @@ test('switching track updates home, progress and the stored choice', async (t) =
   for (const id of ['PBA', 'CTFL', 'TESTIM']) {
     app.click(trigger(app));
     pick(app, id);
-    await app.waitFor(() => app.$('.qh-camp-title a')?.hash === '#modules/' + id, `home for ${id}`);
-    assert.equal(app.window.location.hash, `#${id}`);
-    app.click('.qh-camp-title a');
+    if (id === 'PBA') {
+      await app.find('.qh-camp-title a');
+      assert.equal(app.window.location.hash, '#PBA');
+      app.click('.qh-camp-title a');
+    }
     await app.find('#directory .mname');
+    assert.equal(app.window.location.hash, `#modules/${id}`);
     assert.equal(app.$$('#directory .mname').length, track(id).modules.length);
     assert.equal(trigger(app).getAttribute('aria-label'), `Learning track: ${track(id).trackName}`);
     await app.see(/modules mastered/, '.module-completion');
@@ -85,6 +88,7 @@ test('a deep link to another track moves the switcher with it', async (t) => {
 test('switching track inside Mock Exams reloads that track’s banks without leaving', async (t) => {
   const app = await start(t, { hash: '#mock' });
   await ready(app);
+  app.click(await app.find('[data-choose-track="PSA"]'));
   await app.find('.examcard');
   assert.equal(app.$$('.examcard').length, Object.keys(bank.PSA).length);
   app.click(trigger(app));
@@ -115,9 +119,7 @@ test('the theme button toggles, persists and is applied before first paint on th
 });
 
 test('a theme or progress change made in another tab is picked up', async (t) => {
-  // `#home` on purpose: with an empty hash home is not re-rendered (engine.js compares
-  // the missing track id, null, against '').
-  const app = await start(t, { hash: '#home' });
+  const app = await start(t, { hash: '#PSA' });
   await app.see('All modules');
   const external = (key, value) => {
     app.window.localStorage.setItem(key, value);

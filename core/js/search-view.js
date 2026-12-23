@@ -18,6 +18,8 @@
   var registryPromise = null;
   /** @type {HTMLElement | null} */
   var returnFocus = null;
+  var currentTrack = global.QuilynActiveTrackId ?? global.PegaStore?.state.activeTrack ?? '',
+    opening = 0;
 
   function loadRegistry() {
     if (registry && catalogue) return Promise.resolve(registry);
@@ -75,14 +77,7 @@
    * @param {string} query
    */
   function search(query) {
-    return global.QuilynLibrary
-      ? global.QuilynLibrary.search(
-          registry,
-          catalogue,
-          global.PegaStore ? global.PegaStore.state.activeTrack : '',
-          query,
-        )
-      : [];
+    return global.QuilynLibrary ? global.QuilynLibrary.search(registry, catalogue, currentTrack, query) : [];
   }
 
   /**
@@ -129,41 +124,44 @@
           );
         })
         .join('');
-
-    resultsEl.querySelectorAll('.pa-srch-item').forEach(function (a) {
-      a.addEventListener('click', function () {
-        hide();
-      });
-    });
   }
 
-  function show() {
+  /** @param {PegaSearchReturn} [restored] */
+  function show(restored) {
+    var started = ++opening;
+    currentTrack = restored?.track ?? global.QuilynActiveTrackId ?? global.PegaStore?.state.activeTrack ?? '';
     if (!overlay || overlay.style.display === 'none')
-      returnFocus = /** @type {HTMLElement | null} */ (document.activeElement);
-    if (overlay) {
-      overlay.style.display = 'flex';
-      global.QuilynRuntime.dialog(overlay, hide, 'Search learning content');
-      var inp = /** @type {HTMLInputElement | null} */ (overlay.querySelector('#pa-srch-input'));
-      if (inp) {
-        inp.value = '';
-        inp.focus();
-      }
-      var res = overlay.querySelector('#pa-srch-results');
-      if (res)
-        res.innerHTML =
-          '<div class="pa-srch-hint">Search modules, topics and concepts across all tracks. Your current track appears first.</div>';
-      loadRegistry()
-        .then(function () {
-          if (/** @type {HTMLElement} */ (overlay).style.display !== 'none' && res)
-            renderResults(/** @type {HTMLInputElement} */ (inp).value, res);
-        })
-        .catch(function () {
-          if (/** @type {HTMLElement} */ (overlay).style.display !== 'none' && res)
-            res.textContent = 'Search is unavailable. Check your connection and try again.';
-        });
-      return;
-    }
+      returnFocus = restored
+        ? document.getElementById('paSearchBtn')
+        : /** @type {HTMLElement | null} */ (document.activeElement);
+    if (!overlay) mount();
+    var dialog = /** @type {HTMLDivElement} */ (overlay);
+    var input = /** @type {HTMLInputElement} */ (dialog.querySelector('#pa-srch-input'));
+    var results = /** @type {HTMLElement} */ (dialog.querySelector('#pa-srch-results'));
 
+    dialog.style.display = 'flex';
+    global.QuilynRuntime.dialog(dialog, dismiss, 'Search learning content');
+    input.value = restored?.query || '';
+    renderResults(input.value, results);
+    input.focus();
+    loadRegistry()
+      .then(function () {
+        if (started !== opening) return;
+        renderResults(input.value, results);
+        if (!restored || input.value !== restored.query) return;
+        results.scrollTop = restored.offset;
+        Array.from(/** @type {NodeListOf<HTMLAnchorElement>} */ (results.querySelectorAll('.pa-srch-item')))
+          .find(function (link) {
+            return link.hash === restored.href && link.querySelector('.pa-srch-name')?.textContent === restored.title;
+          })
+          ?.focus({ preventScroll: true });
+      })
+      .catch(function () {
+        if (started === opening) results.textContent = 'Search is unavailable. Check your connection and try again.';
+      });
+  }
+
+  function mount() {
     overlay = document.createElement('div');
     overlay.id = 'pa-search-overlay';
     overlay.innerHTML =
@@ -179,40 +177,55 @@
       '</div>';
 
     document.body.appendChild(overlay);
-    global.QuilynRuntime.dialog(overlay, hide, 'Search learning content');
-    overlay.style.display = 'flex'; /* override CSS display:none on first mount */
-
     var input = /** @type {HTMLInputElement} */ (overlay.querySelector('#pa-srch-input'));
-    var resultsEl = /** @type {HTMLElement} */ (overlay.querySelector('#pa-srch-results'));
-
+    var results = /** @type {HTMLElement} */ (overlay.querySelector('#pa-srch-results'));
     overlay.addEventListener('click', function (e) {
-      if (e.target === overlay) hide();
+      if (e.target === overlay) dismiss();
     });
-    /** @type {HTMLElement} */ (overlay.querySelector('.pa-srch-close')).addEventListener('click', hide);
-
+    overlay.querySelector('.pa-srch-close')?.addEventListener('click', dismiss);
     input.addEventListener('input', function () {
       clearTimeout(/** @type {number} */ (debounceTimer));
       debounceTimer = setTimeout(function () {
-        renderResults(input.value, resultsEl);
+        renderResults(input.value, results);
       }, 140);
     });
+    results.addEventListener('click', function (event) {
+      var link = /** @type {HTMLAnchorElement | null} */ (
+        event.target instanceof Element ? event.target.closest('.pa-srch-item') : null
+      );
+      if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (link.hash && link.hash !== global.location.hash) {
+        /** @type {PegaSearchReturn} */
+        var state = {
+          source: global.location.hash,
+          query: input.value,
+          href: link.hash,
+          title: link.querySelector('.pa-srch-name')?.textContent || '',
+          offset: results.scrollTop,
+          track: currentTrack,
+        };
+        global.history.replaceState({ ...global.history.state, quilynSearch: state }, '');
+        hide();
+      } else dismiss();
+    });
+  }
 
-    input.focus();
-    loadRegistry()
-      .then(function () {
-        if (/** @type {HTMLElement} */ (overlay).style.display !== 'none') renderResults(input.value, resultsEl);
-      })
-      .catch(function () {
-        if (/** @type {HTMLElement} */ (overlay).style.display !== 'none')
-          resultsEl.textContent = 'Search is unavailable. Check your connection and try again.';
-      });
+  function dismiss() {
+    var entry = global.history?.state;
+    if (entry?.quilynSearch) {
+      var rest = { ...entry };
+      delete rest.quilynSearch;
+      global.history.replaceState(rest, '');
+    }
+    hide();
   }
 
   function hide() {
-    if (overlay) {
-      overlay.style.display = 'none';
-      global.QuilynRuntime.closeDialog(overlay);
-    }
+    if (!overlay || overlay.style.display === 'none') return;
+    opening++;
+    clearTimeout(/** @type {number} */ (debounceTimer));
+    overlay.style.display = 'none';
+    global.QuilynRuntime.closeDialog(overlay);
     if (returnFocus && returnFocus.isConnected) returnFocus.focus();
   }
 

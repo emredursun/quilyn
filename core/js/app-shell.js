@@ -55,20 +55,38 @@
   /* ── Nav active state ───────────────────────────────────────────────── */
   /** @param {QuilynShellMode} mode */
   function setNavActive(mode) {
-    document.querySelectorAll('.pa-nav a, .pa-nav .pa-nav-item').forEach(function (a) {
-      var href = (a.getAttribute('href') || '').toLowerCase();
-      var isHome = href === '#' || href === '#home' || href === 'index.html' || href === './' || href === '';
-      var isMock = href === '#mock' || href.indexOf('mock-exams') >= 0;
-      var isReview = href === '#review' || href.indexOf('review.html') >= 0;
-      var view = document.body.dataset.view || '';
-      var active =
-        (mode === 'lms' &&
-          ((view === 'folio' && href === '#shelf') ||
-            (isHome && ['directory', 'lesson', 'overview', 'path'].includes(view)))) ||
-        (mode === 'mock' && isMock) ||
-        (mode === 'review' && isReview);
+    var view = document.body?.dataset.view || '';
+    var area =
+      document.body?.dataset.area ??
+      (mode !== 'lms'
+        ? mode
+        : view === 'folio'
+          ? 'library'
+          : ['directory', 'lesson', 'overview', 'path', 'plan'].includes(view)
+            ? 'study'
+            : '');
+    var hash = global.location?.hash.toLowerCase().replace(/\/+$/, '') || '';
+    var childAssessment =
+      mode === 'mock'
+        ? document.querySelector('#mv-results:not(.v-hide), #mv-exam:not(.v-hide)')
+        : mode === 'review' && document.querySelector('#rv-session:not(.v-hide), #rv-summary:not(.v-hide)');
+    document.querySelectorAll('.pa-nav a[data-nav-area]').forEach(function (a) {
+      var active = a.getAttribute('data-nav-area') === area;
       a.classList.toggle('active', active);
-      if (active) a.setAttribute('aria-current', 'page');
+      if (!active) {
+        a.removeAttribute('aria-current');
+        return;
+      }
+      var exact =
+        view === 'folio' ||
+        view === 'path' ||
+        (a.getAttribute('href') === hash && view !== 'track-picker' && !childAssessment);
+      a.setAttribute('aria-current', exact ? 'page' : 'location');
+    });
+    document.querySelectorAll('.drawer-links a, .pa-topbar-tools a').forEach(function (a) {
+      var href = a.getAttribute('href')?.toLowerCase();
+      var exact = href === hash || (view === 'directory' && /^#modules(?:\/|$)/.test(href || ''));
+      if (exact) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
   }
@@ -92,7 +110,6 @@
   function enterLms() {
     currentMode = 'lms';
     setLmsChrome(true);
-    setNavActive('lms');
     document.title = 'Quilyn — Free Certification Exam Prep (ISTQB, Pega, Tosca & Testim)';
   }
 
@@ -105,7 +122,6 @@
 
     currentMode = 'mock';
     setLmsChrome(false);
-    setNavActive('mock');
     setCrumbs('Mock Exams');
     document.title = 'Mock Exams — Quilyn';
     contentEl.innerHTML = '<pega-mock-view></pega-mock-view>';
@@ -120,7 +136,6 @@
 
     currentMode = 'review';
     setLmsChrome(false);
-    setNavActive('review');
     setCrumbs('Smart Review');
     document.title = 'Smart Review — Quilyn';
     contentEl.innerHTML = '<pega-review-view>Loading Smart Review…</pega-review-view>';
@@ -169,11 +184,31 @@
     }
 
     patchNavHrefs();
+    /** @type {NodeListOf<HTMLAnchorElement>} */ (
+      document.querySelectorAll('.pa-nav [data-nav-area="mock"], .pa-nav [data-nav-area="review"]')
+    ).forEach(function (link) {
+      link.addEventListener('click', function (event) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+        if (
+          (currentMode === 'mock' || currentMode === 'review') &&
+          link.getAttribute('href') === location.hash &&
+          link.getAttribute('aria-current') === 'location' &&
+          !document.querySelector('[data-assessment-focus]:not(.v-hide)')
+        ) {
+          event.preventDefault();
+          global.QuilynShell.renderMode(currentMode);
+        }
+      });
+    });
+    global.addEventListener?.('quilyn-assessment-phase', function () {
+      if (currentMode) setNavActive(currentMode);
+    });
 
     /* Tear down the previous view before inserting its replacement. Custom
        element connection callbacks can run before the old node disconnects. */
     global.QuilynShell = {
       renderMode: function (mode) {
+        setNavActive(mode);
         if (global.MockView) global.MockView.unmount();
         if (global.ReviewView) global.ReviewView.unmount();
         var sidebar = getSidebar();

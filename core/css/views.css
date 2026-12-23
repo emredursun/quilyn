@@ -657,14 +657,14 @@ body:has(:is(#mv-lobby, #rv-lobby):not([hidden])):not(:has(:is(#mv-home, #rv-das
   padding: 24px 0;
   border-bottom: 1px solid var(--q-line);
 }
-body:has(:is(#mv-exam, #rv-session):not(.v-hide)) .pa-topbar {
+body:has([data-assessment-focus]:not(.v-hide)) .pa-topbar {
   display: none;
 }
-body:has(:is(#mv-exam, #rv-session):not(.v-hide)) {
+body:has([data-assessment-focus]:not(.v-hide)) {
   --pa-topbar-h: 0px;
   --bar-dock: 0px;
 }
-body:has(:is(#mv-exam, #rv-session):not(.v-hide)) #paContent {
+body:has([data-assessment-focus]:not(.v-hide)) #paContent {
   padding-top: 0;
 }
 @media (max-width: 860px) {
@@ -919,12 +919,38 @@ body:has(:is(#mv-exam, #rv-session):not(.v-hide)) #paContent {
   .pa-view .exam-action-toggle {
     display: inline-flex;
   }
+  #mv-exam[data-assessment-focus] .exambar {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  }
+  .exambar #mv-timer {
+    grid-column: 1;
+  }
+  .exambar #mv-pauseBtn {
+    grid-column: 2;
+  }
+  .exambar .prog {
+    grid-column: 3;
+  }
+  .exambar .ac {
+    grid-column: 4;
+  }
+  .exambar #mv-actionToggle {
+    grid-column: 5;
+  }
+  .exambar .exam-save-exit {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: start;
+  }
   #mv-actions,
   .pa-view .ac-label {
     display: none;
   }
   .exambar.actions-open #mv-actions {
     display: flex;
+    flex-wrap: wrap;
+    max-width: 100%;
     position: absolute;
     right: 0;
     top: 100%;
@@ -932,6 +958,14 @@ body:has(:is(#mv-exam, #rv-session):not(.v-hide)) #paContent {
     border: 1px solid var(--q-line);
     padding: 1rem;
     border-radius: var(--q-radius);
+  }
+  #mv-exam:not([data-assessment-focus]) #mv-actions {
+    display: flex;
+    position: static;
+    margin-inline-start: auto;
+  }
+  #mv-exam:not([data-assessment-focus]) .exam-navigator {
+    bottom: var(--bar-dock, 0px);
   }
 }
 @media (max-width: 600px) {
@@ -1037,11 +1071,17 @@ body:has(:is(#mv-exam, #rv-session):not(.v-hide)) #paContent {
 #mv-exam .exam-options {
   margin-bottom: 10px;
 }
-#mv-exam .exambar {
-  top: 0;
+@media (min-width: 861px) {
+  #mv-exam:not([data-assessment-focus]) .exambar {
+    top: var(--bar-h, 76px);
+  }
+}
+#mv-exam:not([data-assessment-focus]) :is(#mv-actionToggle, #jl-flag) {
+  display: none;
 }
 #mv-examTitle {
   margin-block: 0 6px;
+  font: inherit;
 }
 #mv-exam .exam-sources {
   float: right;
