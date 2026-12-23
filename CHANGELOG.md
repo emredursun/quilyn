@@ -17,6 +17,10 @@
 - A small structured logger for load, storage and service worker failures.
 
 ### Changed
+- Checked the signed-in Tricentis Academy outlines and compared the local TDS transcripts
+  and workbooks against all 19 TDS lessons. Clarified version-specific behavior and updated
+  Tosca and Testim study guides and practice feedback. The ten unresolved Testim question
+  records remain unchanged.
 - Reviewed the remaining 11 certification preparation tracks and refreshed their applied
   exercises and practice feedback. The curriculum reports map the official references and
   describe the evidence available for restricted Academy material.

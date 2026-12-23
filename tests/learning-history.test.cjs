@@ -2103,7 +2103,7 @@ test('TDS1 introduction requires recalculation and avoids guaranteed test comple
     assert.deepEqual(Object.keys(q.optionExplanations).sort(), ['A', 'B', 'C', 'D']);
   });
   assert.match(d.practiceQuiz[2].options.find((o) => o.id === 'B').text, /recalculate.*restart Tosca/);
-  assert.match(d.studyGuide[0].elements[0].text, /not a transcript/);
+  assert.match(d.studyGuide[0].elements[0].text, /Academy outline identifies Tosca 12\.x.*2026\.1 documentation/);
   assert.doesNotMatch(
     JSON.stringify(d),
     /only fails for one reason|roll up automatically|10 lessons, using the DemoWebShop/,
@@ -4274,7 +4274,7 @@ test('Testim CLI coding review scopes database setup and explicitly documented a
   );
   assert.match(
     d.studyGuide[1].elements[1].text,
-    /recording was unavailable.*rather than certifying every action variant/,
+    /Academy summary describes a CLI action example.*explicitly names CLI Validation/,
   );
 });
 
