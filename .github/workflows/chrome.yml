@@ -1,0 +1,22 @@
+name: Quilyn v264 production Chrome verification
+on:
+  push:
+    branches:
+      - qa/quilyn-v264-live
+permissions:
+  contents: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-save playwright@1.65.1
+      - run: node verify.cjs
+        env:
+          QUILYN_RELEASE: 9c5afc15b9d9d9c2195753e51db5816df5a80cb5
