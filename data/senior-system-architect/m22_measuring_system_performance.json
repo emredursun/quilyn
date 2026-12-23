@@ -4,17 +4,17 @@
   "moduleUrl": "https://academy.pega.com/module/measuring-system-performance/v8/in/92306",
   "moduleQuizUrl": "https://academy.pega.com/module/measuring-system-performance/v8/quiz/in/92306",
   "learningObjectives": [
-    "Select and justify performance testing tools in a business scenario.",
-    "Select and justify the performance analyzer (pal) in a business scenario.",
-    "Select and justify the database trace in a business scenario.",
-    "Select and justify performance profiler tool in a business scenario.",
-    "Select and justify pega diagnostic center introduction in a business scenario."
+    "Choose a performance tool by scope and select a baseline and repeatable follow-up measurement.",
+    "Collect and compare PAL readings for a requestor, then distinguish first-use assembly and other dominant costs.",
+    "Capture a targeted Database Trace and prioritize evidence by the time and frequency of database operations.",
+    "Use Profiler outputs to distinguish a costly called rule from local CPU work or elapsed waiting time.",
+    "Use PDC to connect operational events with release regressions and choose between proactive trends and session diagnostics."
   ],
-  "estTime": "20–35 min + practice",
+  "estTime": "35 min + quiz",
   "examDomain": "System Administration",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-10-01",
-  "reviewScope": "Official topic comparison and original-question editorial review; not vendor endorsement.",
+  "sourceReviewedOn": "2026-12-23",
+  "reviewScope": "Compared each versioned Pega Academy topic with the lesson for Pega Platform ’25. Added original worked examples and retrieval practice. Reviewed the existing quiz keys and rationales.",
   "topics": [
     {
       "title": "Performance testing tools",
@@ -43,12 +43,52 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Measure a reproducible operation before changing configuration. PAL summarizes requestor resource consumption; Database Trace examines SQL; Performance Profiler traces procedural rule execution; PDC aggregates runtime health. Choose the tool for the evidence required."
+          "term": "Performance testing tools",
+          "description": "An order-entry screen delays call-center staff every time they submit a return. A measured baseline helps you tell whether the Pega server, the database, or an external system consumes the time before you change the design."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Question",
+            "Tool",
+            "Evidence"
+          ],
+          "rows": [
+            [
+              "Where does one session spend resources?",
+              "Performance Analyzer (PAL)",
+              "Existing requestor-session counters broken down by elapsed time, CPU, and counts."
+            ],
+            [
+              "Which database operation was slow?",
+              "Database Trace",
+              "SQL and other database events with timings and context."
+            ],
+            [
+              "Which rule step or called rule consumed time?",
+              "Performance Profiler",
+              "Execution sequence and CPU and elapsed times for activity steps, When rules, and Data Transforms."
+            ],
+            [
+              "Does this issue repeat across applications or releases?",
+              "Pega Diagnostic Center (PDC)",
+              "Aggregated alerts, health signals, guardrail findings, and trends."
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: For a slow address form, first capture PAL around opening that form. If database time dominates, narrow the investigation with Database Trace rather than collecting every available trace."
+          "text": "Open PAL, Database Trace, and Profiler from the Performance landing page or the toolbar’s Performance tool. Establish a scoped PAL baseline for the slow action and identify the category that dominates. Database time calls for detailed database evidence. Heavy processing in a rule path calls for a Profiler capture alongside PAL. For recurring issues, use PDC to identify when and where to reproduce them."
+        },
+        {
+          "type": "text",
+          "text": "Define your workload before comparing measurements. For the return action, use the same test order size, same path through the case, and the same warm or cold state. Make a change against one measured bottleneck, then repeat the same action and check both elapsed time and the relevant resource metric."
+        },
+        {
+          "type": "exercise",
+          "title": "Choose the next instrument",
+          "prompt": "A test return is slow. PAL shows database time of 1.8 s out of 2.2 s, and PDC reports that the operation became slower after the last release. Which measurement gets you to the next design decision?",
+          "solution": "Use a short Database Trace in a test environment to identify the SQL or database operation contributing that time. Keep PAL as the before-and-after baseline and use PDC to see whether the production pattern improves after deployment."
         },
         {
           "type": "links",
@@ -68,12 +108,55 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "PAL uses continuously collected statistics with little additional collection cost. Reset before a focused scenario and take incremental readings around individual interactions. DELTA readings isolate changes; TOTAL reflects accumulated work. Compare equivalent warm/cold runs rather than unrelated totals."
+          "term": "The Performance Analyzer (PAL)",
+          "description": "When a return screen is slower for the first customer after deployment, PAL helps separate initial rule assembly from the resources consumed during ordinary repeated use. PAL reads statistics Pega already gathers for a single requestor session."
         },
         {
           "type": "text",
-          "text": "Worked example: Reset PAL, open the lookup form, add a reading, submit it and add another reading. Compare the expensive DELTA with the same scenario after optimization."
+          "text": "In Dev Studio, open Configure > System > Performance or use the toolbar. PAL is also available for Constellation diagnostics from the user web portal. If measuring routine response, run the path once to warm up rule assembly. Use Reset Data to set a fresh baseline, perform one target action, and click Add Reading. Mark each action as you add readings. Use Save Data to export measurements."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Reading or metric",
+            "How to read it"
+          ],
+          "rows": [
+            [
+              "INIT",
+              "The first measurement taken by the tool. Reset if it includes substantial earlier activity."
+            ],
+            [
+              "DELTA",
+              "Metrics accumulated since the preceding INIT or DELTA reading."
+            ],
+            [
+              "TOTAL",
+              "Cumulative results since session start or the last reset."
+            ],
+            [
+              "RA Elapsed and RA CPU",
+              "Cost of assembling rules. A large one-time first-use assembly (FUA) can dominate a cold measurement."
+            ],
+            [
+              "RDB I/O Elapsed and Connect Elapsed",
+              "Use the former for SQL time against the PegaRULES database and the latter for waits on Connect rules for external systems. RDB I/O excludes Connect SQL executions."
+            ],
+            [
+              "Elapsed, CPU, Count",
+              "Elapsed includes processing time and waiting. CPU measures processor time. Count tells how often an operation occurred."
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Click a reading for details and select the relevant DX API session or Studio interaction. If a click takes 2.6 seconds with 1.9 spent on RA Elapsed and a warm repeat takes 0.7 seconds, report the cold-start effect separately. For a steady-state baseline, compare repetitions with the same warm-up procedure."
+        },
+        {
+          "type": "exercise",
+          "title": "Find the cost of the second click",
+          "prompt": "After reset, you add one reading for Open return and a second after Submit return. TOTAL for both shows 2.9 seconds. The second DELTA is 1.1 seconds, with Connect Elapsed of 0.9 and CPU of 0.1. What do you investigate?",
+          "solution": "Use the second DELTA for Submit return. The small CPU time and large Connect Elapsed point toward the connector and its external response. Correlate that call’s behavior before changing server processing."
         },
         {
           "type": "links",
@@ -93,12 +176,47 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Database Trace records database operations, timings and related details. Use targeted short traces because collection adds overhead. Investigate expensive queries and commits in context; stack traces add further cost and should be collected only when needed."
+          "term": "The Database Trace",
+          "description": "PAL indicates that a supplier search is spending time on the database. Database Trace shows the SQL operations, database and BLOB events, cache statistics, and timings associated with the requestor’s session."
         },
         {
           "type": "text",
-          "text": "Worked example: Trace one slow search, stop immediately, sort by elapsed time and inspect the most expensive statement's predicate and execution plan."
+          "text": "Use a suitable non-production environment. In Trace Options, enable only the events that address the question. Stack traces add significant cost, so request one only when the caller context is needed. Use the Play control, reproduce the slow action, then Stop. Choose the thread for the target process and download its tab-delimited data."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Trace field",
+            "What to look for"
+          ],
+          "rows": [
+            [
+              "Time(s)",
+              "Elapsed duration of the operation. Start with high-cost events, then check repeated lower-cost operations."
+            ],
+            [
+              "Operation",
+              "The kind of database event, for example a prepared statement, a readBlob, or a writeBlob."
+            ],
+            [
+              "Size",
+              "Number of returned rows or BLOB size, depending on the operation."
+            ],
+            [
+              "Note and SQL",
+              "The described operation and, where available, the executed statement."
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Suppose a search shows a prepared statement at 1.1 seconds and repeated BLOB reads at 0.09 seconds each. Open the longest statement and inspect the query and returned rows. Also count the BLOB reads, since 20 such reads would contribute 1.8 seconds together. The sequence and operation counts help decide whether to optimize one query or investigate repeated retrieval."
+        },
+        {
+          "type": "exercise",
+          "title": "Explain the capture plan",
+          "prompt": "A search is slow only after expanding one panel. The trace output contains two unrelated threads and thousands of events. How would you obtain evidence specifically for the expansion?",
+          "solution": "Repeat the capture in a suitable test environment, keep only relevant trace events and omit expensive stack tracing unless necessary. Start just before expanding, stop right afterward, download the correct process thread, and inspect elapsed time and repeated operations in that interval."
         },
         {
           "type": "links",
@@ -118,12 +236,47 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Performance Profiler records activities, Data Transforms and When rule execution. It adds substantial overhead. Start, reproduce, stop and analyze; separate inclusive time from time excluding called children to avoid double-counting cost."
+          "term": "Performance Profiler",
+          "description": "An eligibility activity executes several Data Transforms and When conditions. PAL indicates the request uses too much time, and Profiler identifies the specific execution path. It records activities, Data Transforms, and When rules during a requestor’s session across its threads and rulesets."
         },
         {
           "type": "text",
-          "text": "Worked example: Profile a suspected mapping activity, then compare its own CPU time with the time spent in called processing. Do not add both inclusive totals as if they were independent."
+          "text": "From Performance tools, start the Profiler just before reproducing the action, then stop as soon as the action finishes. Profiling adds substantial overhead. Analyze the results afterward, using the downloadable CSV if helpful. A single requestor is the usual scope for reproduction. Node-wide profiling is available when you need an overall view."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Profiler column",
+            "How it identifies cost"
+          ],
+          "rows": [
+            [
+              "Sequence, Interaction, Activity, Caller",
+              "Reconstruct which rule ran, which interaction contains it, and which rule called it. Use the interaction number to correlate with PAL."
+            ],
+            [
+              "Step and Method Name or When Result",
+              "Identify the activity step and method, the When outcome (step W), or a Data Transform (step M)."
+            ],
+            [
+              "Total CPU and CPU Time Without Children",
+              "Compare processor time including called work with processor time for the step itself."
+            ],
+            [
+              "Total Wall Time and Wall Time Without Children",
+              "Compare elapsed time including called work with local elapsed time. Wall time includes waits that may come from databases or external resources."
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "A call step showing 1.50 s total wall and 0.02 s wall without children directs attention to its callees. If a callee’s wall time is much higher than CPU, look for waits using PAL categories and other diagnostics. Adding inclusive times on parent and child rows counts the child’s time twice."
+        },
+        {
+          "type": "exercise",
+          "title": "Choose the next rule to inspect",
+          "prompt": "Step 5 in an activity uses 0.80 s of total CPU and 0.06 s of CPU without children. The nested mapping rule uses 0.71 s CPU. Where do you focus, and which column would signal expensive local processing in step 5?",
+          "solution": "Focus on the nested mapping rule. Its processor use largely accounts for the parent’s inclusive figure. A high CPU Time Without Children for step 5 would support investigating the parent step itself."
         },
         {
           "type": "links",
@@ -143,12 +296,43 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Pega Diagnostic Center provides aggregated application health, alerts and trends. Correlate events for the same time and interaction, prioritize recurring issues, and confirm improvements after a change. Monitoring evidence supports diagnosis but does not automatically repair every application defect."
+          "term": "Pega Diagnostic Center (PDC)",
+          "description": "A release appears stable on the day it goes live, but portal response times climb during the weekly volume peak. Pega Diagnostic Center is a Pega Cloud service that collects and aggregates Pega-specific events and health data across reporting environments, including on-premises environments."
         },
         {
           "type": "text",
-          "text": "Worked example: A deployment increases repeated slow-query alerts. Correlate the deployment time and affected interaction, diagnose the query and verify that the event rate drops after correction."
+          "text": "PDC processes diagnostic data such as alerts, health pulses, exceptions, and guardrail findings to present trends and issues. Application telemetry flows toward PDC. PDC works with performance metadata and has a username exception to its sensitive-data exclusions. If usernames themselves are sensitive, operator ID encryption is available."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Stage",
+            "What to do with PDC evidence"
+          ],
+          "rows": [
+            [
+              "Development and test",
+              "Identify recurring performance issues and establish a baseline with representative traffic."
+            ],
+            [
+              "Release readiness",
+              "Compare key health measures and event trends with the baseline before moving to the next environment."
+            ],
+            [
+              "Production operations",
+              "Watch trends and group events from the same time and interaction. Reproduce in a focused session when a detailed measurement is needed."
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "For the weekly peak, correlate connection waits, exceptions, and the interaction affected. Grouping by release and affected interaction makes it easier to distinguish a single outlier from a new pattern. Share the event context with the team, then use PAL or a focused trace to investigate the relevant code or database calls."
+        },
+        {
+          "type": "exercise",
+          "title": "Prioritize evidence across releases",
+          "prompt": "A dashboard shows one slow interaction in test. Production shows the same alert type recurring after the latest deployment, on multiple nodes, with a related connection alert. Which evidence should drive the investigation?",
+          "solution": "Use PDC to compare the production trend against the pre-release baseline and group the related events by interaction and time. The recurring pattern and accompanying connection alert identify a concrete interaction to reproduce. Use session tools to measure the relevant call before changing configuration."
         },
         {
           "type": "links",
@@ -164,21 +348,11 @@
       "sectionId": "topic-5"
     },
     {
-      "sectionTitle": "Apply and explain",
+      "sectionTitle": "Run a before-and-after investigation",
       "elements": [
         {
-          "type": "list",
-          "title": "Training environment checklist",
-          "items": [
-            "Implement the worked example in a training application; use synthetic data.",
-            "Test the expected path and at least one failure or boundary condition.",
-            "Explain why the alternative mechanism would not meet the requirement.",
-            "Revisit incorrect answers in Smart Review rather than memorizing option positions."
-          ]
-        },
-        {
-          "type": "note",
-          "text": "These notes target the '25 exam. Shared Academy pages may show newer labels with '25 applicability; verify screens in your training environment."
+          "type": "text",
+          "text": "A slow return form shows a database-heavy PAL DELTA. Use a short database capture to identify the expensive event. Change one relevant design choice, repeat the same requestor action, and compare the PAL interval and PDC trends after deployment."
         }
       ],
       "sectionId": "topic-6"
@@ -186,14 +360,29 @@
   ],
   "examPitfalls": [
     {
-      "title": "Tool mismatch",
-      "trapDescription": "Profiler identifies every network and SQL root cause alone.",
-      "bestPractice": "Use PAL to narrow the cause, then the relevant detailed tool."
+      "title": "Same tool for every slow screen",
+      "trapDescription": "A detailed trace is started without first determining the source of the resource cost.",
+      "bestPractice": "Use scoped PAL readings for the baseline, select a detailed trace based on the dominant metric, and measure the same business action again after the change."
     },
     {
-      "title": "Tracing cost",
-      "trapDescription": "Run detailed tracing indefinitely on live traffic.",
-      "bestPractice": "Scope collection and stop it promptly."
+      "title": "First use mistaken for steady state",
+      "trapDescription": "A cold run’s TOTAL is compared to a warm run’s isolated DELTA.",
+      "bestPractice": "Match the interval and warm-up state. Use focused DELTA rows and inspect RA metrics when measuring first-use assembly."
+    },
+    {
+      "title": "Trace left running",
+      "trapDescription": "Database Trace is treated as passive monitoring and left on through unrelated work.",
+      "bestPractice": "Capture one reproducible action in a suitable test environment, stop promptly, and analyze the output for the corresponding thread."
+    },
+    {
+      "title": "Inclusive time counted twice",
+      "trapDescription": "A parent activity row and the child it calls are added together as if each row measures independent work.",
+      "bestPractice": "Use Without Children columns to isolate local costs, then follow Caller and Sequence to attribute nested processing."
+    },
+    {
+      "title": "One event used as a complete diagnosis",
+      "trapDescription": "A single alert is taken as the cause of the system-wide regression.",
+      "bestPractice": "Use PDC to correlate events across the same interaction and time, then verify the suspected component using a focused measurement."
     }
   ],
   "practiceQuiz": [
@@ -493,28 +682,65 @@
         "D": "A user's Field Value list does not provide operational trend evidence."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M22-Q9",
+      "type": "single-select",
+      "scenario": "The first run of an invoice screen after deployment takes six seconds, with four seconds in RA Elapsed. The team must measure warm response time for the same action. Which measurement plan fits?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Run the invoice path once, reset PAL, then collect a DELTA for the repeated action"
+        },
+        {
+          "id": "B",
+          "text": "Reset PAL and add one TOTAL after running the invoice path for the first time on another fresh node"
+        },
+        {
+          "id": "C",
+          "text": "Use the startup INIT row as the warm measurement"
+        },
+        {
+          "id": "D",
+          "text": "Use the first run’s Total CPU as the warm response time"
+        }
+      ],
+      "correctOptions": [
+        "A"
+      ],
+      "rationale": "RA Elapsed measures rule assembly. Warm the path, reset the baseline, and reproduce the same interaction so the DELTA measures the steady-state action.",
+      "hint": "Resetting counters and warming a rule path are different operations.",
+      "sourceUrl": "https://academy.pega.com/topic/performance-analyzer-pal/v7/in/92306/94071",
+      "lessonSection": "topic-2",
+      "optionExplanations": {
+        "A": "The preparatory run allows first-use rule assembly to occur. A fresh DELTA isolates the warm interaction.",
+        "B": "A reset clears the readings. It does not run first-use assembly before the measurement.",
+        "C": "INIT is the first tool reading and does not isolate a repeated invoice action.",
+        "D": "CPU is processor time. Warm elapsed time needs a measurement of a warm run and includes waits."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
       "key": "Performance testing tools",
-      "value": "Measure a reproducible operation before changing configuration. PAL summarizes requestor resource consumption; Database Trace examines SQL; Performance Profiler traces procedural rule execution; PDC aggregates runtime health. Choose the tool for the evidence required."
+      "value": "PAL measures the session. Database Trace follows database events. Profiler follows rule execution. PDC shows recurring patterns."
     },
     {
       "key": "The Performance Analyzer (PAL)",
-      "value": "PAL uses continuously collected statistics with little additional collection cost. Reset before a focused scenario and take incremental readings around individual interactions. DELTA readings isolate changes; TOTAL reflects accumulated work. Compare equivalent warm/cold runs rather than unrelated totals."
+      "value": "Reset and label deliberate readings. DELTA isolates a measured action. Use resource categories and consistent warm-up to make comparisons meaningful."
     },
     {
       "key": "The Database Trace",
-      "value": "Database Trace records database operations, timings and related details. Use targeted short traces because collection adds overhead. Investigate expensive queries and commits in context; stack traces add further cost and should be collected only when needed."
+      "value": "Trace options limit the data. A short capture provides SQL, operation counts, return sizes, and timings for the relevant requestor thread."
     },
     {
       "key": "Performance Profiler tool",
-      "value": "Performance Profiler records activities, Data Transforms and When rule execution. It adds substantial overhead. Start, reproduce, stop and analyze; separate inclusive time from time excluding called children to avoid double-counting cost."
+      "value": "Profiler shows what ran in the interaction. Total includes children. Without Children isolates local CPU or wall time."
     },
     {
       "key": "Pega Diagnostic Center introduction",
-      "value": "Pega Diagnostic Center provides aggregated application health, alerts and trends. Correlate events for the same time and interaction, prioritize recurring issues, and confirm improvements after a change. Monitoring evidence supports diagnosis but does not automatically repair every application defect."
+      "value": "PDC aggregates Pega health signals across the lifecycle. Compare with a baseline, correlate related events, and reproduce the affected path."
     }
   ]
 }

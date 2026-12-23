@@ -15,7 +15,7 @@ A free, offline-capable study app for IT certification exams — **ISTQB CTFL v4
 | ISTQB Certified Tester Foundation Level (CTFL v4.0) | 6 chapters · 64 objectives · 128 topic questions | 26/40 pass · 60 min · 6 × 40-question original mocks |
 | Pega Certified Business Architect (PCBA) | 19 modules | 65% pass · 90 min |
 | Pega Certified System Architect (PCSA) | 48 modules | 65% pass · 90 min |
-| Pega Certified Senior System Architect (PCSSA ’25) | 25 modules · 203 practice questions | 70% pass · 90 min · 3 × 60-question practice mocks |
+| Pega Certified Senior System Architect (PCSSA ’25) | 25 Academy-aligned modules + 1 applied review | 70% pass · 90 min · 3 × 60-question practice mocks |
 | Tricentis Tosca Automation Specialist Level 1 (AS1) | 10 sections | practice + reference |
 | Tricentis Tosca Automation Specialist Level 2 (AS2) | 10 sections | practice + reference |
 | Tricentis Tosca API Testing | 14 sections | practice + reference |
@@ -165,7 +165,7 @@ Quilyn is an independent, unofficial study aid created by a learner, for learner
 
 ### Senior System Architect learning approach
 
-The initial SSA section covers 18 official topics with concise decision rules, worked examples, common confusions, recall prompts and 48 original scenario questions. Smart Review reuses these questions for spaced retrieval and confidence feedback. Sources are linked at topic and question level. The section targets the ’25 exam; some shared Academy pages now display ’26 while also applying to ’25. Full SSA mock exams will be added after all six exam domains are covered.
+The PCSSA preparation track follows the Platform ’25 mission and exam. Work through [69 topic lessons](docs/reports/pcssa-25-topics.md). Predict the outcome of each exercise before revealing the solution, then use **Mission review and applied practice** to make and verify design decisions across the six exam domains. Smart Review brings back questions for spaced practice. The [coverage map](docs/reports/pcssa-25-coverage.md) links the lessons to the exam objectives and to Pega Academy's hands-on challenges.
 
 ### ISTQB Foundation preparation
 

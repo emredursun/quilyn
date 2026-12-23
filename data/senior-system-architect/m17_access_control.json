@@ -4,17 +4,17 @@
   "moduleUrl": "https://academy.pega.com/module/access-control/v4/in/92306",
   "moduleQuizUrl": "https://academy.pega.com/module/access-control/v4/quiz/in/92306",
   "learningObjectives": [
-    "Select and justify role-based access control (rbac) in a business scenario.",
-    "Select and justify permission inheritance and dependent roles in a business scenario.",
-    "Select and justify attachment categories in a business scenario.",
-    "Select and justify attribute-based access control (abac) security model in a business scenario.",
-    "Select and justify client-based access control in a business scenario."
+    "Trace sign-in from an Operator ID to the active Access Group and configure a role permission for a protected action.",
+    "Resolve a permission across parent classes and ordered dependent roles, then choose the narrowest class override.",
+    "Configure category-level and individual attachment controls and predict an action’s outcome for a given user.",
+    "Define an ABAC condition and policy for a row or property, and evaluate their interaction with inheritance and RBAC.",
+    "Map a client data request through the request management application and choose the CBAC rules for each storage class."
   ],
-  "estTime": "20–35 min + practice",
+  "estTime": "40 min + quiz",
   "examDomain": "Security",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-10-01",
-  "reviewScope": "Official topic comparison and original-question editorial review; not vendor endorsement.",
+  "sourceReviewedOn": "2026-12-23",
+  "reviewScope": "Compared each versioned Pega Academy topic with the lesson for Pega Platform ’25. Added original worked examples and retrieval practice. Reviewed the existing quiz keys and rationales.",
   "topics": [
     {
       "title": "Role-based access control (RBAC)",
@@ -43,12 +43,51 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Authentication establishes identity; authorization determines allowed operations. An Access Group selects application access and roles. RBAC assigns capabilities through roles, Access of Role to Object rules and privileges. Hiding a button alone is not server authorization."
+          "term": "Role-based access control (RBAC)",
+          "description": "A medical-supply distributor lets every purchasing clerk open orders, but only designated approvers may release funds. RBAC assigns permissions to roles so the company can change who approves orders by changing role membership."
         },
         {
           "type": "text",
-          "text": "Worked example: A service representative can update customer requests, while a supervisor role has a separate approval privilege. Check direct action calls as well as portal visibility."
+          "text": "Authentication establishes the operator’s identity. Authorization determines the application, portal, records, and actions available for that identity. At sign-in, Pega uses the default Access Group on the Operator ID to open that group’s application in its default portal. The operator can belong to several groups, with one active at any time."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Record",
+            "Question it answers"
+          ],
+          "rows": [
+            [
+              "Access Group",
+              "Which application, default portal, and Access Roles apply in this context?"
+            ],
+            [
+              "Access Role",
+              "Which access records make up a set of responsibilities?"
+            ],
+            [
+              "Class and Access of Role to Object (ARO)",
+              "Which family of records is protected, and which permissions does the role have for that class?"
+            ],
+            [
+              "Privilege and protected Rule",
+              "Which specific behavior requires a privilege granted to a role?"
+            ],
+            [
+              "Access Deny",
+              "Which access should be explicitly restricted under a condition?"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "In the distributor’s purchasing application, grant the order reviewers class-level access to open orders. Grant the release privilege to the approver role and require it on the release rule. A clerk’s ability to open the case or receive an assignment in a shared queue gives them neither that privilege nor the right to release funds."
+        },
+        {
+          "type": "exercise",
+          "title": "Trace a context switch",
+          "prompt": "Morgan uses the Purchasing Access Group to approve orders. A second Access Group opens the Supplier Portal and has only a viewer role. While Morgan is in the Supplier Portal, which group and record determine whether the release privilege is available?",
+          "solution": "The active Supplier Portal Access Group determines the available roles. Check those roles and their ARO privilege grants for the protected Rule. Morgan’s authenticated identity stays the same when the application context changes."
         },
         {
           "type": "links",
@@ -68,12 +107,47 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Dependent roles reuse standard permissions while allowing targeted overrides. Parent-class permissions can be inherited by child classes. Inspect explicit grants/denials and dependent-role order; do not treat permission inheritance as an unconditional union of all permissions."
+          "term": "Permission inheritance and dependent roles",
+          "description": "Two kinds of reuse reduce the number of access rules to maintain. Class inheritance lets permissions set on a parent class apply to child classes. Dependent roles let an application role inherit permissions from one or more other Access Roles."
         },
         {
           "type": "text",
-          "text": "Worked example: Start from the standard user role and override only the permission needed for a specialized case class. Test both the explicit override and inherited operations."
+          "text": "Pega creates administrator, author, manager, and user roles for a new application. The author role, for example, commonly depends on PegaRULES:SysAdm4 for developer permissions. PegaRULES:User1 and User4 express different user capabilities, and PegaRULES:WorkMgr4 provides work-manager capabilities, including access to delegated rules. Open the Access Role Name record and use Manage dependent roles to review the references and their order."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Requirement",
+            "Configuration"
+          ],
+          "rows": [
+            [
+              "Every child case in a business family needs the same exception",
+              "Customize the role’s ARO at the parent shared by those cases."
+            ],
+            [
+              "Only one child case needs the exception",
+              "Customize the role’s ARO on that child class."
+            ],
+            [
+              "Default permissions already meet the requirement",
+              "Use the standard dependent role without a matching local override."
+            ],
+            [
+              "Two dependent roles disagree",
+              "Check the order. The first relevant dependent ARO that explicitly grants or denies the permission ends that lookup."
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "A billing analyst role can inherit routine access from a standard role and have a local ARO that grants report access on Work-Billing-Refund. A matching local permission takes precedence over dependent roles. Future changes to the corresponding dependent ARO do not replace the local override, so keep its scope deliberate."
+        },
+        {
+          "type": "exercise",
+          "title": "Predict the role result",
+          "prompt": "The Refund Analyst role has no local ARO for Refund. Its first dependent role explicitly denies deletion and its second explicitly grants it. What happens for this role? Where would you put a valid exception for only Refund cases?",
+          "solution": "The first relevant explicit result denies deletion. If the business genuinely requires an exception, configure the Refund Analyst ARO on the Refund class. A parent-class override would reach other billing cases."
         },
         {
           "type": "links",
@@ -93,12 +167,43 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Attachment categories organize documents and restrict attachment actions through privileges, When conditions and applicable team constraints. All configured When conditions must be true; at least one required privilege must be held. Use When rules for category conditions, not Access When rules."
+          "term": "Attachment categories",
+          "description": "A warranty case can contain a product photo for repair staff and a bank-account statement for payment staff. An attachment category labels the material, defines permitted content, and controls actions on attachments in the category."
         },
         {
           "type": "text",
-          "text": "Worked example: Keep incident photos and restricted financial documents in separate categories. Grant read access to the intended role and verify create/edit/delete independently."
+          "text": "Choose allowed types from file, note, screenshot, URL, and correspondence. On the attachment category record’s Security tab, configure the privileges and When rules that apply to each action. For an action, every applicable When rule must return true. The operator must meet any team requirement and hold at least one of the configured privileges when privileges are required. The standard Never When rule can deny an action consistently."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Business requirement",
+            "Where to configure it"
+          ],
+          "rows": [
+            [
+              "Payment staff can view statements, and deletion is allowed only while the case is open",
+              "Use the category’s view and delete action restrictions with the appropriate privilege and condition."
+            ],
+            [
+              "Only the assigned investigation work groups may open this one statement",
+              "Enable attachment-level security on the category. When uploading, specify the authorized work groups for that item."
+            ],
+            [
+              "The category should accept documents but no external links",
+              "Allow File content and leave URL outside the allowed types."
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Test Add, View, and Delete individually. A documents officer who holds DeleteStatement still fails a Delete check when a configured When rule rejects closed cases. For an individually restricted statement, test a member and a nonmember of its chosen work groups."
+        },
+        {
+          "type": "exercise",
+          "title": "Read the attachment policy",
+          "prompt": "Viewing is allowed for the Payroll team when the case is active and the viewer holds either BenefitsRead or PayrollRead. Dana is on the team and holds PayrollRead, but the case has closed. Can Dana view it? What changes if the case is reopened?",
+          "solution": "The active-case condition fails at closure. When the case is reopened, Dana meets the category’s team, condition, and at-least-one-privilege requirements. Any additional item-specific access restriction still applies."
         },
         {
           "type": "links",
@@ -118,12 +223,51 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "ABAC supplements RBAC by comparing operator and object attributes for granular access. An Access Control Policy identifies the controlled action; an Access Control Policy Condition expresses the decision logic. Evaluate row and property restrictions in every relevant access path."
+          "term": "Attribute-based access control (ABAC)",
+          "description": "Investigators may share one role while having different security clearances. ABAC compares the operator’s attributes with those of the target case, report, or property and narrows access within that population."
         },
         {
           "type": "text",
-          "text": "Worked example: Only investigators whose region matches a case may read it. Compare operator region and case region in a policy condition, then apply the read policy."
+          "text": "First choose the attributes. For an investigator, map a clearance from the identity provider into the operator record or a requestor-scoped Data Page. Give the case its own clearance property. A Policy Condition (Rule-Access-PolicyCondition) holds the filters and their logic, optionally with filter sets selected by Access When rules. An Access Control Policy (Rule-Access-Policy) names the protected action and uses the condition. Comparison values must come from requestor properties or requestor-scoped Data Pages. An encrypted field cannot be used as an attribute."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Policy action",
+            "Effect to recognize"
+          ],
+          "rows": [
+            [
+              "Read",
+              "Controls opening cases and seeing case data in lists, reports, and searches."
+            ],
+            [
+              "Discover",
+              "Exposes limited, developer-defined information if Read fails and Discover criteria pass."
+            ],
+            [
+              "Update or Delete",
+              "Restricts creation/updates or deletion to cases that satisfy the corresponding policy."
+            ],
+            [
+              "PropertyRead",
+              "Limits visibility of specified property values."
+            ],
+            [
+              "PropertyEncrypt",
+              "Encrypts listed properties. The UI can display decrypted values unless visibility is restricted separately."
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "For numeric clearance, use top-level numeric properties on the operator and case and test operator clearance ≥ case clearance. A string can test one label, and string-list comparisons such as One of and All of cover alternatives and combinations. Conditions from all applicable inherited policies must pass. RBAC also has to allow the action, so a passed ABAC test never supplies a missing RBAC grant."
+        },
+        {
+          "type": "exercise",
+          "title": "Evaluate three gates",
+          "prompt": "A case requires clearance 2 and region West. The operator has clearance 3 and region East and has RBAC Read permission. A parent policy requires matching regions. Can the operator open the case? What would allow a limited entry in a result list?",
+          "solution": "No. The clearance passes, but the inherited Region condition fails. Configure an appropriate Discover policy and define which limited information may be visible when Read fails, subject to the applicable access rules."
         },
         {
           "type": "links",
@@ -143,12 +287,47 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "CBAC supports client requests to inspect, correct or erase their own personal data through a request-management application and participating repositories. Configure the permitted data and operations; CBAC is not ordinary role authorization or proof of legal compliance by itself."
+          "term": "Client-based access control (CBAC)",
+          "description": "A customer wants to correct an old address held in several applications and limit marketing use of their information. CBAC gives developers a framework for handling requests about the customer’s own personally identifiable information (PII)."
         },
         {
           "type": "text",
-          "text": "Worked example: A customer submits a correction request through the designated request-management flow. Validate identity, locate the configured personal data and apply the permitted correction."
+          "text": "A request management application (RMA) presents client rights and originates requests. The relevant Pega applications store or use the personal data and enforce requests in their repositories. REST APIs carry requests such as rectifying, erasing, or limiting use of personal data. The Pega GDPR/CCPA Accelerator is a customizable starting point for the request application."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Configuration decision",
+            "Rule behavior"
+          ],
+          "rows": [
+            [
+              "Where are the identifiers and personal data stored?",
+              "Create a client-based access Rule for each relevant class. One rule can describe both if they share one class."
+            ],
+            [
+              "Which properties may the verified customer view?",
+              "List those properties on the CBAC rule."
+            ],
+            [
+              "Which properties may be corrected or erased?",
+              "Enable the relevant Rectify and Erase options and configure privileges for those operations."
+            ],
+            [
+              "May data be used for service and marketing?",
+              "Represent consent for the individual purposes that the application supports."
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "For a bicycle-rental service, expose a contact number for viewing and correction in the Contact class. If the verified identity record is in a separate Customer class, give it its own CBAC rule and configure the allowed operations independently. Decide field permissions using the organization’s retention and verification requirements."
+        },
+        {
+          "type": "exercise",
+          "title": "Place the rules",
+          "prompt": "The RMA receives a request to erase a delivery note stored in DeliveryDetails. The customer identifier is stored in CustomerIdentity, and business rules permit viewing but forbid erasing the identity record. Where do you configure this?",
+          "solution": "Use separate CBAC rules for CustomerIdentity and DeliveryDetails. List the permitted identity properties for view access and leave Erase unavailable there. Configure permitted erase operations on the delivery note with the appropriate privilege, then verify the request reaches the application that owns DeliveryDetails."
         },
         {
           "type": "links",
@@ -164,21 +343,11 @@
       "sectionId": "topic-5"
     },
     {
-      "sectionTitle": "Apply and explain",
+      "sectionTitle": "Design review for an access change",
       "elements": [
         {
-          "type": "list",
-          "title": "Training environment checklist",
-          "items": [
-            "Implement the worked example in a training application; use synthetic data.",
-            "Test the expected path and at least one failure or boundary condition.",
-            "Explain why the alternative mechanism would not meet the requirement.",
-            "Revisit incorrect answers in Smart Review rather than memorizing option positions."
-          ]
-        },
-        {
-          "type": "note",
-          "text": "These notes target the '25 exam. Shared Academy pages may show newer labels with '25 applicability; verify screens in your training environment."
+          "type": "text",
+          "text": "A new claims portal lets all reviewers open cases, restricts certain claims by region, limits compensation documents to payroll reviewers, and accepts corrections from verified clients. Explain which decision belongs to the access role, the case policy, the attachment category, and the client-data request. Test the same operator in an alternate Access Group and test a document with its own work-group restriction."
         }
       ],
       "sectionId": "topic-6"
@@ -186,19 +355,29 @@
   ],
   "examPitfalls": [
     {
-      "title": "UI visibility",
-      "trapDescription": "A hidden approval button prevents all unauthorized calls.",
-      "bestPractice": "Enforce authorization on the server operation."
+      "title": "Visibility and security",
+      "trapDescription": "A hidden release button appears to satisfy a permission requirement.",
+      "bestPractice": "Enforce the permission on the protected operation and test access with a regular clerk role."
     },
     {
-      "title": "RBAC versus ABAC",
-      "trapDescription": "Roles alone express every object-specific attribute condition.",
-      "bestPractice": "Use ABAC where the decision depends on operator and object attributes."
+      "title": "Order of dependent roles",
+      "trapDescription": "A later dependent role has a grant, so the learner assumes it wins over an earlier explicit denial.",
+      "bestPractice": "Resolve matching local permissions first, then inspect dependent roles in their configured order."
     },
     {
-      "title": "Category conditions",
-      "trapDescription": "One true When condition overrides other false conditions.",
-      "bestPractice": "All category When conditions must be satisfied."
+      "title": "Multiple attachment checks",
+      "trapDescription": "A valid category privilege is treated as overriding a false When condition.",
+      "bestPractice": "Check all applicable When rules, any required team, and at least one listed privilege for the action."
+    },
+    {
+      "title": "ABAC as a permission grant",
+      "trapDescription": "A passed policy condition is taken as proof that the operator can perform the action.",
+      "bestPractice": "Check RBAC and every inherited applicable ABAC policy. Use Discover deliberately for limited visibility when Read fails."
+    },
+    {
+      "title": "One data request, many classes",
+      "trapDescription": "A CBAC rule in the RMA or on the identity class is assumed to cover personal data across all storage classes.",
+      "bestPractice": "Map each identifier and personal-data class to a CBAC rule. Configure and verify view, rectify, erase, and consent behavior as required."
     }
   ],
   "practiceQuiz": [
@@ -572,28 +751,65 @@
         "D": "Retention decisions remain separate requirements."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M17-Q11",
+      "type": "single-select",
+      "scenario": "Investigators with an existing class-level grant should see a case number and region in search results when a case fails their ABAC Read clearance test. They must be unable to open the full case. Which policy action should the architect configure for the limited result?",
+      "options": [
+        {
+          "id": "A",
+          "text": "PropertyRead"
+        },
+        {
+          "id": "C",
+          "text": "Read"
+        },
+        {
+          "id": "D",
+          "text": "PropertyEncrypt"
+        },
+        {
+          "id": "B",
+          "text": "Discover"
+        }
+      ],
+      "correctOptions": [
+        "B"
+      ],
+      "rationale": "Discover supports limited visibility when a case cannot be read. Define the allowed fields and conditions for Discover and keep the clearance requirement on Read.",
+      "hint": "Look for the policy action that applies after the case fails Read.",
+      "sourceUrl": "https://academy.pega.com/topic/attribute-based-access-control-abac-security-model/v5/in/92306/74856",
+      "lessonSection": "topic-4",
+      "optionExplanations": {
+        "A": "PropertyRead controls access to selected property values. It does not provide limited case discovery when Read fails.",
+        "B": "Discover defines limited case information visible when Read fails and Discover conditions pass.",
+        "C": "Allowing Read under these circumstances would also let the investigator open qualifying cases.",
+        "D": "PropertyEncrypt protects stored property values. It does not define whether a case may appear as a limited result."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
       "key": "Role-based access control (RBAC)",
-      "value": "Authentication establishes identity; authorization determines allowed operations. An Access Group selects application access and roles. RBAC assigns capabilities through roles, Access of Role to Object rules and privileges. Hiding a button alone is not server authorization."
+      "value": "Operator ID identifies the user. The active Access Group selects application, portal, and roles. AROs and privileges secure classes and rules."
     },
     {
       "key": "Permission inheritance and dependent roles",
-      "value": "Dependent roles reuse standard permissions while allowing targeted overrides. Parent-class permissions can be inherited by child classes. Inspect explicit grants/denials and dependent-role order; do not treat permission inheritance as an unconditional union of all permissions."
+      "value": "Inherit standard settings. Scope local AROs to the affected class. In a dependent list, order matters when explicit permissions conflict."
     },
     {
       "key": "Attachment categories",
-      "value": "Attachment categories organize documents and restrict attachment actions through privileges, When conditions and applicable team constraints. All configured When conditions must be true; at least one required privilege must be held. Use When rules for category conditions, not Access When rules."
+      "value": "Category settings control eligible content and actions. Attachment-level security adds work-group restrictions to an individual item."
     },
     {
       "key": "Attribute-based access control (ABAC) security model",
-      "value": "ABAC supplements RBAC by comparing operator and object attributes for granular access. An Access Control Policy identifies the controlled action; an Access Control Policy Condition expresses the decision logic. Evaluate row and property restrictions in every relevant access path."
+      "value": "Policy Condition compares attributes. Policy names the action. Applicable inherited conditions combine, and RBAC still controls baseline access."
     },
     {
       "key": "Client-based access control",
-      "value": "CBAC supports client requests to inspect, correct or erase their own personal data through a request-management application and participating repositories. Configure the permitted data and operations; CBAC is not ordinary role authorization or proof of legal compliance by itself."
+      "value": "The RMA receives the client’s request. Class-specific CBAC rules describe the stored data and permitted actions. Data-owning applications enforce the request."
     }
   ]
 }

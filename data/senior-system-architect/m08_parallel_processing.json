@@ -4,16 +4,16 @@
   "moduleUrl": "https://academy.pega.com/module/parallel-processing/v7/in/92306/92316",
   "moduleQuizUrl": "https://academy.pega.com/module/parallel-processing/v7/quiz/in/92306/92316",
   "learningObjectives": [
-    "Select and justify parallel processing in pega applications in a business scenario.",
-    "Select and justify running multiple instances of the same subprocess with a split for each shape in a business scenario.",
-    "Select and justify running multiple instances of different subprocesses with a split join shape in a business scenario.",
-    "Select and justify adding additional configuration to a subprocess in a business scenario."
+    "Choose stage-level parallel processes, Split Join, Split For Each or a spinoff from the structure of the work and the required join.",
+    "Configure Split For Each using a page collection, per-page eligibility and a join that matches the required result.",
+    "Configure and test Split Join for distinct subprocesses, including a status-based or condition-based partial join.",
+    "Set a subprocess’s clipboard context and decide whether to use spinoff, an audit note or breadcrumb navigation."
   ],
-  "estTime": "20–35 min + practice",
+  "estTime": "26–34 min + quiz",
   "examDomain": "Case Management",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-10-01",
-  "reviewScope": "Official topic comparison and original-question editorial review; not vendor endorsement.",
+  "sourceReviewedOn": "2026-12-23",
+  "reviewScope": "Reviewed each lesson against the linked official Pega Academy topic for the Senior System Architect ’25 mission. Worked examples and self-checks are original.",
   "topics": [
     {
       "title": "Parallel processing in Pega applications",
@@ -38,12 +38,52 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Independent stage processes can run concurrently. Split Join coordinates different subprocesses; Split For Each repeats one subprocess over a page list or page group. A spinoff lets the parent continue without joining back."
+          "term": "Find the join point",
+          "description": "Parallel processing lets independent work overlap. It can reduce the time a case spends in a stage, such as when a building permit needs a structural review and a zoning review. First find where results must come together. Choose a shape only after that decision."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Pattern",
+            "Use it for",
+            "What waits"
+          ],
+          "rows": [
+            [
+              "Parallel processes in a stage",
+              "Independent processes that belong to the same stage",
+              "The normal stage transition waits for its required processes."
+            ],
+            [
+              "Split Join",
+              "A known set of different subprocesses inside one main flow",
+              "The main flow waits for its join condition."
+            ],
+            [
+              "Split For Each",
+              "The same subprocess repeated for pages in a Page List or Page Group",
+              "The main flow resumes when its configured join is satisfied."
+            ],
+            [
+              "Subprocess with Spinoff flow",
+              "A subprocess whose completion is independent of main-flow progress",
+              "The main flow keeps going and the subprocess never rejoins it."
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: A facilities request needs a safety assessment and a budget assessment. They are different processes and can run concurrently; the parent joins after both finish."
+          "text": "A building permit stage can start structural and zoning review together. If the main process must produce a combined report immediately after these distinct reviews and before continuing its own steps, model that boundary with Split Join and an All join."
+        },
+        {
+          "type": "text",
+          "text": "Parallel subprocesses can produce simultaneous assignments. With exclusive case locking, two workers can see separate assignments yet still contend for the same case. Review whether concurrent opening is needed and what users should do after a stale save."
+        },
+        {
+          "type": "exercise",
+          "title": "Review a grant and issue a receipt",
+          "prompt": "A grant request needs the same review sent to every selected assessor, and the parent must wait for all responses. An independent receipt can be produced while the parent proceeds. Choose a pattern for each.",
+          "solution": "Use Split For Each with All on the assessor collection. Use a spinoff for the receipt if the parent never consumes its result. Separate flow shapes match the different wait requirements."
         },
         {
           "type": "links",
@@ -63,12 +103,52 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Use Split For Each when each eligible list/group item needs the same subprocess. Choose a join rule deliberately: All waits for every branch; Any continues after one completes and cancels remaining open assignments. Iterate processes qualifying pages sequentially."
+          "term": "One flow per eligible item",
+          "description": "A Page List holds ordered embedded records and a Page Group holds records by subscript. Split For Each applies one flow to the records from either property. An equipment inspection can use the same calibration flow for a changing list of instruments."
+        },
+        {
+          "type": "list",
+          "title": "Set the shape in Process Modeler",
+          "items": [
+            "Add Split For Each from Advanced Shapes to the parent flow. Enter the Page List or Page Group in Page property. Pega derives the embedded class.",
+            "Choose Process flow for a sequence of actions or Screen Flow for a sequence of forms, then specify the flow name.",
+            "Set the optional When for eligibility. Pega evaluates it once per page before starting that page’s flow. Choose the join independently of this entry test."
+          ]
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Join",
+            "Behavior"
+          ],
+          "rows": [
+            [
+              "All",
+              "Resume after every started subprocess is complete."
+            ],
+            [
+              "Any",
+              "Resume as soon as one completes. Pega stops the remaining subprocesses and cancels open assignments."
+            ],
+            [
+              "Some",
+              "Resume when an On when condition is true, or when an On count threshold of paths reaches the configured flow status."
+            ],
+            [
+              "Iterate",
+              "Process individual pages one by one under the iteration conditions. An exit When can resume the parent early. Page Group iteration can order subscripts and decide whether to process remaining pages."
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: A delivery has a page list of packages. Run one inspection subprocess for each package and wait for All before dispatch."
+          "text": "For a Page List driving the split, Academy warns against the Refer to a data page option on the property. Flow processing does not support that configuration and Save for later can fail. With Some, the threshold cannot exceed the number of embedded pages. A per-page When can reduce the effective number even further."
+        },
+        {
+          "type": "exercise",
+          "title": "Calibrate the eligible instruments",
+          "prompt": "A Page List contains four instruments. One is retired. The parent can resume after two eligible instruments finish with Resolved-Completed. State the filter and join. What if only one active instrument is available?",
+          "solution": "Set the per-page When to exclude retired instruments. Choose Some, On count, two paths, and Resolved-Completed. A single started branch cannot satisfy the quorum. Detect that case and send it through a business-approved exception path before relying on the join."
         },
         {
           "type": "links",
@@ -88,12 +168,47 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Split Join starts different subprocesses and resumes according to All, Any or Some join criteria. Some can express a completion count or condition; do not silently assume every branch must finish."
+          "term": "Distinct branches with a shared outcome",
+          "description": "Split Join calls two or more named flows concurrently. Use it when each branch performs different work, such as surveying a property, checking land records and preparing insurance evidence. The parent flow continues when the join condition is satisfied."
         },
         {
           "type": "text",
-          "text": "Worked example: Three specialist teams assess one proposal; the business needs two completed assessments. A Some join expresses the threshold."
+          "text": "In Process Modeler, add Split Join under Advanced Shapes. For each branch, select its working context, pick Process flow or Screen Flow and enter the flow rule. Use Add a flow for additional branches. For context, use On current page, On specific work item, or On embedded page depending on which clipboard data the branch needs."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Business rule",
+            "Join configuration"
+          ],
+          "rows": [
+            [
+              "Every required branch must finish",
+              "All."
+            ],
+            [
+              "The first completed branch is sufficient",
+              "Any. The remaining subprocesses stop and their open assignments are cancelled."
+            ],
+            [
+              "A business condition determines when to continue",
+              "Some with On when and the relevant When rule."
+            ],
+            [
+              "At least N branches must reach a given flow status",
+              "Some with On count, Number of paths and Resulting with flow status. Choose N within the configured branch count."
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "In a port clearance process, customs checking and berth inspection contribute separate results. If the combined release report needs both, choose All. If a third review can count toward a quorum, choose Some and name the qualifying flow status. Checking the flow status explicitly matters if a finished review may reject the release."
+        },
+        {
+          "type": "exercise",
+          "title": "Let two specialists clear it",
+          "prompt": "Three different review flows run concurrently. A rejection finishes first, then two other reviews reach Approved. The parent may continue only after two approved results. Which join fits and at which event should it proceed?",
+          "solution": "Use Some with On count, two paths and the flow status that represents Approved. The first rejection does not count. The second approved result satisfies the join. Any would have advanced when the rejection completed."
         },
         {
           "type": "links",
@@ -113,12 +228,43 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Subprocess configuration controls the flow, page context and parameters. Review locking when branches share a case. A subprocess invoked on an embedded page must use that page's class and data rather than an unrelated top-level context."
+          "term": "Pick the page the flow should work on",
+          "description": "A subprocess can read and write a page other than the caller’s. A warranty claim might run a diagnostic flow on an embedded component, or start a related workflow on the original installation case. You set the working context in the Subprocess shape’s details."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Context",
+            "Provide"
+          ],
+          "rows": [
+            [
+              "On current page",
+              "Use the current work context and select the flow."
+            ],
+            [
+              "On specific work item",
+              "Set the other case class and the Work property identifying its key. A clipboard Page name is optional. When the case is already on the Clipboard, the Work property can be blank. An unnamed page may be created as pyNextObj or a numbered variant."
+            ],
+            [
+              "On embedded page",
+              "Reference the Page, Page List or Page Group property and set the embedded class. The flow accesses properties in the selected embedded page context."
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: An inspection flow runs on each Package page and receives an inspection-level parameter. Test that edits affect the intended package and that concurrent case saves are handled."
+          "text": "Set Spinoff flow only if the caller can proceed before the subprocess finishes. A spinoff may share the same work item or use another. If two people can update the same case, consider the case’s locking behavior separately."
+        },
+        {
+          "type": "text",
+          "text": "An Audit note can record why a subprocess ran. Enable navigation link if users need to return through the breadcrumb. The shape can also control whether users can return only to this step, whether post-processing runs when navigating away, and whether navigation links within the subprocess let users return to its last step. Without the relevant back-navigation options, return is to the subprocess’s first step."
+        },
+        {
+          "type": "exercise",
+          "title": "Write to the installation case",
+          "prompt": "A warranty claim stores the key of its original installation case. A separate history-enrichment flow must work on that case, and claim processing can continue immediately. How do you configure the shape?",
+          "solution": "Choose On specific work item. Supply the reference to the stored installation key, the installation case class and the flow name. Enable Spinoff flow because the claim does not wait for enrichment. Add an audit note if case history needs to show why the flow started."
         },
         {
           "type": "links",
@@ -134,21 +280,13 @@
       "sectionId": "topic-4"
     },
     {
-      "sectionTitle": "Apply and explain",
+      "sectionTitle": "Predict where the parent waits",
       "elements": [
         {
-          "type": "list",
-          "title": "Training environment checklist",
-          "items": [
-            "Implement the worked example in a training application; use synthetic data.",
-            "Test the expected path and at least one failure or boundary condition.",
-            "Explain why the alternative mechanism would not meet the requirement.",
-            "Revisit incorrect answers in Smart Review rather than memorizing option positions."
-          ]
-        },
-        {
-          "type": "note",
-          "text": "These notes target the '25 exam. Shared Academy pages may show newer labels with '25 applicability; verify screens in your training environment."
+          "type": "exercise",
+          "title": "Dispatch an exhibition shipment",
+          "prompt": "A gallery must complete an insurance review and a customs review before dispatch. It also begins a follow-up that checks an empty crate back into inventory. Sketch the join requirement for each piece.",
+          "solution": "Use Split Join with All for insurance and customs if both must rejoin within the dispatch process. A stage with two parallel processes also works if both can finish at the stage boundary. Give crate follow-up a spinoff only if dispatch can proceed independently and never needs its result."
         }
       ],
       "sectionId": "topic-5"
@@ -156,14 +294,24 @@
   ],
   "examPitfalls": [
     {
-      "title": "Repeated versus different flows",
-      "trapDescription": "Use Split Join merely because a list has many items.",
-      "bestPractice": "Repeat the same flow with Split For Each."
+      "title": "Choosing solely from the word parallel",
+      "trapDescription": "Two actions can start together, but one design must wait and another need not wait.",
+      "bestPractice": "Identify the flow pattern and the condition for resuming the main process before choosing a shape."
     },
     {
-      "title": "Spinoff is not a join",
-      "trapDescription": "The parent waits for a spun-off process.",
-      "bestPractice": "Use a joining shape when completion is a prerequisite."
+      "title": "Filtering too many rows for a quorum",
+      "trapDescription": "Some requires three qualifying finishes but the entry When starts only two flows.",
+      "bestPractice": "Check the number of eligible rows and plan what to do when the required outcome cannot be reached."
+    },
+    {
+      "title": "Treating a completion as an approval",
+      "trapDescription": "An Any join can resume when a rejection subprocess finishes first.",
+      "bestPractice": "Express a successful outcome via a suitable When or a count with the required flow status. Test rejection as the first finish."
+    },
+    {
+      "title": "Confusing identity with scope",
+      "trapDescription": "Selecting an embedded page shifts property context but does not open a different case record.",
+      "bestPractice": "Choose On specific work item when the flow must operate on another case. Supply its class and key, or use a case already on the Clipboard."
     }
   ],
   "practiceQuiz": [
@@ -463,24 +611,61 @@
         "D": "Unrelated pages lose the intended embedded context."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M08-Q09",
+      "type": "single-select",
+      "scenario": "A transit application offers the same standby shift to drivers in a defined Page Group order. It should contact one driver at a time and stop offering the shift after a driver accepts. Which configuration fits?",
+      "options": [
+        {
+          "id": "B",
+          "text": "Split For Each with Any and an entry When for eligibility"
+        },
+        {
+          "id": "C",
+          "text": "Split For Each with Some, counting one accepted flow status"
+        },
+        {
+          "id": "D",
+          "text": "Split Join with All and one branch per division"
+        },
+        {
+          "id": "A",
+          "text": "Split For Each with Iterate and an exit When for acceptance"
+        }
+      ],
+      "correctOptions": [
+        "A"
+      ],
+      "rationale": "Split For Each with Iterate processes individual pages one by one. A When that checks for recorded acceptance can exit the iteration.",
+      "hint": "Distinguish starting branches sequentially from starting them in parallel and later cancelling them.",
+      "sourceUrl": "https://academy.pega.com/topic/running-multiple-instances-same-subprocess-split-each-shape/v6/in/92306/92316/74541",
+      "lessonSection": "topic-2",
+      "optionExplanations": {
+        "A": "Iterate controls the one-at-a-time processing. The exit When can resume the parent when the offer is accepted.",
+        "B": "Any can stop remaining branches after one completes, but the eligible drivers would have been offered the shift concurrently.",
+        "C": "The status criterion would define when the parent resumes, but Some does not enforce one driver at a time.",
+        "D": "Distinct branches would run in parallel and All would wait after acceptance. It also fails to iterate over the driver pages."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
       "key": "Parallel processing in Pega applications",
-      "value": "Independent stage processes can run concurrently. Split Join coordinates different subprocesses; Split For Each repeats one subprocess over a page list or page group. A spinoff lets the parent continue without joining back."
+      "value": "Use stage-level parallel work for independent stage processes, Split Join for distinct subprocesses, Split For Each for a repeated subprocess, and spinoff for independent continuation."
     },
     {
       "key": "Running multiple instances of the same subprocess with a Split for Each shape",
-      "value": "Use Split For Each when each eligible list/group item needs the same subprocess. Choose a join rule deliberately: All waits for every branch; Any continues after one completes and cancels remaining open assignments. Iterate processes qualifying pages sequentially."
+      "value": "A per-page When determines which items start the repeated flow. The join separately determines when the parent can continue."
     },
     {
       "key": "Running multiple instances of different subprocesses with a Split Join shape",
-      "value": "Split Join starts different subprocesses and resumes according to All, Any or Some join criteria. Some can express a completion count or condition; do not silently assume every branch must finish."
+      "value": "Split Join names each subprocess. All waits for all, Any ends the remaining work, and Some can test an outcome or count matching statuses."
     },
     {
       "key": "Adding additional configuration to a subprocess",
-      "value": "Subprocess configuration controls the flow, page context and parameters. Review locking when branches share a case. A subprocess invoked on an embedded page must use that page's class and data rather than an unrelated top-level context."
+      "value": "The context determines where the subprocess reads and writes. Spinoff determines whether the caller waits. Audit trail and breadcrumb settings are separate."
     }
   ]
 }

@@ -4,16 +4,16 @@
   "moduleUrl": "https://academy.pega.com/module/background-processing/v8/in/92306",
   "moduleQuizUrl": "https://academy.pega.com/module/background-processing/v8/quiz/in/92306",
   "learningObjectives": [
-    "Select and justify background processing in a business scenario.",
-    "Select and justify background process management in a business scenario.",
-    "Select and justify node classification in a business scenario.",
-    "Select and justify admin studio in a business scenario."
+    "Choose a queue processor or job scheduler, then identify the activity, class, runtime context, and execution nodes.",
+    "Explain who owns database transactions in each background mechanism and take the correct recovery action after a failure.",
+    "Place interactive and background workloads on suitable node types and predict what happens when an associated type is absent.",
+    "Use Admin Studio to find background work, verify its context and state, and select the correct trace."
   ],
-  "estTime": "20–35 min + practice",
+  "estTime": "32 min + quiz",
   "examDomain": "Application Development",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-10-01",
-  "reviewScope": "Official topic comparison and original-question editorial review; not vendor endorsement.",
+  "sourceReviewedOn": "2026-12-23",
+  "reviewScope": "Compared each versioned Pega Academy topic with the lesson for Pega Platform ’25. Added original worked examples and retrieval practice. Reviewed the existing quiz keys and rationales.",
   "topics": [
     {
       "title": "Background processing",
@@ -38,12 +38,47 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Queue processors handle queued items asynchronously; job schedulers wake on a schedule to run an activity. Queue individual work with Run in Background or Queue-For-Processing. Schedule recurring scans with a job scheduler. Neither choice removes the need for safe retries and observable failure behavior."
+          "term": "Background processing",
+          "description": "A repair portal should acknowledge a submitted photograph promptly and process it asynchronously. Separately, overdue jobs need to be identified each night. A queue processor receives a defined work item. A job scheduler wakes on a schedule and runs an activity that discovers what needs work."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Workload",
+            "Mechanism",
+            "Key configuration"
+          ],
+          "rows": [
+            [
+              "Straightforward processing for each submitted item",
+              "Standard queue processor",
+              "Queue via Run in Background or Queue-For-Processing with the activity and locking choice. An access group may establish the context."
+            ],
+            [
+              "Customer-specific processing, deferred execution, or configurable throughput",
+              "Dedicated queue processor",
+              "Select the processor rule and configure its activity, node type, and retry settings. For delayed queuing provide the object’s processing date/time."
+            ],
+            [
+              "A sweep every evening, or at another specified interval",
+              "Job scheduler",
+              "Choose one or all associated nodes, schedule and time zone as needed, and execution context. The activity identifies the work."
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: After a document is submitted, queue its processing so the interactive case can continue. A nightly reconciliation that discovers records to process is a scheduled job."
+          "text": "Use a class that can resolve the activity. Enable Include in background processing on the Application rule so the System Runtime Context includes the application’s rulesets for rule resolution. Associate the job or queue processor with an available node type. A scheduler can run with System Runtime Context or a specified Access Group for its execution context."
+        },
+        {
+          "type": "text",
+          "text": "Thread count increases capacity on each eligible node. Adding nodes increases capacity across the cluster. Three eligible nodes with two processing threads each offer up to six threads under that fixed configuration. For a dedicated processor, specify retry behavior as needed. A one-minute initial delay with a factor of two produces waits of one, two, then four minutes between successive attempts."
+        },
+        {
+          "type": "exercise",
+          "title": "Split immediate, delayed, and periodic work",
+          "prompt": "A repair submission should trigger thumbnail processing. A follow-up should run once, 48 hours after each submission. Every Sunday, the system must discover abandoned drafts. Which mechanism fits each requirement?",
+          "solution": "Use a standard queue processor for a straightforward thumbnail task, a dedicated delayed queue processor for the per-submission follow-up time, and a Sunday job scheduler to discover abandoned drafts. Confirm each activity resolves under the system runtime context and has an eligible node."
         },
         {
           "type": "links",
@@ -63,12 +98,47 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Queue processors manage their processing transactions; avoid adding conflicting object-save/commit steps to their activity. Job scheduler activities manage the read/write work they perform. Investigate broken items and repair the underlying cause before reprocessing; design external effects so retries do not duplicate them."
+          "term": "Background process management",
+          "description": "When a nightly inventory update fails midway through a batch, restarting it should preserve completed work and make failed work identifiable. Design the activity around the transaction boundaries of the background mechanism that runs it."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Responsibility",
+            "Queue processor",
+            "Job scheduler"
+          ],
+          "rows": [
+            [
+              "Find work",
+              "The submitted queue item identifies the object.",
+              "The scheduled activity discovers the target records."
+            ],
+            [
+              "Handle object transactions",
+              "Pega manages the queued object’s database transaction. Avoid competing read/write or commit steps for that object.",
+              "The activity explicitly handles reads, locks, saves, and commits for objects it changes."
+            ],
+            [
+              "Investigate a failure",
+              "Trace the running processor and check its Broken items when an item cannot be processed.",
+              "Trace the job and inspect its execution and activity. A scheduler itself has no item queue."
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: A delivery notification may be retried after failure. Use a business identifier to prevent duplicate external notifications, and inspect broken queue items instead of repeatedly replaying a malformed request."
+          "text": "Failure to obtain a lock, an invalid payload, or inadequate access can stop processing. Pega can reverse changes from a queue transaction that cannot commit. Diagnose the failure before reprocessing. A request accepted by an outside system may have side effects independently of the Pega database rollback. Design repeat processing so it can identify work already delivered."
+        },
+        {
+          "type": "text",
+          "text": "Keep work units small. For a long-running process, persist checkpoints such as New, In Progress, and Processed or put the units on a queue. In a job activity, separate selection rules from the steps that acquire locks and write changes so a failed lock can be handled without rewriting the selection logic."
+        },
+        {
+          "type": "exercise",
+          "title": "Recover a stopped inventory sweep",
+          "prompt": "A scheduled update has committed 300 of 500 warehouse rows. Another row fails because it is locked by an active user. How should the design handle resume, and would a Broken queue entry explain the scheduler’s failure?",
+          "solution": "Persist completion per unit and make a resumed activity select incomplete rows. Let the activity handle the failed lock and preserve completed writes under its explicit transaction scheme. Trace the scheduler to find the failed step. Check a Broken queue only if a separate queue processor is handling queued portions of the job."
         },
         {
           "type": "links",
@@ -88,12 +158,47 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Node classification assigns runtime work to suitable node types. Separate background workloads from web-user workloads where appropriate; moving work to another node does not fix inefficient code or eliminate shared database contention."
+          "term": "Node classification",
+          "description": "A worldwide dispatch site has no quiet overnight window. Web users, search work, listeners, and batch jobs can contend for CPU or database resources. Node classification assigns workloads to eligible servers in the same Pega cluster."
         },
         {
           "type": "text",
-          "text": "Worked example: Assign heavy batch jobs to background nodes while keeping web requests on their designated nodes. Recheck database load and user response times after the separation."
+          "text": "A node is one server in a cluster. Configure its node type through JVM arguments. A single node can have multiple types. Common types include WebUser, Search, and BackgroundProcessing. Then use Dev Studio to associate queue processors, job schedulers, and listeners with the node types where they should run."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Cluster situation",
+            "Effect on the job or processor"
+          ],
+          "rows": [
+            [
+              "A matching type is available",
+              "Eligible nodes are those that satisfy the configured type. Apply the relevant one-node or all-nodes scheduling choice for the job."
+            ],
+            [
+              "No matching type, all nodes have explicit classifications",
+              "The rule has no eligible node and does not run."
+            ],
+            [
+              "No matching type and eligible untyped nodes remain",
+              "Untyped-node fallback can apply. Classify all nodes deliberately to avoid relying on fallback."
+            ],
+            [
+              "Single-node environment uses Universal",
+              "A Universal node can run work configured for BackgroundProcessing."
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "For the dispatch site, keep portal traffic on WebUser nodes and classify separate servers for heavy background tasks. This reduces direct CPU contention on portal nodes. If both workloads still compete for the same database resources, use measurements to see how much the separation improved."
+        },
+        {
+          "type": "exercise",
+          "title": "Find the missing execution node",
+          "prompt": "A job is associated with Search, but a fully classified cluster contains only WebUser and BackgroundProcessing nodes. Will the job run? What would you change if it should execute with the batch workload?",
+          "solution": "It has no eligible Search node. Set the job’s association to BackgroundProcessing if that is the intended workload type, or provision a typed Search node if the job actually belongs there. Check the actual classification after deployment."
         },
         {
           "type": "links",
@@ -113,12 +218,47 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Admin Studio exposes runtime management for queue processors, jobs, nodes, requestors and listeners. Use it to inspect health, failure counts and running resources. A configured but disabled processor is not evidence that queued work is being completed."
+          "term": "Admin Studio",
+          "description": "After a release, repair jobs appear to stop and search indexes fall behind. Admin Studio exposes runtime resources so administrators can distinguish an unavailable rule from processing that starts and fails."
         },
         {
           "type": "text",
-          "text": "Worked example: In Admin Studio, inspect a processor's broken items and last failure, fix the cause, then use the supported reprocessing operation and verify completion."
+          "text": "Use an Access Group with the pxAdminStudio portal and switch studios from the menu in the upper-left corner. Overview displays counts of configured resources. Select a tile for its landing page. Background rules must be enabled to monitor them there. If a rule is absent, check System > System Runtime Context and confirm that the Application rule includes the application in background processing."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Symptom",
+            "Action in Admin Studio"
+          ],
+          "rows": [
+            [
+              "A running queue processor handles items incorrectly",
+              "Go to Resources > Queue processors and start a trace. For a standard processor, identify the activity to trace."
+            ],
+            [
+              "A queue item has repeatedly failed",
+              "Inspect Broken items, correlate the error, and correct the cause before retrying."
+            ],
+            [
+              "A processor has low throughput or appears stalled",
+              "Check whether it is running and open its data flow for advanced statistics. Start or stop it there as needed."
+            ],
+            [
+              "A scheduled activity fails",
+              "Use Actions > Trace for the job. Choose any node or a specific node depending on what needs diagnosis."
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Only running queue processors can be traced. Allow up to a minute for trace data retrieval. Fix rule behavior in Dev Studio, then use runtime state and a fresh trace to verify execution."
+        },
+        {
+          "type": "exercise",
+          "title": "Explain an empty trace",
+          "prompt": "A new queue processor is visible but stopped. The developer attempts to trace it while testing a queued document. What do you verify before interpreting the empty trace?",
+          "solution": "Confirm the correct processor and application context. A stopped processor cannot be traced. Start it if that is the intended deployment state, then trace a running processor with a test item and check its resulting status. When tracing the standard processor, supply the activity."
         },
         {
           "type": "links",
@@ -134,21 +274,11 @@
       "sectionId": "topic-4"
     },
     {
-      "sectionTitle": "Apply and explain",
+      "sectionTitle": "Classify an incident before retrying",
       "elements": [
         {
-          "type": "list",
-          "title": "Training environment checklist",
-          "items": [
-            "Implement the worked example in a training application; use synthetic data.",
-            "Test the expected path and at least one failure or boundary condition.",
-            "Explain why the alternative mechanism would not meet the requirement.",
-            "Revisit incorrect answers in Smart Review rather than memorizing option positions."
-          ]
-        },
-        {
-          "type": "note",
-          "text": "These notes target the '25 exam. Shared Academy pages may show newer labels with '25 applicability; verify screens in your training environment."
+          "type": "text",
+          "text": "A running queue processor reported a Broken item after the release, while a new scheduler never appeared in Overview. Explain why the incidents need different evidence. Inspect the item failure in one case and verify enablement, rule resolution, and node eligibility in the other."
         }
       ],
       "sectionId": "topic-5"
@@ -156,14 +286,24 @@
   ],
   "examPitfalls": [
     {
-      "title": "Event versus schedule",
-      "trapDescription": "Use a nightly scheduler for every newly submitted item.",
-      "bestPractice": "Choose item-driven queueing or time-driven scheduling according to the trigger."
+      "title": "Interval versus queued delay",
+      "trapDescription": "Any future execution is assumed to require a job scheduler.",
+      "bestPractice": "Use delayed queuing for a particular item’s due time. Use a scheduler to discover work at a recurring interval."
     },
     {
-      "title": "Async equals success",
-      "trapDescription": "An item was queued, so the external action succeeded.",
-      "bestPractice": "Observe completion and failure separately from submission."
+      "title": "Same commit strategy for both mechanisms",
+      "trapDescription": "The job scheduler and queue processor use the same explicit object commit steps.",
+      "bestPractice": "Plan explicit object transactions in the job activity. Let the queue processor manage the queued object’s transaction."
+    },
+    {
+      "title": "Rule association without matching classification",
+      "trapDescription": "Choosing a node type on a rule is assumed to configure the server itself.",
+      "bestPractice": "Verify both the node’s JVM classification and the rule’s association. Check whether untyped-node fallback could change the result."
+    },
+    {
+      "title": "Missing overview entry treated as a broken item",
+      "trapDescription": "A newly deployed rule is missing in Admin Studio, so the learner looks for a broken payload first.",
+      "bestPractice": "Verify enablement and System Runtime Context before examining runtime entries. A trace of a job or running processor answers a later question."
     }
   ],
   "practiceQuiz": [
@@ -463,24 +603,61 @@
         "D": "Submission confirms acceptance into the queue, not successful processing by a disabled processor."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M21-Q9",
+      "type": "single-select",
+      "scenario": "A running standard queue processor handles activities for several applications. An administrator wants a trace for the PrintShippingLabel activity. Which action in Admin Studio scopes the capture correctly?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Open the job scheduler’s Actions menu and choose Trace specific node"
+        },
+        {
+          "id": "B",
+          "text": "Stop the queue processor and trace its next pending item"
+        },
+        {
+          "id": "D",
+          "text": "Open Resources > Queue processors, start a trace, and specify PrintShippingLabel"
+        },
+        {
+          "id": "C",
+          "text": "Open the queue processor’s data-flow statistics and select a source Ruleset"
+        }
+      ],
+      "correctOptions": [
+        "D"
+      ],
+      "rationale": "Use the Queue processors landing page to trace the running processor. When the rule is the standard processor, specify the activity you want to examine.",
+      "hint": "Check the additional selection required for tracing the standard processor.",
+      "sourceUrl": "https://academy.pega.com/topic/admin-studio/v6/in/92306/93601",
+      "lessonSection": "topic-4",
+      "optionExplanations": {
+        "A": "Job tracing applies to a scheduled job. The work here arrived through a queue processor.",
+        "B": "Only running queue processors can be traced. Stopping the processor prevents that capture.",
+        "C": "Data-flow statistics describe execution and throughput. They do not select an activity for standard processor tracing.",
+        "D": "Tracing a running standard queue processor requires the activity to investigate."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
       "key": "Background processing",
-      "value": "Queue processors handle queued items asynchronously; job schedulers wake on a schedule to run an activity. Queue individual work with Run in Background or Queue-For-Processing. Schedule recurring scans with a job scheduler. Neither choice removes the need for safe retries and observable failure behavior."
+      "value": "Queue processors receive specific items. Job schedulers wake on a schedule. Both need a resolvable activity and suitable runtime context and nodes."
     },
     {
       "key": "Background process management",
-      "value": "Queue processors manage their processing transactions; avoid adding conflicting object-save/commit steps to their activity. Job scheduler activities manage the read/write work they perform. Investigate broken items and repair the underlying cause before reprocessing; design external effects so retries do not duplicate them."
+      "value": "The queue framework owns its item transaction. The scheduled job activity owns the transactions it performs. Use small units and persistent checkpoints for recovery."
     },
     {
       "key": "Node classification",
-      "value": "Node classification assigns runtime work to suitable node types. Separate background workloads from web-user workloads where appropriate; moving work to another node does not fix inefficient code or eliminate shared database contention."
+      "value": "Classify servers, then associate rules with those types. With all nodes classified, a missing matching type means no execution for that association."
     },
     {
       "key": "Admin Studio",
-      "value": "Admin Studio exposes runtime management for queue processors, jobs, nodes, requestors and listeners. Use it to inspect health, failure counts and running resources. A configured but disabled processor is not evidence that queued work is being completed."
+      "value": "Admin Studio shows runtime state. Check enablement and context for missing resources, trace running processors, and trace scheduled jobs on any or a chosen node."
     }
   ]
 }

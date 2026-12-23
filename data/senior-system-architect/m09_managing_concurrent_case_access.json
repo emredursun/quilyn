@@ -4,13 +4,13 @@
   "moduleUrl": "https://academy.pega.com/module/managing-concurrent-case-access/v7/in/92306/92316",
   "moduleQuizUrl": "https://academy.pega.com/module/managing-concurrent-case-access/v7/quiz/in/92306/92316",
   "learningObjectives": [
-    "Select and justify case locking in a business scenario."
+    "Choose a case locking strategy, predict simultaneous save behavior, and determine whether opening a child locks its parent."
   ],
-  "estTime": "20–35 min + practice",
+  "estTime": "8–11 min + quiz",
   "examDomain": "Case Management",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-10-01",
-  "reviewScope": "Official topic comparison and original-question editorial review; not vendor endorsement.",
+  "sourceReviewedOn": "2026-12-23",
+  "reviewScope": "Reviewed each lesson against the linked official Pega Academy topic for the Senior System Architect ’25 mission. Worked examples and self-checks are original.",
   "topics": [
     {
       "title": "Case locking",
@@ -23,12 +23,46 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Allow one user applies an exclusive lock when opening a case for editing. Allow multiple users permits concurrent opening and checks whether the persisted case changed when saving; a stale user must refresh. Locking protects data consistency and is separate from authorization."
+          "term": "Protect a saved change from a competing edit",
+          "description": "Case locking manages what happens when two people or automations try to change the same case. Without protection, the last write can replace values another worker already saved. In a compensation case, this could change the payout after it was reviewed."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Case type setting",
+            "When protection applies",
+            "Behavior for a second editor"
+          ],
+          "rows": [
+            [
+              "Allow one user (default, often called pessimistic)",
+              "Pega acquires an exclusive lock when the case is opened for editing.",
+              "The second editor cannot edit while the lock is held. When the first editor commits and the application releases the lock, another editor can proceed."
+            ],
+            [
+              "Allow multiple users (often called optimistic)",
+              "Multiple users can open and edit. Pega checks for an intervening case change at save.",
+              "The first valid save commits. A stale editor must reload and reapply changes or close without saving."
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: Two coordinators open a booking. With multiple-user locking, the first saves a new date; the second must refresh and reconcile rather than overwrite that update. Use one-user locking when a long edit must be exclusive."
+          "text": "Example. A compliance analyst and a service agent open the same case at 10:00. With Allow multiple users, the analyst commits a restriction at 10:04. When the agent tries to save at 10:05, Pega detects the intervening save. The agent must reload before deciding whether the proposed change still makes sense."
+        },
+        {
+          "type": "text",
+          "text": "Automation also needs a strategy. For a case update activity, check for a lock and provide a path for a locked case. StepStatusLocked can detect a locked step result. When using Obj-Open or Obj-Open-By-Handle for an update, acquire the lock and release it after completing the action."
+        },
+        {
+          "type": "text",
+          "text": "A child case inherits the parent’s strategy. Under Allow one user, opening the child normally locks the parent. On the child, select Allow other users to access parent Case when the child Case is opened if users should be able to update the parent during child work. For this override, use a child lock timeout shorter than the parent’s. When the parent allows multiple users, child cases cannot configure their own locking strategy."
+        },
+        {
+          "type": "exercise",
+          "title": "Give intake access during a site visit",
+          "prompt": "The parent renovation case needs exclusive editing. The site inspector opens a child case while intake updates contact details on the parent. Which child setting is relevant? What if the parent later changes to Allow multiple users?",
+          "solution": "Under Allow one user, enable the child’s option to allow others to access the parent while the child is open, and use a shorter timeout on the child. If the parent changes to Allow multiple users, the child inherits that strategy and no longer configures an independent override."
         },
         {
           "type": "links",
@@ -44,21 +78,13 @@
       "sectionId": "topic-1"
     },
     {
-      "sectionTitle": "Apply and explain",
+      "sectionTitle": "Reproduce a stale save",
       "elements": [
         {
-          "type": "list",
-          "title": "Training environment checklist",
-          "items": [
-            "Implement the worked example in a training application; use synthetic data.",
-            "Test the expected path and at least one failure or boundary condition.",
-            "Explain why the alternative mechanism would not meet the requirement.",
-            "Revisit incorrect answers in Smart Review rather than memorizing option positions."
-          ]
-        },
-        {
-          "type": "note",
-          "text": "These notes target the '25 exam. Shared Academy pages may show newer labels with '25 applicability; verify screens in your training environment."
+          "type": "exercise",
+          "title": "Use two sessions",
+          "prompt": "You can test a case type in two independent operator sessions. How would you verify that a multiple-user locking configuration protects against overwrites?",
+          "solution": "Open the same case in each session. In the first, change a value and save. In the second, attempt to save the older version. Check that the stale change is blocked. Reload in the second session, reconcile the edit with the current values, submit and verify both intended changes persist."
         }
       ],
       "sectionId": "topic-2"
@@ -66,14 +92,9 @@
   ],
   "examPitfalls": [
     {
-      "title": "Concurrent access is not last-writer-wins",
-      "trapDescription": "Allow multiple users means blindly overwrite on save.",
-      "bestPractice": "Detect intervening changes and require refresh."
-    },
-    {
-      "title": "Lock versus permission",
-      "trapDescription": "A lock grants a user access to confidential data.",
-      "bestPractice": "Configure access control independently."
+      "title": "Picking optimistic locking and assuming merges",
+      "trapDescription": "Different workers edit different fields and expect simultaneous submissions to merge automatically.",
+      "bestPractice": "Design for a stale save. Reload, reconcile with the committed case, then reapply the relevant changes."
     }
   ],
   "practiceQuiz": [
@@ -376,12 +397,49 @@
       "previousSignatures": [
         "[\"single-select\",\"Which test most directly validates a concurrency design?\",[[\"A\",\"Run a quiz about case terminology\"],[\"B\",\"Change only the portal theme\"],[\"C\",\"Export a ruleset without opening a case\"],[\"D\",\"Open the same case in two sessions, save changes and observe the second save\"]],[\"D\"]]"
       ]
+    },
+    {
+      "questionId": "SSA-M09-Q09",
+      "type": "single-select",
+      "scenario": "A food safety inspection uses Allow one user locking on the parent case. The parent’s lock timeout is 40 minutes. A sample-analysis child should allow a supervisor to edit the parent while an analyst has the child open. How should the child be configured?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Use the child’s parent-access override and set the child timeout to 60 minutes."
+        },
+        {
+          "id": "B",
+          "text": "Keep the inherited behavior and extend the child timeout to 60 minutes."
+        },
+        {
+          "id": "C",
+          "text": "Change the parent to Allow multiple users and set exclusive locking independently on the child."
+        },
+        {
+          "id": "D",
+          "text": "Use the child’s parent-access override and set the child timeout to 25 minutes."
+        }
+      ],
+      "correctOptions": [
+        "D"
+      ],
+      "rationale": "On the child, allow others to access the parent while the child is open and choose a timeout below the parent’s 40 minutes.",
+      "hint": "Check the parent-access override and the relative lock timeouts.",
+      "sourceUrl": "https://academy.pega.com/topic/case-locking/v7/in/92306/92316/93531",
+      "lessonSection": "topic-1",
+      "optionExplanations": {
+        "A": "The override is relevant, but the child timeout must be shorter than the parent’s.",
+        "B": "With the inherited exclusive locking behavior, opening the child also locks the parent. Extending the timer does not change that scope.",
+        "C": "A child cannot configure its own locking strategy when the parent allows multiple users.",
+        "D": "The override permits access to the parent, and the child timeout is shorter than 40 minutes."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
       "key": "Case locking",
-      "value": "Allow one user applies an exclusive lock when opening a case for editing. Allow multiple users permits concurrent opening and checks whether the persisted case changed when saving; a stale user must refresh. Locking protects data consistency and is separate from authorization."
+      "value": "Allow one user locks at edit-open. Allow multiple users detects stale state at save. The parent strategy governs child cases."
     }
   ]
 }

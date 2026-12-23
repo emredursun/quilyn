@@ -1,4 +1,6 @@
-"""Create three disjoint, blueprint-balanced practice forms from the SSA bank.
+"""Bootstrap three disjoint, blueprint-balanced practice forms from the SSA bank.
+
+Existing forms include editorial changes and are maintained in data/mock-exams.json.
 Module overlap is intentional and disclosed; these are not unseen readiness tests.
 Stable source question IDs make question lineage auditable.
 """
@@ -6,10 +8,16 @@ import collections,json,random
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 registry=json.loads((ROOT/'data/registry.json').read_text());track=next(t for t in registry['tracks'] if t['trackId']=='PSSA')
+bank=json.loads((ROOT/'data/mock-exams.json').read_text())
+if bank.get('PSSA'):
+    raise SystemExit('Existing SSA practice forms are maintained in data/mock-exams.json.')
 pools=collections.defaultdict(list)
 for meta in track['modules']:
+    domain = meta.get('examDomain')
+    if domain is None:  # Cross-domain review is separate from the mock pool.
+        continue
     module=json.loads((ROOT/meta['file']).read_text())
-    for q in module['practiceQuiz']: pools[meta['examDomain']].append((meta,q))
+    for q in module['practiceQuiz']: pools[domain].append((meta,q))
 counts={d:round(w*track['exam']['questionCount']/100) for d,w in track['exam']['blueprint'].items()}
 for d,count in counts.items(): assert len(pools[d])>=count*3,(d,len(pools[d]),count*3)
 # Interleave module questions to give each form topic breadth, with no repeats
@@ -30,7 +38,7 @@ for form in range(3):
     forms[f'Mock Exam {form+1}']=selected
     lineage.append(dict(name=f'Mock Exam {form+1}',questions=len(selected),domains=counts,
         moduleCoverage=sorted(set(q['sourceModuleId'] for q in selected))))
-bank=json.loads((ROOT/'data/mock-exams.json').read_text());bank['PSSA']=forms
+bank['PSSA']=forms
 (ROOT/'data/mock-exams.json').write_text(json.dumps(bank,ensure_ascii=False,indent=2)+'\n')
 report=dict(examCode=track['exam']['code'],builtOn='2026-10-01',kind='Blueprint-balanced practice forms',
     disclosure='These forms reuse original module practice questions. Forms do not repeat questions between each other; scores are practice feedback, not an unseen exam-readiness estimate.',

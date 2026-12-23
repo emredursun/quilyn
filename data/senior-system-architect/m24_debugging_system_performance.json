@@ -4,16 +4,16 @@
   "moduleUrl": "https://academy.pega.com/module/debugging-system-performance/v7/in/92306",
   "moduleQuizUrl": "https://academy.pega.com/module/debugging-system-performance/v7/quiz/in/92306",
   "learningObjectives": [
-    "Select and justify application performance issues in a business scenario.",
-    "Select and justify rule assembly and performance in a business scenario.",
-    "Select and justify diagnosis of database issues in a business scenario.",
-    "Select and justify performance debugging tools for constellation applications in a business scenario."
+    "Set a performance target and distinguish design warnings from alerts raised during a user action.",
+    "Separate time spent compiling Rules from time spent fetching them and reduce unnecessary cache variants.",
+    "Use PAL and Database Trace to choose between changing a query, reducing data volume and changing storage.",
+    "Match a Constellation request to its server trace and isolate a delay after the response arrives."
   ],
-  "estTime": "20–35 min + practice",
+  "estTime": "24–36 min + quiz",
   "examDomain": "System Administration",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-10-01",
-  "reviewScope": "Official topic comparison and original-question editorial review; not vendor endorsement.",
+  "sourceReviewedOn": "2026-12-23",
+  "reviewScope": "Compared with the linked Pega Academy topics for Platform ’25. The examples, exercises and questions are Quilyn originals.",
   "topics": [
     {
       "title": "Application performance issues",
@@ -38,12 +38,71 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "A slow interaction can arise in the client, application server, rule processing, database or external service. Reproduce the reported path and use guardrail warnings plus measured evidence. A high compliance score is useful but does not prove the absence of performance defects."
+          "term": "Which clock is running?",
+          "description": "A clerk measures the time from clicking Search to seeing the results. Operations measures how many searches finish in a minute. Response time and throughput answer different questions. Agree on a target, representative data volume and load before testing. Record the slow step, user, time and node so the same interaction can be traced."
         },
         {
           "type": "text",
-          "text": "Worked example: A lookup is slow only for a large account. Capture its query volume and duration before treating it as a general frontend problem."
+          "text": "At design time, saving a Rule runs guardrail checks. A warning identifies a risk, its severity and often a remedy. One Rule can carry several warnings. For example, filtering on a value buried in compressed Case data may make a report expensive. In Application Guardrails, open Compliance Details and fix severe warnings immediately and moderate ones before release."
+        },
+        {
+          "type": "text",
+          "text": "The weighted score compares Rules carrying severe or moderate warnings with those carrying cautions or none. It excludes Platform core Rules. Aim for 90 or above and act immediately below 80. Schedule a report to spot drift. After a Platform upgrade, revalidate existing Rules by Ruleset to pick up new checks."
+        },
+        {
+          "type": "concept",
+          "term": "An alert records a crossed limit",
+          "description": "At run time, a browser or batch requestor can cross a threshold. The performance alert log identifies the requestor and triggering work. Use Pega Diagnostic Center (PDC) to see whether it recurs. Compare browser timing, JVM memory, server CPU, downstream services and database activity for that interval."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Alert",
+            "What crossed the limit",
+            "First comparison"
+          ],
+          "rows": [
+            [
+              "PEGA0001",
+              "HTTP interaction time",
+              "Total delay vs individual operations"
+            ],
+            [
+              "PEGA0002",
+              "Commit time",
+              "Writes at the transaction boundary"
+            ],
+            [
+              "PEGA0004",
+              "Query result bytes",
+              "Columns and rows returned"
+            ],
+            [
+              "PEGA0005",
+              "Query duration",
+              "SQL, values and execution plan"
+            ],
+            [
+              "PEGA0026",
+              "Time to connect to the database",
+              "Connection wait vs execution"
+            ],
+            [
+              "PEGA0030",
+              "Requestor count",
+              "Concurrency vs normal load"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "On Pega Cloud use Dynamic System Settings (DSS) for thresholds. With merged settings, wrap the purpose as prconfig/<setting>/default. An explicit prconfig.xml value takes precedence. Plan a server restart for these performance changes. A byte limit needs separate enable, warning and error settings. A warning can flag expensive work while the error limit can stop it."
+        },
+        {
+          "type": "exercise",
+          "title": "A search returns 18 MB in 0.3 seconds",
+          "prompt": "The byte check is enabled with a 12 MB warning and a 40 MB stop limit. The time limit is one second. The compliance score is 96. Predict the alert and the outcome.",
+          "solution": "Expect PEGA0004. The response exceeds the warning yet stays below the stop limit, so the request can continue. Its duration alone would not raise PEGA0005. Remove unused columns, rerun the same search and compare bytes and elapsed time."
         },
         {
           "type": "links",
@@ -63,12 +122,57 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Rule assembly generates and compiles executable code for rules; rule caches avoid repeating resolution and retrieval. Newly deployed rules can make initial use slower. Compare cold and warm behavior; numerous distinct ruleset lists can increase cache resource demands."
+          "term": "What happens on the first request",
+          "description": "Rule resolution selects an applicable Rule. Rule assembly generates and compiles Java for executable Rules. After a deployment, a JVM node start or a Rule change, the first user to exercise a path may pay that cost. This is first use assembly (FUA). An update invalidates an old cached version, so even a familiar path can slow down."
         },
         {
           "type": "text",
-          "text": "Worked example: After a release, the first use of a rule is slower than repeats. Compare assembly and cache metrics to avoid measuring only the initial compile as steady-state behavior."
+          "text": "A Rule cache keeps recently used Rules in memory, saving resolution and database trips. The ordered Ruleset list matters. Two groups reading the same Rulebase with different list orders can require distinct caches. An operator who can check out Rules also gets a personal Ruleset. More variants demand CPU and memory."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Evidence",
+            "What it measures",
+            "Where to look next"
+          ],
+          "rows": [
+            [
+              "RA Elapsed",
+              "Seconds assembling Rules",
+              "Compare first and repeat runs on the same node"
+            ],
+            [
+              "Rule I/O Elapsed",
+              "Seconds retrieving Rules from storage",
+              "Investigate repeated misses and list variation"
+            ],
+            [
+              "PEGA0032",
+              "Cache invalidation after a Rule change",
+              "Correlate with edits and imports"
+            ],
+            [
+              "PEGA0037",
+              "Assembly duration",
+              "Identify the Rules being compiled"
+            ],
+            [
+              "PEGA0038",
+              "Wait to access the assembly cache",
+              "Investigate concurrent demand"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Use Performance Analyzer (PAL) for an interaction or My Performance Details for an affected user. The Studio Issues panel also reports assembly time. Group reusable Rulesets into applications and share application references across compatible access groups. Preserve required permissions. Limit checkout outside development, keep production Ruleset order consistent and merge branches before migration."
+        },
+        {
+          "type": "exercise",
+          "title": "Should the release team preassemble?",
+          "prompt": "Run one takes 5.2 seconds with RA Elapsed of 4.1. On the same node run two takes 1.1 seconds with negligible RA time. How would you protect the first operator? What if later runs still show high Rule I/O?",
+          "solution": "Test the Static Assembler after migration to assemble application Rules in advance. Measure cold and warm behavior separately. Sustained Rule I/O points to fetching Rules. Compare access groups, list order and personal Rulesets before attributing the delay to compilation."
         },
         {
           "type": "links",
@@ -88,12 +192,56 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Use PAL deltas to locate database cost, then inspect expensive statements with Database Trace and database tools. Consider filters, indexes, reporting-property optimization, data volume and transaction boundaries. Do not add arbitrary indexes or expose sensitive columns without analyzing the query and data requirements."
+          "term": "One slow call or hundreds of small ones?",
+          "description": "Reproduce one report with the affected filters. Take an incremental PAL reading around each form. RDB I/O Elapsed measures time in relational database operations and RDB I/O Count measures their frequency. Compare the proportion of affected requests and check My Performance Details for the reporting user. A few outliers may hide a data-dependent problem."
         },
         {
           "type": "text",
-          "text": "Worked example: A report filters on an unoptimized property inside case data. Confirm the query plan and reporting requirements before optimizing the relevant property and retesting."
+          "text": "When database work dominates, run Database Trace for that interaction. Identify the calling application Rule and examine repeated SQL and readBlob operations. Analyze the statement with equivalent substitution values in the database’s plan tool. Check what it actually scans before choosing a change."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Finding",
+            "Why it costs time or space",
+            "Candidate change"
+          ],
+          "rows": [
+            [
+              "Repeated readBlob",
+              "A binary large object must be read and decompressed to extract a field",
+              "Measure an exposed column for a frequently filtered property. Extra columns widen rows."
+            ],
+            [
+              "Broad search",
+              "A contains predicate can force much more scanning",
+              "Use a prefix only if it preserves the search requirement. Return only needed columns."
+            ],
+            [
+              "Slow writes",
+              "Maintaining every secondary index adds work",
+              "Review redundant indexes with the DBA. Index selective keys and consider a Declare Index for repeating embedded data."
+            ],
+            [
+              "Growing pr_other",
+              "Unrelated classes share a general table",
+              "Assess a separate table mapping and migrate existing instances after validation."
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "A long list also occupies requestor memory on the Clipboard. Investigate sizes above 5 MB, page results and check heavy thread or requestor Data Pages. Look for obsolete pages and memory growth over time. Check batch pool demand before changing pool size."
+        },
+        {
+          "type": "text",
+          "text": "Before a schema change, ask the database administrator to check duplicates, volume and metadata. For historical growth, archive eligible inactive Cases and related records to secondary storage. Verify retrieval and retention requirements before purging. Trimming surplus operational history and archiving Cases solve different problems."
+        },
+        {
+          "type": "exercise",
+          "title": "Which change would you test first?",
+          "prompt": "A grid uses 2.4 seconds of database time across 301 calls. The trace shows one list query followed by the same office lookup for each row. Each lookup takes about 8 ms.",
+          "solution": "The lookups alone account for about 2.4 seconds. Fetch the office data once or reuse a suitably scoped reference list. Repeat with the same rows and compare count, elapsed time and returned values. Adding an index to the list query leaves the 300 lookups intact."
         },
         {
           "type": "links",
@@ -113,12 +261,57 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Constellation uses stateless DX API requests with significant client orchestration. Inspect browser network/timing information and trace the relevant Service REST processing. Request context differs from a traditional stateful portal session; use the trace's step-page context rather than assuming a persistent portal Clipboard."
+          "term": "Follow one action across the browser and server",
+          "description": "A click can trigger several stateless DX API requests. Clear the browser Network log, filter Fetch/XHR and perform just that action. Compare endpoint, status, payload size, waiting and download time. A small initial response can be followed by expected asynchronous loads. Include those calls before deciding that a field was omitted."
         },
         {
           "type": "text",
-          "text": "Worked example: For a slow Constellation action, inspect its API request and response, trace the relevant Service REST rule and compare client rendering time with server processing time."
+          "text": "For a suspect request, open its Service REST Rule in Dev Studio, choose Actions → Trace and repeat the action in the Portal. Match the browser call with the Tracer request ID. For service logic, focus on events after Code-Security ApplicationSetup finishes. A full session trace helps when the delay spans calls."
+        },
+        {
+          "type": "text",
+          "text": "Open a Rule’s Step Page to inspect its Clipboard context at that instant or watch a specific page. A later request may have a different context. Enable View Rules and open View Start for metadata and dependencies. In a controlled environment, DebugPegaAPI can add details about page instructions and field security to service logs. Limit capture and restore the setting afterwards."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Question",
+            "Tool",
+            "Evidence"
+          ],
+          "rows": [
+            [
+              "When did the main thread stall?",
+              "Browser Performance and Console",
+              "Long tasks, errors or time between custom marks"
+            ],
+            [
+              "Which component repeatedly rendered?",
+              "React DevTools Profiler",
+              "Render frequency and duration in the component tree"
+            ],
+            [
+              "Which update caused it?",
+              "Redux DevTools",
+              "Dispatched actions and resulting state changes"
+            ],
+            [
+              "Which View owns this field?",
+              "Pega UI Inspector",
+              "Component hierarchy and field or View properties"
+            ],
+            [
+              "Is the slowdown widespread?",
+              "PDC",
+              "Similar events across users, times or nodes"
+            ]
+          ]
+        },
+        {
+          "type": "exercise",
+          "title": "The response finished early",
+          "prompt": "All requests finish by 450 ms, but the form becomes usable at 2.6 seconds. A reviewer proposes tracing SQL. What would you capture first?",
+          "solution": "Profile the remaining 2.15 seconds in the browser. Check React commits and correlate repeated renders with Redux actions. Use UI Inspector to identify the relevant View. If a repeat shows a long server wait instead, trace the matching Service REST call."
         },
         {
           "type": "links",
@@ -134,21 +327,13 @@
       "sectionId": "topic-4"
     },
     {
-      "sectionTitle": "Apply and explain",
+      "sectionTitle": "Read the evidence",
       "elements": [
         {
-          "type": "list",
-          "title": "Training environment checklist",
-          "items": [
-            "Implement the worked example in a training application; use synthetic data.",
-            "Test the expected path and at least one failure or boundary condition.",
-            "Explain why the alternative mechanism would not meet the requirement.",
-            "Revisit incorrect answers in Smart Review rather than memorizing option positions."
-          ]
-        },
-        {
-          "type": "note",
-          "text": "These notes target the '25 exam. Shared Academy pages may show newer labels with '25 applicability; verify screens in your training environment."
+          "type": "exercise",
+          "title": "Defend a diagnosis",
+          "prompt": "A newly released search is slow once for each team. Repeats are fast except for large accounts, which raise PEGA0004. What two experiments would separate the causes?",
+          "solution": "Compare first and repeat RA readings for each Ruleset list on the same node. Then hold the list and warm state constant and vary account size. Inspect result bytes and returned columns. Retest both after changes so a faster first run cannot hide a large response."
         }
       ],
       "sectionId": "topic-5"
@@ -156,14 +341,24 @@
   ],
   "examPitfalls": [
     {
-      "title": "Single tier assumption",
-      "trapDescription": "Every slow screen is caused by the database.",
-      "bestPractice": "Locate the tier from actual timings."
+      "title": "Fast query, heavy result",
+      "trapDescription": "A fast query cannot trigger a database alert.",
+      "bestPractice": "Check the unit. PEGA0004 measures bytes and PEGA0005 measures time. A guardrail score predicts neither."
     },
     {
-      "title": "Cold versus warm",
-      "trapDescription": "One first-run timing represents steady-state performance.",
-      "bestPractice": "Measure comparable cache conditions."
+      "title": "Timing an import",
+      "trapDescription": "A slow first pass is a reliable estimate of every later pass.",
+      "bestPractice": "Separate cold and warm runs. Inspect RA Elapsed for compilation, Rule I/O for retrieval and PEGA0038 for waiting."
+    },
+    {
+      "title": "Exposing every property",
+      "trapDescription": "Any readBlob entry justifies a new column.",
+      "bestPractice": "Check frequency and cost first. Weigh faster access against row growth, index maintenance and migration risk."
+    },
+    {
+      "title": "Looking at the wrong request",
+      "trapDescription": "The last open Clipboard page explains every DX call behind a click.",
+      "bestPractice": "Match request IDs before reading Step Pages. Use React for rendering and Redux for state transitions."
     }
   ],
   "practiceQuiz": [
@@ -463,24 +658,98 @@
         "D": "Constellation DX uses REST APIs; SOAP is not its universal transport."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M24-Q09",
+      "type": "single-select",
+      "scenario": "A release test shows PEGA0038 during a burst of simultaneous sign-ins. Rule I/O Elapsed stays low. Which delay does the alert identify?",
+      "options": [
+        {
+          "id": "B",
+          "text": "Compiling generated Java for a changed Rule"
+        },
+        {
+          "id": "A",
+          "text": "Waiting for access to the Rule assembly cache"
+        },
+        {
+          "id": "C",
+          "text": "Retrieving Rules from the application database"
+        },
+        {
+          "id": "D",
+          "text": "Establishing the database connection for sign-in"
+        }
+      ],
+      "correctOptions": [
+        "A"
+      ],
+      "rationale": "PEGA0038 records a wait for access to the assembly cache. Compare the burst with quieter sign-ins before attributing the delay to compilation or retrieval.",
+      "hint": "Distinguish time spent doing work from time waiting to start it.",
+      "sourceUrl": "https://academy.pega.com/topic/rule-assembly-and-performance/v5/in/92306/96821",
+      "lessonSection": "topic-2",
+      "optionExplanations": {
+        "A": "PEGA0038 measures the wait to access that cache, which can grow during concurrent activity.",
+        "B": "PEGA0037 concerns the duration of assembly itself.",
+        "C": "Rule I/O Elapsed measures retrieval and is low in this trace.",
+        "D": "PEGA0026 identifies excessive database connection time."
+      },
+      "explanationReviewedOn": "2026-12-23"
+    },
+    {
+      "questionId": "SSA-M24-Q10",
+      "type": "single-select",
+      "scenario": "A price panel redraws six times after a single change. The network shows one short request. The developer already knows which component rendered and wants the sequence of dispatched actions and state changes. Which tool should they open?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Redux DevTools"
+        },
+        {
+          "id": "B",
+          "text": "React DevTools Profiler"
+        },
+        {
+          "id": "C",
+          "text": "UI Inspector"
+        },
+        {
+          "id": "D",
+          "text": "Tracer with View Rules enabled"
+        }
+      ],
+      "correctOptions": [
+        "A"
+      ],
+      "rationale": "Redux DevTools shows the progression of client state. Correlate that progression with React commits to find which updates triggered unnecessary work.",
+      "hint": "Decide whether you need the component tree, the application state or the server execution path.",
+      "sourceUrl": "https://academy.pega.com/topic/performance-debugging-tools-constellation-applications/v1/in/92306/96821",
+      "lessonSection": "topic-4",
+      "optionExplanations": {
+        "A": "The action history and corresponding state changes reveal repeated updates.",
+        "B": "The Profiler shows the cost of rendering components. The question asks what state changes led to those renders.",
+        "C": "This identifies the field and View configuration but cannot supply the Redux action history.",
+        "D": "This shows the View metadata and dependencies on the server. It misses subsequent local state transitions."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
       "key": "Application performance issues",
-      "value": "A slow interaction can arise in the client, application server, rule processing, database or external service. Reproduce the reported path and use guardrail warnings plus measured evidence. A high compliance score is useful but does not prove the absence of performance defects."
+      "value": "Save a Rule to check design risk. At run time match each alert to its unit, then locate the costly operation."
     },
     {
       "key": "Rule assembly and performance",
-      "value": "Rule assembly generates and compiles executable code for rules; rule caches avoid repeating resolution and retrieval. Newly deployed rules can make initial use slower. Compare cold and warm behavior; numerous distinct ruleset lists can increase cache resource demands."
+      "value": "FUA can explain a cold spike. Repeated assembly or retrieval warrants checking invalidations and distinct ordered Ruleset lists."
     },
     {
       "key": "Diagnosis of database issues",
-      "value": "Use PAL deltas to locate database cost, then inspect expensive statements with Database Trace and database tools. Consider filters, indexes, reporting-property optimization, data volume and transaction boundaries. Do not add arbitrary indexes or expose sensitive columns without analyzing the query and data requirements."
+      "value": "PAL locates the expensive step. Database Trace identifies SQL and repetition. A query plan tests the explanation."
     },
     {
       "key": "Performance debugging tools for Constellation applications",
-      "value": "Constellation uses stateless DX API requests with significant client orchestration. Inspect browser network/timing information and trace the relevant Service REST processing. Request context differs from a traditional stateful portal session; use the trace's step-page context rather than assuming a persistent portal Clipboard."
+      "value": "Network shows which call waited. Tracer explains server processing. Profile the browser when the delay comes after the response."
     }
   ]
 }

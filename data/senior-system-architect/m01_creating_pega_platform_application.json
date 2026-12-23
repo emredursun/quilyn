@@ -4,14 +4,14 @@
   "moduleUrl": "https://academy.pega.com/module/creating-pega-platform-application/v8/in/92331",
   "moduleQuizUrl": "https://academy.pega.com/module/creating-pega-platform-application/v8/quiz/in/92331",
   "learningObjectives": [
-    "Explain class hierarchy structure in a scenario.",
-    "Explain modular architecture and enterprise reuse in a scenario.",
-    "Explain new Pega platform applications in a scenario."
+    "Place assets at the correct hierarchy scope and trace how Constellation presents a modeled Case.",
+    "Choose a reusable module boundary and decide where to implement variation.",
+    "Create an initial Constellation application from a reviewed Blueprint and validate which assets it should reuse."
   ],
-  "estTime": "15–20 min + practice",
+  "estTime": "23–28 min + quiz",
   "examDomain": "Application Development",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-09-28",
+  "sourceReviewedOn": "2026-12-23",
   "topics": [
     {
       "title": "Class hierarchy structure",
@@ -32,12 +32,106 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Decision rule",
-          "description": "Place assets at their reuse scope: enterprise-wide → Organization; regional or brand-wide → optional Division; unit-wide → optional Unit (requires Division); a specific business application → Implementation. Platform supplies the foundation. Constellation starts with the Data Model and generates a prescribed experience; its design system, architecture, DX API and business engine have distinct roles."
+          "term": "Class hierarchy and reuse scope",
+          "description": "A class organizes related assets, such as Case Types, data structures and Rules that define behavior. A hierarchy allows more specific classes to inherit shared assets and use specialized Rules where a product, region or team needs different treatment. In App Studio, model the applications, data objects and Cases that serve the business. Pega generates the corresponding class structure, and a Lead System Architect typically owns the overall architecture."
         },
         {
           "type": "text",
-          "text": "Worked example: Shared address lookup belongs to a reusable scope; a single-brand returns policy belongs to that brand. Decide who consumes an asset before choosing its layer."
+          "text": "A ferry operator sells commuter passes and freight bookings in several countries. Every application needs access to customer accounts, freight apps in one region share a documentation deadline, and one freight team handles refrigerated cargo. Separate the shared behavior from each exception so a change to account access can benefit all applications and a local rule can change without rewriting every workflow."
+        },
+        {
+          "type": "diagram",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 450 235\" role=\"img\" aria-label=\"Reuse grows from a specific application to the shared foundation. Unit and Division are optional.\" fill=\"var(--pa-ink)\" font-size=\"17\"><rect x=\"54\" y=\"4\" width=\"390\" height=\"41\" rx=\"4\" fill=\"var(--pa-surface-2)\" stroke=\"var(--pa-brand)\"/><text x=\"64\" y=\"31\" font-weight=\"600\">Implementation</text><text x=\"434\" text-anchor=\"end\" y=\"31\">Freight claims app</text><rect x=\"42\" y=\"50\" width=\"402\" height=\"41\" rx=\"4\" fill=\"var(--pa-surface-2)\" stroke=\"var(--pa-brand)\" stroke-dasharray=\"6 4\"/><text x=\"52\" y=\"77\" font-weight=\"600\">Unit</text><text x=\"434\" text-anchor=\"end\" y=\"77\">Refrigerated cargo</text><rect x=\"30\" y=\"96\" width=\"414\" height=\"41\" rx=\"4\" fill=\"var(--pa-surface-2)\" stroke=\"var(--pa-brand)\" stroke-dasharray=\"6 4\"/><text x=\"40\" y=\"123\" font-weight=\"600\">Division</text><text x=\"434\" text-anchor=\"end\" y=\"123\">Regional freight</text><rect x=\"18\" y=\"142\" width=\"426\" height=\"41\" rx=\"4\" fill=\"var(--pa-surface-2)\" stroke=\"var(--pa-brand)\"/><text x=\"28\" y=\"169\" font-weight=\"600\">Organization</text><text x=\"434\" text-anchor=\"end\" y=\"169\">All ferry services</text><rect x=\"6\" y=\"188\" width=\"438\" height=\"41\" rx=\"4\" fill=\"var(--pa-surface-2)\" stroke=\"var(--pa-brand)\"/><text x=\"16\" y=\"215\" font-weight=\"600\">Pega Platform</text><text x=\"434\" text-anchor=\"end\" y=\"215\">Built-in processing</text></svg>",
+          "caption": "Read from the foundation up. Dashed outlines mark optional layers. A Unit requires a Division."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Enterprise class hierarchy",
+            "Who can reuse the asset?",
+            "Ferry operator example"
+          ],
+          "rows": [
+            [
+              "Pega Platform",
+              "Pega’s built-in foundation for processing work",
+              "Standard Case and Assignment processing"
+            ],
+            [
+              "Organization",
+              "Applications across the enterprise",
+              "Access to the common customer account system"
+            ],
+            [
+              "Division · optional",
+              "A line of business, region or brand",
+              "A freight-region documentation deadline shared by several applications"
+            ],
+            [
+              "Unit · optional",
+              "A unit inside an enabled Division",
+              "A storage-temperature check shared by the refrigerated cargo unit"
+            ],
+            [
+              "Implementation",
+              "A specific application or implementation for a line of business",
+              "The claims intake workflow for a freight application"
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Enable Division before adding Unit. Skip optional layers when they provide no genuine reuse scope. Organization, Division and Unit assets can be bundled into applications for packaging."
+        },
+        {
+          "type": "concept",
+          "term": "Constellation starts with the Data Model",
+          "description": "Define the data the business uses and the relationships between objects. Configure Views and Case actions around that model in App Studio. Constellation uses predefined templates, navigation and interaction patterns to present a prescribed experience. Reuse starts with agreeing on what customer, sailing and booking records mean across processes. Consistent patterns reduce the effort to build and maintain screens across channels."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Constellation component",
+            "Responsibility",
+            "Example in a freight booking"
+          ],
+          "rows": [
+            [
+              "Constellation design system",
+              "Prebuilt React UI components and patterns",
+              "Renders the field, list and action control an agent uses"
+            ],
+            [
+              "Constellation architecture",
+              "UI architecture and modeling that connects the front end to back-end APIs",
+              "Uses the configured View and action models to drive the booking experience"
+            ],
+            [
+              "Constellation DX API",
+              "Model-driven endpoints for Pega-provided or custom front ends",
+              "Supplies the View and Case data and accepts an action request"
+            ],
+            [
+              "Pega engine",
+              "Executes Case behavior and business logic",
+              "Evaluates the release policy and advances the Case if the action succeeds"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "When an agent opens a booking, the DX API provides the configured View and data. Constellation uses its UI architecture and design-system components to render them. When the agent submits the Release action, the request goes through the API and the Pega engine applies the release Rules. The React button neither decides eligibility nor moves the Case on its own."
+        },
+        {
+          "type": "diagram",
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 422 215\" role=\"img\" aria-label=\"A release request travels down to the engine. The result returns to the user interface.\" fill=\"var(--pa-ink)\" font-size=\"17\"><rect x=\"4\" y=\"4\" width=\"414\" height=\"36\" rx=\"5\" fill=\"var(--pa-surface-2)\"/><text x=\"12\" y=\"28\" font-weight=\"600\">Design system</text><text x=\"409\" y=\"28\" text-anchor=\"end\">Release button</text><path d=\"M194 41v17m-5 -5 5 5 5 -5 M228 59v-17m-5 5 5 -5 5 5\" fill=\"none\" stroke=\"var(--pa-brand)\" stroke-width=\"2\"/><rect x=\"4\" y=\"61\" width=\"414\" height=\"36\" rx=\"5\" fill=\"var(--pa-surface-2)\"/><text x=\"12\" y=\"85\" font-weight=\"600\">UI architecture</text><text x=\"409\" y=\"85\" text-anchor=\"end\">Connects the View</text><path d=\"M194 98v17m-5 -5 5 5 5 -5 M228 116v-17m-5 5 5 -5 5 5\" fill=\"none\" stroke=\"var(--pa-brand)\" stroke-width=\"2\"/><rect x=\"4\" y=\"118\" width=\"414\" height=\"36\" rx=\"5\" fill=\"var(--pa-surface-2)\"/><text x=\"12\" y=\"142\" font-weight=\"600\">DX API</text><text x=\"409\" y=\"142\" text-anchor=\"end\">Carries the action</text><path d=\"M194 155v17m-5 -5 5 5 5 -5 M228 173v-17m-5 5 5 -5 5 5\" fill=\"none\" stroke=\"var(--pa-brand)\" stroke-width=\"2\"/><rect x=\"4\" y=\"175\" width=\"414\" height=\"36\" rx=\"5\" fill=\"var(--pa-surface-2)\"/><text x=\"12\" y=\"199\" font-weight=\"600\">Pega engine</text><text x=\"409\" y=\"199\" text-anchor=\"end\">Checks eligibility</text></svg>",
+          "caption": "Follow the booking action down, then trace the updated Case back to the screen."
+        },
+        {
+          "type": "exercise",
+          "title": "Design a reuse boundary and trace an action",
+          "prompt": "A university has one student directory, a shared appeal deadline for all faculty applications, and a hardship review used only by Financial Aid. Place each feature. Then identify which Constellation part renders the Submit control, which exposes the request to a front end, and which runs the hardship policy.",
+          "solution": "Put directory access at enterprise scope, the faculty-wide appeal rule at Division scope if that level is enabled, and hardship review in the Financial Aid implementation. Use Unit only where several assets are actually shared by a unit inside a Division. The design system supplies the control, the DX API exchanges the action request, and the Pega engine runs the policy. Constellation’s UI architecture connects the configured experience to the API."
         },
         {
           "type": "links",
@@ -57,12 +151,86 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Decision rule",
-          "description": "Keep Enterprise lean. Put reusable customer data, single-system integration and utility capabilities in modules; place workflow-specific Cases in business applications. Specialize geographic or segment differences in innovation applications. Reuse modules through built-on applications or the wizard. Prefer parameters, extension points and Configuration Sets to copies; shared changes affect consumers."
+          "term": "Modular reuse",
+          "description": "A module is a self-contained application that packages related Rules around one reusable capability. Reuse gives teams a common contract and one implementation to maintain. When a module changes, applications consuming the updated version can be affected, so test the change against those consumers."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Modular Situational Layer Cake",
+            "Placement decision",
+            "Housing services example"
+          ],
+          "rows": [
+            [
+              "Pega Platform",
+              "Start with the built-in workflow foundation",
+              "Standard assignment routing"
+            ],
+            [
+              "Enterprise",
+              "Keep only assets common across the entire organization",
+              "Shared sign-in and institution-wide branding"
+            ],
+            [
+              "Modular applications",
+              "Package a focused capability that several applications need",
+              "Address verification or inspection-photo conversion"
+            ],
+            [
+              "Business applications",
+              "Build the end-to-end Cases for a broader business function",
+              "Manage the housing repair Case lifecycle"
+            ],
+            [
+              "Innovation applications",
+              "Specialize by geography, product, customer segment or local policy",
+              "Add consent steps where city ordinances require them"
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: A document conversion service can be one utility module consumed by Claims and Lending. Put workflow-specific decisions in the consuming business application."
+          "text": "The two layer models answer different design questions. The class hierarchy describes the organizational scope of an asset. The modular model helps you decide how to compose applications. Identifying a widely used capability does not mean every enterprise application needs to include it."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Module type",
+            "Organizing boundary",
+            "What it might provide"
+          ],
+          "rows": [
+            [
+              "Data object",
+              "One business entity",
+              "Search, retrieve and update a Tenant record"
+            ],
+            [
+              "Integration",
+              "One external system",
+              "Read property records from a municipal property registry"
+            ],
+            [
+              "Utility",
+              "One reusable function",
+              "Resize and sanitize inspection photos"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Add a module as a built-on application when the consumer should rely on that application for shared behavior. The New Application wizard can also bring module assets into a new application. The inclusion method affects where and how a consumer can modify assets. Check ownership before deciding where to implement a change."
+        },
+        {
+          "type": "text",
+          "text": "Housing Repairs and Rent Support both need the Tenant module. Each passes the same Tenant ID to retrieve shared data. Keep the identity and lookup contract stable, mark most internal Rules Final to prevent unwanted overrides, and expose supported variations through inputs, extension points or Configuration Sets. Put individual Case lifecycles in the consuming business applications because differences in who performs reviews and when tend to make Case Types costly to share."
+        },
+        {
+          "type": "exercise",
+          "title": "Draw the boundary for a new city",
+          "prompt": "Housing Repairs and Rent Support both need to look up tenants and send notices through a municipal mail service. Repairs in one city require a pre-inspection step. Where would you put the lookup, the service connection, and the step? What should you test if the service changes its address format?",
+          "solution": "Place the lookup in a Tenant data object module and the municipal service connection in an integration module. Keep the repair workflow in the Repairs business application and specialize the city-only step in an innovation application. Test both applications against the new service contract. If a normal difference can be expressed with a supported parameter or Configuration Set, use that hook to preserve the shared implementation."
         },
         {
           "type": "links",
@@ -82,12 +250,71 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Decision rule",
-          "description": "Blueprint captures a collaborative application design: Case Types, lifecycle, data and Personas. App Studio’s New Application wizard turns an existing or newly created Blueprint into an initial application. Treat generated design as a starting point to review against requirements. Reusable designs speed repeated application creation."
+          "term": "Blueprint and App Studio",
+          "description": "Pega Blueprint is a collaborative SaaS design tool that generates editable suggestions from business needs and industry patterns. Stakeholders can explore a design before they have a Pega Platform instance. App Studio is where developers create and implement the Constellation application from that design."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Design artifact",
+            "Question it answers",
+            "Library equipment example"
+          ],
+          "rows": [
+            [
+              "Case Type and Case Life Cycle",
+              "What work repeats and what happens from start to finish?",
+              "Check out, inspect and return equipment"
+            ],
+            [
+              "Data Model and data objects",
+              "What information and relationships support the work?",
+              "A loan references a Member and a Kit"
+            ],
+            [
+              "Persona",
+              "Who participates and what work do they perform?",
+              "A library member requests a kit, and a technician checks it back in"
+            ]
+          ]
+        },
+        {
+          "type": "steps",
+          "title": "Create from an agreed design",
+          "items": [
+            "Describe the business outcome and who does the work. Edit the proposed Case Types, stages, data and Personas with the people who will use them.",
+            "In App Studio, choose Application → New Application. Use an existing Blueprint or start a new one. To use an exported design, upload its .blueprint file in the wizard.",
+            "Choose the built-on application when the implementation should share its assets. Review build actions for Case Types, data objects and Personas, including which assets to reuse when the selected base provides them.",
+            "Create the application. Review the generated work items in App Studio and verify the inherited data references, integrations, access and Case behavior before release."
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: A team agrees a Warranty Blueprint, reviews its Case lifecycle and data, then uses the wizard to create the application. A design import still needs implementation and validation."
+          "text": "The Equipment Loan team already has a Member object in the Library Data application. The generated Blueprint also proposes Member. Select a reuse action when the import’s built-on context provides that object. Verify that requests reference the existing Member identifier and that technicians can complete the return. A duplicate Member object would split identity and create a second source to keep aligned."
+        },
+        {
+          "type": "note",
+          "text": "A proven application design can be saved as a template for repeat use. Pega ’25 also supports exporting an existing application from App Studio as a Blueprint. A template starts another design or implementation. The import needs its own build choices and functional validation."
+        },
+        {
+          "type": "exercise",
+          "title": "Review the Blueprint before you build",
+          "prompt": "A museum’s Volunteer Intake Blueprint proposes a Volunteer object, an Approval stage and a Reviewer Persona. Volunteer already exists in the shared Volunteer Data application. Describe the path from the agreed Blueprint to an initial Constellation application and identify one validation each for data and access.",
+          "solution": "Use Application → New Application in App Studio and import the agreed Blueprint. Choose a suitable built-on context and reuse the existing Volunteer object where the wizard supports it. Review the proposed Approval stage and Reviewer Persona as build inputs. Test that an intake Case references a shared Volunteer record and that only the intended reviewers can complete approval."
+        },
+        {
+          "type": "links",
+          "title": "Pega Platform ’25 procedures",
+          "items": [
+            {
+              "label": "Creating a new application from a Blueprint",
+              "url": "https://docs.pega.com/r/platform-25/platform/app-dev/creating-new-application-blueprint.html"
+            },
+            {
+              "label": "Implementing a Blueprint-generated application",
+              "url": "https://docs.pega.com/r/platform-25/platform/app-dev/implementing-blueprint-generated-application.html"
+            }
+          ]
         },
         {
           "type": "links",
@@ -103,20 +330,13 @@
       "sectionId": "topic-3"
     },
     {
-      "sectionTitle": "Recall before you review",
+      "sectionTitle": "From one pilot to a second region",
       "elements": [
         {
-          "type": "list",
-          "title": "Close the notes and explain",
-          "items": [
-            "Two product teams need the same customer lookup capability. Where should reusable behavior live?",
-            "A policy applies to every application in one brand, but not to the entire enterprise. Which optional scope fits?",
-            "Which TWO choices support modular reuse?"
-          ]
-        },
-        {
-          "type": "note",
-          "text": "Try the quiz before rereading. Explain why each distractor fails. Use Smart Review on later days; revisit answers you got wrong with high confidence."
+          "type": "exercise",
+          "title": "From one pilot to a second region",
+          "prompt": "A pilot application is working and the business requests a second region. Explain what you would share, where you would place the regional exception, and how the first team’s design could help the second team start.",
+          "solution": "Compare the proposed Case lifecycles and data model. Extract a reusable capability when both teams need the same data or service, specialize the regional behavior at an appropriate scope, and use the accepted design as a Blueprint template. Verify the second application’s reuse choices and runtime integrations after creation."
         }
       ],
       "sectionId": "topic-4"
@@ -124,19 +344,19 @@
   ],
   "examPitfalls": [
     {
-      "title": "Reuse scope",
-      "trapDescription": "A brand policy must be copied into every application.",
-      "bestPractice": "Choose the narrowest layer that covers all intended consumers."
+      "title": "Optional levels and runtime responsibilities",
+      "trapDescription": "Adding Unit without Division, or expecting the DX API to evaluate a Case policy.",
+      "bestPractice": "Choose each layer by its consumers. Use the four Constellation responsibilities to distinguish presentation, UI architecture, API and business execution."
     },
     {
-      "title": "Shared changes",
-      "trapDescription": "A module change cannot affect consumers.",
-      "bestPractice": "Assess shared consumers when changing a reused capability."
+      "title": "Enterprise scope versus focused modules",
+      "trapDescription": "Putting a module used by two applications in Enterprise simply because more than one team needs it.",
+      "bestPractice": "Reserve Enterprise for capabilities common to all applications. Use a focused module for selective reuse and business applications for the Cases that consume it."
     },
     {
-      "title": "Blueprint vs deployment",
-      "trapDescription": "Importing a design completes production deployment.",
-      "bestPractice": "Review and implement the generated application, then validate and deploy it."
+      "title": "A design import starts implementation",
+      "trapDescription": "Assuming a generated Persona proves that users are correctly authorized or a suggested integration proves the system connection works.",
+      "bestPractice": "Review the wizard’s asset choices, then confirm access and integrations against the running application."
     }
   ],
   "practiceQuiz": [
@@ -437,20 +657,95 @@
         "D": "DX API powers user experiences; it is not just backup."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M01-Q09",
+      "scenario": "A publisher already has a Magazine Division. Two applications in its Subscriptions Unit need the same renewal grace-period policy. No other unit should inherit that policy. Which class hierarchy layer gives the intended reuse scope?",
+      "type": "single-select",
+      "options": [
+        {
+          "id": "A",
+          "text": "Organization"
+        },
+        {
+          "id": "C",
+          "text": "Unit"
+        },
+        {
+          "id": "B",
+          "text": "Division"
+        },
+        {
+          "id": "D",
+          "text": "Implementation of one of the two applications"
+        }
+      ],
+      "correctOptions": [
+        "C"
+      ],
+      "rationale": "An enabled Unit supplies a common policy to the unit’s applications. The existing Division satisfies the prerequisite for using the Unit layer.",
+      "hint": "Identify the smallest organizational group that contains both applications.",
+      "sourceUrl": "https://academy.pega.com/topic/class-hierarchy-structure/v1",
+      "lessonSection": "topic-1",
+      "optionExplanations": {
+        "A": "Organization would place the policy at enterprise scope.",
+        "B": "Division would make the policy available more broadly than the Subscriptions Unit.",
+        "C": "Both consumers share this Unit, and the parent Division is enabled.",
+        "D": "One application’s implementation does not supply the shared Unit scope."
+      },
+      "explanationReviewedOn": "2026-12-23"
+    },
+    {
+      "questionId": "SSA-M01-Q10",
+      "scenario": "A university wants its own mobile front end to read the modeled Equipment Loan View and submit a Return action. Pega will continue to run the return policy. Which Constellation component provides the front end with the model-driven endpoints for the View and action?",
+      "type": "single-select",
+      "options": [
+        {
+          "id": "A",
+          "text": "Constellation architecture"
+        },
+        {
+          "id": "C",
+          "text": "Constellation design system"
+        },
+        {
+          "id": "B",
+          "text": "Constellation DX API"
+        },
+        {
+          "id": "D",
+          "text": "Pega engine"
+        }
+      ],
+      "correctOptions": [
+        "B"
+      ],
+      "rationale": "The Constellation DX API exposes model-driven data and actions to out-of-the-box and custom front ends. The Pega engine executes the return policy.",
+      "hint": "Separate who exposes the operation from who executes it.",
+      "sourceUrl": "https://academy.pega.com/topic/class-hierarchy-structure/v1",
+      "lessonSection": "topic-1",
+      "optionExplanations": {
+        "A": "Constellation architecture provides the modeling and connection to back-end APIs. The question asks for the endpoint set.",
+        "B": "The DX API provides the endpoints the custom front end calls.",
+        "C": "The design system supplies reusable UI components and patterns.",
+        "D": "The engine runs business logic after the request reaches Pega."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
-      "key": "Reuse scope",
-      "value": "Organization → enterprise; Division → brand/region; Unit requires Division; Implementation → specific application."
+      "key": "Structure and Constellation",
+      "value": "Model the work first, then place each asset at the narrowest shared class scope. Constellation turns that model into a prescribed UI, with Case decisions in the engine."
     },
     {
-      "key": "Module design",
-      "value": "Shared capability in a module; workflow in business app; situational variation in innovation app."
+      "key": "Modular application design",
+      "value": "Enterprise stays lean. A module owns a reusable capability, a business application owns Cases, and an innovation application handles specific variations."
     },
     {
-      "key": "Blueprint",
-      "value": "Design first; review generated Cases, data and Personas; create through the New Application wizard."
+      "key": "Blueprint to application",
+      "value": "Blueprint captures the agreed design. The New Application wizard creates the starting Constellation application and lets you select which assets it builds or reuses."
     }
-  ]
+  ],
+  "reviewScope": "Compared each topic with the Pega Academy module for Pega Platform ’25. Rewrote the lessons and verified existing quiz keys against the official material."
 }

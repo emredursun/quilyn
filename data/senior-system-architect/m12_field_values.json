@@ -4,13 +4,13 @@
   "moduleUrl": "https://academy.pega.com/module/field-values/v9/in/92306/92336",
   "moduleQuizUrl": "https://academy.pega.com/module/field-values/v9/quiz/in/92306/92336",
   "learningObjectives": [
-    "Select and justify field values in a business scenario."
+    "Choose a local list, Field Value rules or sourced data, then configure a class-specific status on an inherited property."
   ],
-  "estTime": "20–35 min + practice",
+  "estTime": "6–9 min + quiz",
   "examDomain": "Data and Integration",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-10-01",
-  "reviewScope": "Official topic comparison and original-question editorial review; not vendor endorsement.",
+  "sourceReviewedOn": "2026-12-23",
+  "reviewScope": "Reviewed each lesson against the linked official Pega Academy topic for the Senior System Architect ’25 mission. Worked examples and self-checks are original.",
   "topics": [
     {
       "title": "Field values",
@@ -23,12 +23,47 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Field Value rules define allowed values separately from a property. Apply To class and ruleset context allow the same inherited property to have different permitted values. A short, static list shared by all contexts may instead live on the property. Frequently changing external data belongs in a data source rather than hundreds of field-value rules."
+          "term": "Keep a property shared while its choices vary",
+          "description": "A Field Value rule can represent an allowed value in a particular class context. Separate rules make it possible to extend the choices for an inherited property without creating another property. For example, .pyStatusWork has standard values in Work- and can acquire specialized statuses elsewhere."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Choice source",
+            "Use it when",
+            "Example"
+          ],
+          "rows": [
+            [
+              "Property local list",
+              "A few choices change rarely and are shared across inheriting classes.",
+              "Preferred contact channel."
+            ],
+            [
+              "Field Value rules",
+              "Choices benefit from class-specific availability or versioning in rulesets.",
+              "A status used only by one case type."
+            ],
+            [
+              "Database or service, commonly accessed through a Data Page",
+              "Records are numerous, frequently maintained, or contain related fields.",
+              "Current supplier catalog."
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: The shared pyStatusWork property needs a custom Resolved-Returned value for Returns cases only. Add the value in the Returns class context; do not clone the standard property for every case type."
+          "text": "In Dev Studio, create a Field Value under Data Model. For a case status, set Field Name to pyStatusWork, enter the new value and choose Apply to based on which classes should inherit it. Save the rule in the application ruleset version that should supply it. Multiple Field Value rules can share the same Field Name and context to provide different choices."
+        },
+        {
+          "type": "text",
+          "text": "A city permit application can provide a common status for all its case types and define Pending-UtilitySurvey for Street Excavation. The Excavation class inherits applicable common values and adds its own. A Film Permit sibling still uses the shared status property without offering Pending-UtilitySurvey."
+        },
+        {
+          "type": "exercise",
+          "title": "Choose three sources for a permit form",
+          "prompt": "All permit classes share two submission channels. Street Excavation needs a specialized status. A list of licensed contractors changes daily. Choose a mechanism for each and give the Field Name and Apply to context for the specialized entry.",
+          "solution": "Use a property local list for the shared channels. Create a Field Value with Field Name pyStatusWork in the Street Excavation class to add the specialized status. Use a Data Page sourced by the contractor register for the frequently updated list."
         },
         {
           "type": "links",
@@ -44,21 +79,13 @@
       "sectionId": "topic-1"
     },
     {
-      "sectionTitle": "Apply and explain",
+      "sectionTitle": "Verify the class boundary",
       "elements": [
         {
-          "type": "list",
-          "title": "Training environment checklist",
-          "items": [
-            "Implement the worked example in a training application; use synthetic data.",
-            "Test the expected path and at least one failure or boundary condition.",
-            "Explain why the alternative mechanism would not meet the requirement.",
-            "Revisit incorrect answers in Smart Review rather than memorizing option positions."
-          ]
-        },
-        {
-          "type": "note",
-          "text": "These notes target the '25 exam. Shared Academy pages may show newer labels with '25 applicability; verify screens in your training environment."
+          "type": "exercise",
+          "title": "Test two case types",
+          "prompt": "A custom status works in the case type you changed. What second case would help prove the scope is correct?",
+          "solution": "Try a sibling case that inherits the same status property but should never use the new status. Check that the sibling still offers its expected standard statuses and that the specialized status is available only in the intended class hierarchy."
         }
       ],
       "sectionId": "topic-2"
@@ -66,14 +93,9 @@
   ],
   "examPitfalls": [
     {
-      "title": "Property versus values",
-      "trapDescription": "Each context-specific value requires a new property.",
-      "bestPractice": "Keep the property reusable and vary Field Value rules by context."
-    },
-    {
-      "title": "Static rule versus live data",
-      "trapDescription": "Use Field Values for a rapidly changing external inventory.",
-      "bestPractice": "Use an appropriate data source for live records."
+      "title": "Declaring a specialized status too broadly",
+      "trapDescription": "A Field Value added under Work- becomes available beyond the one case type that needed it.",
+      "bestPractice": "Put the Field Value in the narrowest applicable class and verify it against a sibling case."
     }
   ],
   "practiceQuiz": [
@@ -373,12 +395,49 @@
         "D": "Deleting the inherited property defeats the reuse design."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M12-Q09",
+      "type": "single-select",
+      "scenario": "Three case types share the inherited .pyStatusWork property. Two of them inherit from a specialized Permit class. The third is a separate Billing type. A new Awaiting-SiteVisit status should apply to both permit case types and be maintained in the application ruleset. Where should the developer configure it?",
+      "options": [
+        {
+          "id": "B",
+          "text": "A Field Value with field name Awaiting-SiteVisit and Apply to set to Permit"
+        },
+        {
+          "id": "C",
+          "text": "A Field Value with field name pyStatusWork and Apply to set to Work-"
+        },
+        {
+          "id": "D",
+          "text": "A local list added to each case type’s new independent status property"
+        },
+        {
+          "id": "A",
+          "text": "A Field Value with field name pyStatusWork and Apply to set to Permit"
+        }
+      ],
+      "correctOptions": [
+        "A"
+      ],
+      "rationale": "Define a Field Value with field name pyStatusWork in the Permit class. The two permit types can inherit it while Billing remains outside that class hierarchy.",
+      "hint": "Look for the narrow shared class of the two case types.",
+      "sourceUrl": "https://academy.pega.com/topic/field-values/v7/in/92306/92336/93696",
+      "lessonSection": "topic-1",
+      "optionExplanations": {
+        "A": "This extends the shared status choices at the nearest common class of the two case types that need it.",
+        "B": "Awaiting-SiteVisit is the allowed value. The field name must identify pyStatusWork.",
+        "C": "Work- has a broader scope and would make the value available beyond the permit hierarchy.",
+        "D": "This duplicates the property and misses the shared case-status mechanism."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
       "key": "Field values",
-      "value": "Field Value rules define allowed values separately from a property. Apply To class and ruleset context allow the same inherited property to have different permitted values. A short, static list shared by all contexts may instead live on the property. Frequently changing external data belongs in a data source rather than hundreds of field-value rules."
+      "value": "Keep the property shared. Use Apply to and ruleset context to specialize its allowed values. Use external reference data when the list is large and changes frequently."
     }
   ]
 }

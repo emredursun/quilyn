@@ -4,14 +4,14 @@
   "moduleUrl": "https://academy.pega.com/module/reviewing-log-files/v7/in/92306",
   "moduleQuizUrl": "https://academy.pega.com/module/reviewing-log-files/v7/quiz/in/92306",
   "learningObjectives": [
-    "Select and justify log files in a business scenario.",
-    "Select and justify alerts in a business scenario."
+    "Pick and obtain the right Pega log for an event, then configure a focused logging change for a controlled diagnosis.",
+    "Distinguish a performance alert from a security alert and correlate related messages to investigate the triggering interaction."
   ],
-  "estTime": "20–35 min + practice",
+  "estTime": "16 min + quiz",
   "examDomain": "System Administration",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-10-01",
-  "reviewScope": "Official topic comparison and original-question editorial review; not vendor endorsement.",
+  "sourceReviewedOn": "2026-12-23",
+  "reviewScope": "Compared each versioned Pega Academy topic with the lesson for Pega Platform ’25. Added original worked examples and retrieval practice. Reviewed the existing quiz keys and rationales.",
   "topics": [
     {
       "title": "Log files",
@@ -28,12 +28,55 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "The PEGA log contains operational information, warnings and errors. ALERT contains threshold-based performance events; ALERTSECURITY contains security alerts. Additional logs depend on configured appenders, such as BIX extracts or security-event logging. Capture timestamp, node and requestor context before correlating evidence."
+          "term": "Log files",
+          "description": "An overnight release produces exceptions, slow requests, and a spike in login failures. Pega log appenders route different types of events to different files. The active appenders and deployment determine which files you can obtain."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Event",
+            "Start with"
+          ],
+          "rows": [
+            [
+              "Warnings, exceptions, routine internal operations",
+              "PEGA, called PegaRULES on Pega Cloud."
+            ],
+            [
+              "A performance threshold exceeded",
+              "ALERT, or PegaRULES-ALERT on Pega Cloud."
+            ],
+            [
+              "A security alert issued by the platform",
+              "ALERTSECURITY, or PegaRULES-ALERTSECURITY on Pega Cloud."
+            ],
+            [
+              "Failed login or password-change event",
+              "PegaRULES-SecurityEvent."
+            ],
+            [
+              "Cluster or data-flow operations",
+              "CLUSTER or DATAFLOW. Cloud names have a Pega prefix."
+            ],
+            [
+              "Business Intelligence Exchange extract or mobile diagnosis",
+              "BIX or MOBILE when configured for the system."
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: A failed connector at 14:10 has an exception in PEGA. A slow report around the same time has an ALERT event; correlate them rather than assuming all log types represent the same failure."
+          "text": "Use Log utilities to see active appenders and their available text or ZIP downloads. An external log viewer can be configured. In Pega Cloud, use My Cloud for supported downloads or the configured log stream. PegaRULES Log Analyzer summarizes ALERT, PEGA, and garbage collection logs. Pega-LogViewer helps inspect generated logs such as RULES, ALERT, and SecurityAlert."
+        },
+        {
+          "type": "text",
+          "text": "An administrator can override PEGA log levels with a log category in Admin Studio. At ERROR level, ERROR and FATAL are captured while INFO is excluded. Logging is not scoped by rule class hierarchy or ruleset. An activity’s Log-Message step can use InfoForced for temporary investigation. Remove the step or restore normal logging after collecting evidence. For a Constellation DX API investigation, DebugPegaAPI adds request-body values, actions, and error details to the PEGA log. Restrict access to captures containing those inputs."
+        },
+        {
+          "type": "exercise",
+          "title": "Choose evidence for two reports",
+          "prompt": "Operations reports a failed sign-in and a later exception during return submission on the same deployment. Which files would you request and how would you locate the relevant lines?",
+          "solution": "Request PegaRULES-SecurityEvent for the sign-in and PEGA or Cloud PegaRULES for the application exception. Correlate the time window, node, requestor, and affected interaction where available. Retrieve only the relevant evidence through the configured viewer or authorized download."
         },
         {
           "type": "links",
@@ -53,12 +96,42 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "An alert identifies a threshold or security event, not a fully established root cause. My Alerts focuses on session events by default; broader logs and PDC provide wider context. Use event frequency and affected interactions to prioritize investigation, while avoiding unnecessary sensitive data in diagnostics."
+          "term": "Alerts",
+          "description": "An interaction gets slower after deployment and crosses a configured limit. Pega writes a performance alert to ALERT when it observes a threshold breach and security alerts to ALERTSECURITY when it detects a security-risk condition."
         },
         {
           "type": "text",
-          "text": "Worked example: One slow operation among many requests and repeated slow operations for nearly every user need different priorities. Check the interaction and recurrence in PDC before choosing a fix."
+          "text": "From App Studio or Dev Studio, open Developer Toolbar > Issues to see My Alerts. It defaults to performance alerts for your session. Switch to Security Alerts for security messages or change the filter for another user. Node log files provide alert evidence from requestors on that system, and PDC aggregates alerts and exceptions for broader monitoring and notification."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Alert",
+            "What it reports",
+            "How to investigate"
+          ],
+          "rows": [
+            [
+              "PEGA0001",
+              "One HTTP interaction took longer than its elapsed-time threshold.",
+              "Correlate the requestor, triggering activity, time, and associated alerts. A database wait, connection wait, or rule assembly can account for the overall delay."
+            ],
+            [
+              "SECU0005",
+              "An HTTP request referenced a thread name that did not already exist for that requestor and contained invalid characters.",
+              "Inspect the request and its origin through authorized logs. Check whether a legitimate application flow generated a malformed name and correct it if necessary."
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Read the alert ID, requestor type, and triggering rule, activity, or stream. For example, a single PEGA0001 with two database connection alerts may reflect one slow interaction rather than three independent problems. Use PAL and a targeted trace for reproduction, and review PDC frequency and impact before prioritizing related issues. PDC can send digests or notifications for events."
+        },
+        {
+          "type": "exercise",
+          "title": "Investigate a slow interaction",
+          "prompt": "My Alerts shows a PEGA0001 in your session, a database connection alert at the same time, and a separate SECU alert from another requestor after you change the filter. What belongs in the performance investigation?",
+          "solution": "Correlate PEGA0001 and the database connection event using interaction, requestor, time, and node where available. The related event suggests a focused database-wait investigation. Track the unrelated SECU alert separately using the security log and its own request context."
         },
         {
           "type": "links",
@@ -74,21 +147,11 @@
       "sectionId": "topic-2"
     },
     {
-      "sectionTitle": "Apply and explain",
+      "sectionTitle": "Build a useful incident timeline",
       "elements": [
         {
-          "type": "list",
-          "title": "Training environment checklist",
-          "items": [
-            "Implement the worked example in a training application; use synthetic data.",
-            "Test the expected path and at least one failure or boundary condition.",
-            "Explain why the alternative mechanism would not meet the requirement.",
-            "Revisit incorrect answers in Smart Review rather than memorizing option positions."
-          ]
-        },
-        {
-          "type": "note",
-          "text": "These notes target the '25 exam. Shared Academy pages may show newer labels with '25 applicability; verify screens in your training environment."
+          "type": "text",
+          "text": "Start with when the user saw the failure, which action they took, and the requestor or node associated with it. Match the alert to the relevant exception or subsequent operation and carry only the fields needed to identify the issue."
         }
       ],
       "sectionId": "topic-3"
@@ -96,14 +159,14 @@
   ],
   "examPitfalls": [
     {
-      "title": "Alert versus cause",
-      "trapDescription": "Every threshold breach proves that the database is faulty.",
-      "bestPractice": "Correlate timings and context before deciding the cause."
+      "title": "Every security event in ALERTSECURITY",
+      "trapDescription": "A failed login is sought exclusively in the platform’s security alert log.",
+      "bestPractice": "Use SecurityEvent for activity such as login failure or password change and ALERTSECURITY for risk alerts."
     },
     {
-      "title": "Log scopes",
-      "trapDescription": "My Alerts always shows every session on every node.",
-      "bestPractice": "Distinguish the session view from broader system logs."
+      "title": "Threshold breach treated as the root cause",
+      "trapDescription": "The PEGA0001 code is taken as proof of which subsystem is slow.",
+      "bestPractice": "Treat the code as evidence of elapsed time and correlate the other events before choosing a diagnostic tool."
     }
   ],
   "practiceQuiz": [
@@ -403,16 +466,53 @@
         "D": "Technical logs still require appropriate access controls."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M23-Q9",
+      "type": "single-select",
+      "scenario": "On Pega Cloud, one employee reports several failed sign-ins. A separate investigation concerns a performance threshold exceeded while saving a case. Which log pair should the administrator request?",
+      "options": [
+        {
+          "id": "A",
+          "text": "PegaRULES-ALERTSECURITY for sign-in failures; PegaRULES for the threshold breach"
+        },
+        {
+          "id": "B",
+          "text": "PegaUSAGE for sign-in failures; PegaRULES-ALERTSECURITY for the threshold breach"
+        },
+        {
+          "id": "C",
+          "text": "PegaRULES-SecurityEvent for sign-in failures; PegaRULES-ALERT for the threshold breach"
+        },
+        {
+          "id": "D",
+          "text": "PegaRULES for sign-in failures; PegaDATAFLOW for the threshold breach"
+        }
+      ],
+      "correctOptions": [
+        "C"
+      ],
+      "rationale": "Use PegaRULES-SecurityEvent for authentication events such as failed sign-ins. Use PegaRULES-ALERT for a case interaction that triggered a performance threshold.",
+      "hint": "Distinguish an authentication event, a security risk alert, and a performance threshold event.",
+      "sourceUrl": "https://academy.pega.com/topic/log-files/v7/in/92306/94956",
+      "lessonSection": "topic-1",
+      "optionExplanations": {
+        "A": "ALERTSECURITY covers platform security risk alerts. Performance threshold messages go to PegaRULES-ALERT.",
+        "B": "PegaUSAGE contains periodic requestor performance details. ALERTSECURITY contains security alerts.",
+        "C": "SecurityEvent includes failed sign-ins. ALERT contains performance threshold events.",
+        "D": "PegaRULES holds general debugging messages, and DATAFLOW concerns data-flow and related queue processing."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
       "key": "Log files",
-      "value": "The PEGA log contains operational information, warnings and errors. ALERT contains threshold-based performance events; ALERTSECURITY contains security alerts. Additional logs depend on configured appenders, such as BIX extracts or security-event logging. Capture timestamp, node and requestor context before correlating evidence."
+      "value": "Appenders determine which log receives the event. Choose by event type, correlate by time and requestor, and keep extra diagnostics focused."
     },
     {
       "key": "Alerts",
-      "value": "An alert identifies a threshold or security event, not a fully established root cause. My Alerts focuses on session events by default; broader logs and PDC provide wider context. Use event frequency and affected interactions to prioritize investigation, while avoiding unnecessary sensitive data in diagnostics."
+      "value": "My Alerts starts with your session. PEGA0001 describes total interaction delay. Related events help explain the cause, and security alerts belong in their own investigation."
     }
   ]
 }

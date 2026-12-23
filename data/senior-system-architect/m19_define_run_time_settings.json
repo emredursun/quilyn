@@ -4,13 +4,14 @@
   "moduleUrl": "https://academy.pega.com/module/define-run-time-settings/v7/in/92306",
   "moduleQuizUrl": "https://academy.pega.com/module/define-run-time-settings/v7/quiz/in/92306",
   "learningObjectives": [
-    "Select and justify application settings feature in a business scenario."
+    "Choose an Application Setting value type and predict the value Pega selects for the target system’s production level.",
+    "Connect a supported resource field to its setting and test that the target deployment reaches the intended endpoint."
   ],
-  "estTime": "20–35 min + practice",
+  "estTime": "9 min + quiz",
   "examDomain": "System Administration",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-10-01",
-  "reviewScope": "Official topic comparison and original-question editorial review; not vendor endorsement.",
+  "sourceReviewedOn": "2026-12-23",
+  "reviewScope": "Compared each versioned Pega Academy topic with the lesson for Pega Platform ’25. Added original worked examples and retrieval practice. Reviewed the existing quiz keys and rationales.",
   "topics": [
     {
       "title": "Application Settings feature",
@@ -23,12 +24,57 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Application Settings externalize environment-dependent values such as endpoint addresses and resource settings. Configure typed settings and useful categories, reference them from integrations, and resolve the appropriate environment values at runtime. Avoid hard-coded QA URLs in migrated rules; settings are configuration, not permission to expose secrets."
+          "term": "Application Settings",
+          "description": "A warehouse service uses separate carrier endpoints for development, quality assurance, staging, and production. Put the varying address in an Application Setting and reference it from the integration so one rule configuration can move between systems."
         },
         {
           "type": "text",
-          "text": "Worked example: A shipping connector uses an endpoint setting with separate Development, Staging and Production values. After migration, verify both the selected environment and the resolved address using a synthetic test request."
+          "text": "An Application Setting has one value type and separate values for production levels. Open the Application Settings landing page in Dev Studio to find and edit settings. The Rule must be in an unlocked Ruleset when its values are changed. For changeable production values, use the appropriate production Ruleset. Categories group related settings. Create a Category in Dev Studio under Create > SysAdmin > Category and use Parent category ID if several categories belong together."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Production level",
+            "Environment",
+            "Example value for a Text setting"
+          ],
+          "rows": [
+            [
+              "1",
+              "Sandbox",
+              "https://sandbox.carrier.example/lookup"
+            ],
+            [
+              "2",
+              "Development",
+              "https://dev.carrier.example/lookup"
+            ],
+            [
+              "3",
+              "Quality assurance",
+              "https://qa.carrier.example/lookup"
+            ],
+            [
+              "4",
+              "Staging",
+              "https://staging.carrier.example/lookup"
+            ],
+            [
+              "5",
+              "Production",
+              "https://carrier.example/lookup"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Text suits addresses, Boolean suits switches, an Enumerated list suits named allowed choices, and Class suits a class reference. At runtime, the standard D_pxGetApplicationSettingValue Data Page retrieves the value associated with the current production level and exposes it on the Clipboard. For a resource field that supports Global Resource Settings, configure the reference to the resulting Data Page property. Keep connector authentication in its own configuration."
+        },
+        {
+          "type": "exercise",
+          "title": "Resolve an unexpected destination",
+          "prompt": "The CarrierLookup setting has the values in the table. The promoted staging endpoint sends requests to QA. The connector uses the intended setting and no rule change was made. What configuration do you inspect, and what finding would explain the behavior?",
+          "solution": "Verify the target system’s production level and the resolved Application Setting value. Level 3 selects the QA entry even on a server called staging. A level 4 system with the QA URL entered in its level 4 row can produce the same symptom. Test with a synthetic request and confirm the receiving endpoint."
         },
         {
           "type": "links",
@@ -44,36 +90,52 @@
       "sectionId": "topic-1"
     },
     {
-      "sectionTitle": "Apply and explain",
+      "sectionTitle": "Deploy and check the resolved endpoint",
       "elements": [
         {
-          "type": "list",
-          "title": "Training environment checklist",
-          "items": [
-            "Implement the worked example in a training application; use synthetic data.",
-            "Test the expected path and at least one failure or boundary condition.",
-            "Explain why the alternative mechanism would not meet the requirement.",
-            "Revisit incorrect answers in Smart Review rather than memorizing option positions."
-          ]
-        },
-        {
-          "type": "note",
-          "text": "These notes target the '25 exam. Shared Academy pages may show newer labels with '25 applicability; verify screens in your training environment."
+          "type": "text",
+          "text": "Before promoting the integration, record the expected production level and URL. After promotion, compare the effective Data Page value with that record and confirm the endpoint actually receives a synthetic request. A correctly resolved URL with an authentication failure is a separate investigation."
         }
       ],
       "sectionId": "topic-2"
+    },
+    {
+      "sectionTitle": "Integration resource settings",
+      "sectionId": "integration-resource-settings",
+      "elements": [
+        {
+          "type": "concept",
+          "term": "Give the resource a name",
+          "description": "Store a changing endpoint in a text Application Setting and provide a value for every production level where the connector runs. The D_pxGetApplicationSettingValue Data Page retrieves the value for the current level. If the connector field supports Global Resource Settings, point it to the Data Page property that exposes the endpoint. Check the field's configuration help for the supported reference."
+        },
+        {
+          "type": "exercise",
+          "title": "Promote a connector without changing the address in the Rule",
+          "prompt": "A library lookup must call a sandbox service in development and a different service in QA. Plan the setting and connector reference, and propose a target check that detects a mistaken promotion.",
+          "solution": "Create an endpoint setting with separate development and QA values. Use the supported reference for the connector field and confirm that the target system uses the intended production level. In QA, run a synthetic lookup and verify which endpoint received the request. Fail the promotion check if the setting is missing, resolves to the development address, or resolves to any endpoint outside that environment. Keep authentication in the connector’s authentication configuration."
+        },
+        {
+          "type": "links",
+          "title": "Official references",
+          "items": [
+            {
+              "label": "Application Settings feature",
+              "url": "https://academy.pega.com/topic/application-settings-feature/v5/in/92306/74741"
+            },
+            {
+              "label": "Configuring dynamic references to external systems",
+              "url": "https://docs.pega.com/bundle/platform/page/platform/data-integration/using-global-resource-settings.html"
+            }
+          ]
+        }
+      ]
     }
   ],
   "examPitfalls": [
     {
-      "title": "Migration equals configuration",
-      "trapDescription": "Exporting a connector changes its hard-coded URL automatically.",
-      "bestPractice": "Reference environment-aware settings and validate them on the target."
-    },
-    {
-      "title": "Settings versus credentials",
-      "trapDescription": "Put every credential in a public setting label.",
-      "bestPractice": "Use appropriate protected authentication configuration."
+      "title": "Environment label versus production level",
+      "trapDescription": "The target host is named staging, so the learner assumes the level 4 row was selected.",
+      "bestPractice": "Verify the target’s configured production level, the value in that row, and the resource reference at runtime."
     }
   ],
   "practiceQuiz": [
@@ -373,12 +435,50 @@
         "D": "Skimming on each request is unrelated to authentication."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M19-Q9",
+      "type": "multi-select",
+      "scenario": "A partner-routing integration must use a preset mode of Direct, Brokered, or Disabled. The mode will differ by production level. Related settings should appear together in Dev Studio. Which TWO configurations match the requirements?",
+      "options": [
+        {
+          "id": "B",
+          "text": "Use a Boolean Application Setting for the mode"
+        },
+        {
+          "id": "C",
+          "text": "Create a separate category per mode and select the category at runtime"
+        },
+        {
+          "id": "A",
+          "text": "Use an Enumerated list Application Setting for the mode"
+        },
+        {
+          "id": "D",
+          "text": "Assign related Application Settings to a common category"
+        }
+      ],
+      "correctOptions": [
+        "A",
+        "D"
+      ],
+      "rationale": "Use an enumerated setting for the finite set of modes and a category to group routing settings. Enter the selected mode in the appropriate production-level rows.",
+      "hint": "The value type describes the allowed values. The category describes where administrators find related settings.",
+      "sourceUrl": "https://academy.pega.com/topic/application-settings-feature/v5/in/92306/74741",
+      "lessonSection": "topic-1",
+      "optionExplanations": {
+        "A": "An Enumerated list represents a known set of allowed choices and can supply a value per production level.",
+        "B": "A Boolean supports two values and cannot represent all three defined modes as one setting.",
+        "C": "Categories organize settings in Dev Studio. The configured production level selects the setting value.",
+        "D": "A shared category groups settings for discovery and maintenance without changing each setting’s runtime value."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
       "key": "Application Settings feature",
-      "value": "Application Settings externalize environment-dependent values such as endpoint addresses and resource settings. Configure typed settings and useful categories, reference them from integrations, and resolve the appropriate environment values at runtime. Avoid hard-coded QA URLs in migrated rules; settings are configuration, not permission to expose secrets."
+      "value": "One typed rule stores values per production level. The current level picks the value. The resource field references that value and keeps authentication separate."
     }
   ]
 }

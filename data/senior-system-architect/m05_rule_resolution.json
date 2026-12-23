@@ -4,16 +4,16 @@
   "moduleUrl": "https://academy.pega.com/module/rule-resolution/v8/in/92331",
   "moduleQuizUrl": "https://academy.pega.com/module/rule-resolution/v8/quiz/in/92331",
   "learningObjectives": [
-    "Explain rule resolution in a scenario.",
-    "Explain rule filtering by purpose in a scenario.",
-    "Explain remaining rule candidates and ranking in a scenario.",
-    "Explain the rule resolution process in a scenario.",
-    "Explain rule resolution process and rule availability in a scenario."
+    "Recognize when Rule resolution applies and identify the context Pega uses to locate candidates.",
+    "Filter candidate Rules by purpose, availability, version range and inheritance before ranking.",
+    "Rank eligible candidates and predict the effects of withdrawal and the first unqualified default.",
+    "Walk from a cache lookup through circumstance matching, duplicate detection, blocking and authorization.",
+    "Select the appropriate availability status and predict whether resolution skips, suppresses or stops."
   ],
-  "estTime": "15–20 min + practice",
+  "estTime": "33–40 min + quiz",
   "examDomain": "Application Development",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-09-28",
+  "sourceReviewedOn": "2026-12-23",
   "topics": [
     {
       "title": "Rule resolution",
@@ -42,12 +42,71 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Decision rule",
-          "description": "Rule resolution chooses behavior for a purpose in the current requestor context. A Rule being saved in the database does not make it accessible or the winner. Diagnose the class, runtime Ruleset stack, version, circumstance and availability together."
+          "term": "Rule resolution",
+          "description": "When an application references a Rule, Pega searches for the best eligible instance for the current Case and requestor. For example, an Assignment refers to an SLA by its Rule identity. Different versions or circumstances can implement that identity, and resolution selects the one that applies in context."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Instance",
+            "Subject to Rule resolution?",
+            "Why"
+          ],
+          "rows": [
+            [
+              "Case Type, Property, Declare Expression, Data Page",
+              "Yes",
+              "These are Rule instances derived from Rule-"
+            ],
+            [
+              "A specific Case, an operator ID, an email listener or a user’s favorites",
+              "No",
+              "These are records derived from Work-, Data- or System-"
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: A newer Rule that exists only in an inaccessible Ruleset cannot win for this operator. Start with context, not the database’s latest version."
+          "text": "A Data Page definition is a Rule even though it retrieves or manages data. A particular Operator ID is a data record even though its form may be described as a Rule form. Look at the instance class when deciding whether Rule resolution applies."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Input",
+            "Question it answers"
+          ],
+          "rows": [
+            [
+              "Rule name and type",
+              "Which purpose is the application requesting?"
+            ],
+            [
+              "Applies to class and inheritance",
+              "Which implementations are defined for the current class or the eligible ancestors?"
+            ],
+            [
+              "Operator’s Ruleset list",
+              "Which Rulesets and versions can supply candidates in this session?"
+            ],
+            [
+              "Circumstance or dates",
+              "Which specialization matches the facts and time of this request?"
+            ],
+            [
+              "Availability and authorization",
+              "Can the candidate participate, and can this requestor run the selected instance?"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Pega first looks for candidates in the Rules Cache. On a miss, it collects Rules with the right purpose, excludes Not Available instances and Rulesets or classes outside the current context, then ranks and stores the remaining candidates. A single candidate list can include several variants and an eligible default. The Case’s values then determine what matches, followed by blocking and authorization checks."
+        },
+        {
+          "type": "exercise",
+          "title": "Same name, different context",
+          "prompt": "A support analyst and a supervisor both request the Dispatch SLA. The supervisor is in a newer application version. In the same support session, an emergency Case follows a different goal than an ordinary Case. Identify the input that can explain each difference and say whether the operator records themselves are resolved this way.",
+          "solution": "The supervisor’s Access Group can select a different application version, which changes the accessible Ruleset list. A circumstance can select a matching SLA variant for the emergency while the ordinary Case uses the base. Operator ID records are Data- instances. Their context influences Rule resolution, but those records are not selected through the Rule resolution algorithm."
         },
         {
           "type": "links",
@@ -67,12 +126,65 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Decision rule",
-          "description": "Purpose combines Rule name and Rule type. Candidate filtering excludes Not Available instances, inapplicable Rulesets/versions and classes outside the inheritance path. Do not compare version numbers until the candidates are eligible."
+          "term": "Eligibility filters",
+          "description": "A Rule’s purpose is its name plus its type. Find eligible candidates before considering which candidate ranks highest. An inaccessible Rule never becomes eligible through a high version number, a specific circumstance or an identical name."
+        },
+        {
+          "type": "steps",
+          "title": "Apply the filters in order",
+          "items": [
+            "Collect every Rule with the requested combination of name and type.",
+            "Remove Rules marked Not Available. Blocked and Withdrawn are different statuses handled later.",
+            "Retain Rules whose Ruleset is in the operator’s list, whose major matches and whose minor is at or below the listed minor.",
+            "For Rule types that use class-based inheritance, retain candidates from the requested class and its ancestor tree, following pattern or directed inheritance."
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: CalculateFee as a Decision Table is not the same purpose as CalculateFee as an Activity. Match both name and type."
+          "text": "Suppose Repairs:03-02 is in the operator’s Ruleset list and the application needs the ApproveRepair Flow Action in Harbor-Repairs-Work-Damage. Assume class-based inheritance is enabled. Apply the filters before comparing patch versions."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Candidate",
+            "Eligibility trace"
+          ],
+          "rows": [
+            [
+              "ApproveRepair Decision Table, Repairs:03-02-01",
+              "Eliminate. Its type changes the purpose."
+            ],
+            [
+              "ApproveRepair Flow Action on Damage, Not Available, Repairs:03-02-07",
+              "Eliminate. Not Available is removed early."
+            ],
+            [
+              "ApproveRepair Flow Action on Damage, Repairs:02-02-07",
+              "Eliminate. Major 02 differs from the listed major."
+            ],
+            [
+              "ApproveRepair Flow Action on Damage, Repairs:03-03-01",
+              "Eliminate. Minor 03 exceeds the listed minor."
+            ],
+            [
+              "ApproveRepair Flow Action on an unrelated Case, Repairs:03-02-09",
+              "Eliminate. It is outside the ancestor tree."
+            ],
+            [
+              "ApproveRepair Flow Action in the parent class, Repairs:03-01-08",
+              "Keep. The Ruleset, version and inheritance checks pass."
+            ]
+          ]
+        },
+        {
+          "type": "note",
+          "text": "The Applies to class is used in the class filter only when the Rule Type enables class-based inheritance. Inspect that setting before assuming a sibling Rule will be eliminated by class."
+        },
+        {
+          "type": "exercise",
+          "title": "Keep or remove each instance",
+          "prompt": "The operator has Permits:02-03. Pega references an InspectPermit Flow Action on an inheriting Case. Decide whether to retain a same-class Flow Action in Permits:02-02-08, a same-name Decision Table in Permits:02-03-01, a same-class Flow Action in Permits:02-04-01 and a same-purpose parent Flow Action in a Ruleset absent from the stack. All are Available.",
+          "solution": "Retain the first because its major matches and minor is within scope. Exclude the Decision Table because it has a different purpose. Exclude 02-04-01 because its minor exceeds the visible minor. Exclude the parent Rule because its Ruleset is absent, even though its class would qualify."
         },
         {
           "type": "links",
@@ -92,12 +204,55 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Decision rule",
-          "description": "Ranking considers class, Ruleset, circumstance/date qualifiers and version. An unqualified default provides fallback; lower-ranked candidates below it are discarded. Withdrawal removes matching same-class/purpose instances at or below its version in its Ruleset, while eligible other scopes remain. The cache retains candidates for later selection."
+          "term": "Ranking the eligible candidates",
+          "description": "Passing the filters earns a place in the candidate set. Pega sorts that set, removes candidates affected by Withdrawn Rules and identifies the first unqualified candidate as the default. The retained set enters the Rules Cache for matching later."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Ranking priority",
+            "What it means"
+          ],
+          "rows": [
+            [
+              "1 · Class",
+              "The requested class ranks above more distant eligible ancestors when class-based inheritance is enabled"
+            ],
+            [
+              "2 · Ruleset",
+              "Within a class, the higher Ruleset in the operator’s list ranks first"
+            ],
+            [
+              "3 · Circumstance",
+              "Property or template conditions qualify an instance"
+            ],
+            [
+              "4 · Circumstance Date",
+              "A date-property qualification refines the ordering"
+            ],
+            [
+              "5 · Date/Time Range",
+              "A time-based interval further qualifies the candidate"
+            ],
+            [
+              "6 · Version",
+              "The Ruleset version decides after the earlier criteria"
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: Two eligible candidates in the same class differ by circumstance and version. A later ordinary base does not automatically erase an older qualifying variant."
+          "text": "For a named Flow Action on the same class and in the same Ruleset, a 02-01-02 variant can survive beside a 02-01-05 unqualified base. The circumstance is ranked before the version. An explicitly flagged later Base is a separate reset mechanism. A different Rule in an ancestor may appear lower even if its Ruleset is higher."
+        },
+        {
+          "type": "text",
+          "text": "When an instance is Withdrawn, Pega removes it and matching earlier candidates from the same Ruleset, class and purpose with the qualifying scope. Other Rulesets, other classes and higher versions can remain. Then Pega stops retaining candidates when it reaches the first unqualified default. That default will always match the request within that context, so candidates ordered below it cannot win."
+        },
+        {
+          "type": "exercise",
+          "title": "Rank, withdraw and find the default",
+          "prompt": "The Warranty Case has an Available Rush variant in Service:03-01-02, a Withdrawn Rush variant in Service:03-01-04, and an Available unqualified base in Service:03-01-05. An eligible parent also has an unqualified base. Assume that case class ranks above the parent and all four share a purpose. What reaches the cache?",
+          "solution": "The Withdrawn Rush instance suppresses the matching older Rush variant in that class and Ruleset, so both drop out. The case-class base remains the first unqualified candidate. The parent base ranks below it and is discarded. If the Rush withdrawal were absent, the older case-class Rush candidate could remain above the later default because circumstance ranks before version."
         },
         {
           "type": "links",
@@ -108,18 +263,6 @@
               "url": "https://academy.pega.com/topic/remaining-rule-candidates-and-ranking/v6"
             }
           ]
-        },
-        {
-          "type": "steps",
-          "title": "Rank eligible candidates in this order",
-          "items": [
-            "Class",
-            "Ruleset",
-            "Circumstance",
-            "Circumstance date",
-            "Date/time range",
-            "Version"
-          ]
         }
       ],
       "sectionId": "topic-3"
@@ -129,12 +272,32 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Decision rule",
-          "description": "Check the cache, build candidates on a miss, find the best matching eligible circumstance or default, then check blocking and authorization. Equally correct matches cause a duplicate-Rule error. A candidate being cached does not guarantee it runs."
+          "term": "Choose the best match for this request",
+          "description": "Pega locates the candidate list in the Rules Cache, populating it if needed. It checks qualifying property or date conditions against the request in ranked order. An unqualified default can match when the higher-ranked qualifiers do not."
+        },
+        {
+          "type": "steps",
+          "title": "Follow a candidate after lookup",
+          "items": [
+            "Skip a candidate when its property or date circumstance does not match the current request.",
+            "Once a first best match is found, check whether the next candidate is equally correct. Equal best matches produce a duplicate Rule error and stop processing.",
+            "Check whether the selected instance is Blocked. A selected Blocked Rule stops processing and logs an error.",
+            "Verify that the user is authorized to run the selected instance. The absence of required authorization produces an error. If authorized and runnable, run the selected Rule."
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: If two candidates are equally correct, resolve the ambiguity; do not assume the system selects whichever was saved last."
+          "text": "A cached list for ApproveRenewal contains a property variant for .Tier = Sponsor, an as-of date variant for January and an unqualified default. Given the list in that order, an ordinary renewal in February skips both variants and matches the default. A Sponsor renewal matches the first candidate. If the chosen Rule requires authorization the user lacks, Pega returns an error. The fact that the base is runnable for another request does not make it an alternative after that error."
+        },
+        {
+          "type": "note",
+          "text": "For troubleshooting, open the Rule and choose Actions → View Siblings. Use the resulting alternatives along with the operator profile and current Case facts to reproduce the selection."
+        },
+        {
+          "type": "exercise",
+          "title": "Two sessions, one candidate list",
+          "prompt": "A cached list has a Restricted variant that requires a privilege and an unqualified default. Predict the outcome for an unrestricted Case, a restricted Case handled by an authorized user, and a restricted Case handled by an unauthorized user. Then add an equally correct Restricted candidate and predict the new result.",
+          "solution": "The unrestricted Case misses the qualifier and uses the eligible default. The authorized user can run the selected Restricted variant. The unauthorized user receives an authorization error for that same selected variant. With two equally correct best matches, processing stops with a duplicate Rule error before execution."
         },
         {
           "type": "links",
@@ -154,12 +317,57 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Decision rule",
-          "description": "Available can run. Final can run but prevents same-name overrides in another Ruleset; a higher version in its own Ruleset is the exception. Not Available is skipped. A selected unqualified Blocked Rule stops execution. Withdrawn suppresses its matching earlier scope and allows other eligible fallback. Circumstanced Blocked/Withdrawn variants are excluded while remaining siblings can be considered."
+          "term": "Availability is part of Rule behavior",
+          "description": "The status next to the Rule name or description affects how an instance participates in resolution. It also controls what authors can do with the Rule. Ask whether you want the current instance to run, continue finding another candidate, suppress its older counterparts, or stop when selected."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Availability",
+            "Resolution effect",
+            "Authoring consequence"
+          ],
+          "rows": [
+            [
+              "Available",
+              "Eligible and runnable when selected and authorized",
+              "Default. The Rule can be viewed, copied or edited."
+            ],
+            [
+              "Final",
+              "Eligible and runnable when selected and authorized",
+              "Can be viewed and executed. Override requires a higher version in the same Ruleset."
+            ],
+            [
+              "Not Available",
+              "Excluded early. The next eligible instance can remain",
+              "Can be viewed, copied or edited. Useful for saving work in progress without ordinary validation."
+            ],
+            [
+              "Blocked",
+              "An unqualified winning instance halts processing and logs an error",
+              "Can be viewed, copied or edited. Use to stop the selected behavior while a replacement is prepared."
+            ],
+            [
+              "Withdrawn",
+              "Suppresses itself and matching older instances within the Ruleset, class and purpose. A different eligible Ruleset or inherited class can still supply a candidate",
+              "Can be viewed, copied or edited. Used to retire a version lineage or a qualified variant."
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: For an ordinary Rule: Not Available skips the instance; Blocked halts if selected; Withdrawn removes the defined earlier scope. Inspect qualifiers before applying the ordinary-rule case."
+          "text": "Harbor:02-01-09 contains an unqualified fee Rule. If that instance is Not Available, the eligible 02-01-04 version can still run. If it is Blocked and wins, the attempt stops. If it is Withdrawn, it suppresses the matching 02-01-04 instance. A qualifying 02-01-10 instance, eligible parent or other Ruleset may still provide behavior, according to normal precedence."
+        },
+        {
+          "type": "note",
+          "text": "Academy treats a specifically Blocked circumstanced Rule separately from a selected unqualified Blocked winner. The blocked variant can be excluded while the remaining instances in the version are still considered. A Withdrawn circumstance likewise leaves other siblings, including an eligible base, for consideration. Check whether the scenario describes an unqualified winner or a qualified variant."
+        },
+        {
+          "type": "exercise",
+          "title": "Choose statuses for three different intentions",
+          "prompt": "A finance team has an eligible fee Rule at 03-01-05 and a predecessor at 03-01-02. Choose a status for 03-01-05 when it is a draft and the previous behavior should continue, when any winning attempt should deliberately fail, and when both versions sharing its scope should retire. State what could supply behavior in the third case.",
+          "solution": "Use Not Available for the draft, Blocked for a deliberate failure when the unqualified Rule wins, and Withdrawn to retire the matching same-scope versions. Withdrawal may allow an eligible higher version, parent class or another Ruleset to supply the Rule. Confirm class, purpose and qualification when identifying what the marker suppresses."
         },
         {
           "type": "links",
@@ -175,20 +383,13 @@
       "sectionId": "topic-5"
     },
     {
-      "sectionTitle": "Recall before you review",
+      "sectionTitle": "Investigate a production-only difference",
       "elements": [
         {
-          "type": "list",
-          "title": "Close the notes and explain",
-          "items": [
-            "A Decision Table and a Flow Action share the name Review. Do they have the same Rule purpose?",
-            "The newest Rule exists in a Ruleset absent from the operator’s stack. Does its version guarantee selection?",
-            "The highest eligible unqualified instance is Not Available; an older eligible instance remains. What should happen?"
-          ]
-        },
-        {
-          "type": "note",
-          "text": "Try the quiz before rereading. Explain why each distractor fails. Use Smart Review on later days; revisit answers you got wrong with high confidence."
+          "type": "exercise",
+          "title": "Investigate a production-only difference",
+          "prompt": "The default refund Rule runs in QA, but production emits an authorization error for the same nominal Case Type. Outline an investigation that follows the Rule resolution process.",
+          "solution": "Compare the active Access Groups and effective Ruleset stacks, then inspect siblings for the Rule purpose and Applies to class. Confirm the Case and date facts used by any qualifier. Identify the best match in production and check whether it has a privilege the corresponding operator lacks. Correct the intended Rule or operator authorization once the selected instance is established."
         }
       ],
       "sectionId": "topic-6"
@@ -196,24 +397,29 @@
   ],
   "examPitfalls": [
     {
-      "title": "Newest wins",
-      "trapDescription": "The highest database version always executes.",
-      "bestPractice": "Filter by context first, then rank and match."
+      "title": "Rule definition versus operational record",
+      "trapDescription": "Treating an operator record or an individual Case as a versioned Rule candidate.",
+      "bestPractice": "Check whether the instance derives from Rule-. A Case Type can resolve as a Rule, while a Case instance is work."
     },
     {
-      "title": "Blocked vs skipped",
-      "trapDescription": "Blocked and Not Available both just fall back.",
-      "bestPractice": "A selected unqualified Blocked Rule halts; Not Available is skipped."
+      "title": "Major and minor eligibility",
+      "trapDescription": "Choosing a newer Rule before checking its name, type, Ruleset version and inheritance.",
+      "bestPractice": "Filter by purpose and context first. The same Ruleset name still requires the correct major and an accessible minor."
     },
     {
-      "title": "Final nuance",
-      "trapDescription": "Final prevents any higher version in its own Ruleset.",
-      "bestPractice": "It allows the same-Ruleset higher-version exception."
+      "title": "Version is the last ranking key",
+      "trapDescription": "Assuming a higher patch automatically beats a more specific class or an eligible circumstance.",
+      "bestPractice": "Compare the six keys in order, then apply scoped withdrawal and prune any candidates below the first default."
     },
     {
-      "title": "Circumstance nuance",
-      "trapDescription": "Every Blocked variant halts the whole family.",
-      "bestPractice": "Circumstanced Blocked/Withdrawn instances are excluded while siblings remain eligible."
+      "title": "A cache hit is still a selection",
+      "trapDescription": "Assuming a cached list skips qualifier or privilege checks, or an unauthorized winner causes a fallback.",
+      "bestPractice": "Use the Case facts to determine the best match, then verify availability and authorization for that instance."
+    },
+    {
+      "title": "Blocked versus Not Available versus Withdrawn",
+      "trapDescription": "Treating each non-running status as ‘try the previous patch.’",
+      "bestPractice": "Not Available skips one instance. A selected unqualified Blocked instance stops the run. Withdrawn also removes matching earlier instances in its scope."
     }
   ],
   "practiceQuiz": [
@@ -513,28 +719,66 @@
         "D": "Fallback candidates must retain the required rule purpose and type."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M05-Q09",
+      "scenario": "A Case requests the CalculateCharge Rule. All three candidates are Available and pass the initial filters. On the Case class in the same Ruleset, version 02-01-02 is specialized for .Market = Local and 02-01-08 is unqualified. An inherited class also has an unqualified instance in a higher Ruleset. Assume class-based inheritance is enabled and no Rule is flagged Base. Which candidate wins for a Local Case?",
+      "type": "single-select",
+      "options": [
+        {
+          "id": "C",
+          "text": "The Local case-class variant in 02-01-02"
+        },
+        {
+          "id": "A",
+          "text": "The unqualified case-class instance in 02-01-08"
+        },
+        {
+          "id": "B",
+          "text": "The inherited unqualified instance in the higher Ruleset"
+        },
+        {
+          "id": "D",
+          "text": "No candidate because two unqualified instances remain equally ranked"
+        }
+      ],
+      "correctOptions": [
+        "C"
+      ],
+      "rationale": "The Case class precedes its ancestor, and within the Case class and Ruleset, the matching circumstance ranks before the later unqualified version.",
+      "hint": "Apply class precedence before Ruleset order, then compare circumstance and version.",
+      "sourceUrl": "https://academy.pega.com/topic/remaining-rule-candidates-and-ranking/v6",
+      "lessonSection": "topic-3",
+      "optionExplanations": {
+        "A": "It is the case-class default, but the Local variant matches first.",
+        "B": "An inherited class ranks below the Case class before Ruleset precedence is considered.",
+        "C": "The variant matches Local. In its class and Ruleset, circumstance precedes version.",
+        "D": "The first unqualified default cuts off the lower-ranked inherited candidate."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
-      "key": "Purpose",
-      "value": "Name + Rule type."
+      "key": "Resolution inputs",
+      "value": "Purpose finds the Rule family. Class, Ruleset stack and Case details narrow the candidates. Availability and operator permissions affect use."
     },
     {
-      "key": "Ranking order",
-      "value": "Class → Ruleset → circumstance → circumstance date → date/time range → version."
+      "key": "Filter before ranking",
+      "value": "Rule name plus type → exclude Not Available → Ruleset and version scope → class hierarchy when configured."
     },
     {
-      "key": "Availability",
-      "value": "Final runs; Not Available skips; selected ordinary Blocked halts; Withdrawn suppresses its defined scope."
+      "key": "Sort, remove, trim",
+      "value": "Rank by class, Ruleset, qualifiers and version. Remove matching withdrawn instances, then keep candidates through the first unqualified default."
     },
     {
-      "key": "Execution checks",
-      "value": "Matching, ambiguity, blocking and authorization all matter."
+      "key": "Selection versus execution",
+      "value": "Match an exact qualifier or the eligible default, reject an equal best match, and run only after the Blocked and authorization checks pass."
     },
     {
-      "key": "Qualifier exception",
-      "value": "Blocked/Withdrawn circumstanced variants are excluded; evaluate remaining siblings."
+      "key": "Five statuses",
+      "value": "Available and Final can run. Not Available is skipped. Blocked stops when an unqualified instance wins. Withdrawn removes the matching prior lineage in its scope."
     }
-  ]
+  ],
+  "reviewScope": "Compared each topic with the Pega Academy module for Pega Platform ’25. Rewrote the lessons and verified existing quiz keys against the official material."
 }

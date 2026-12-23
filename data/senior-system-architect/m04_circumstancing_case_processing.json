@@ -4,15 +4,15 @@
   "moduleUrl": "https://academy.pega.com/module/circumstancing-case-processing/v6/in/92331",
   "moduleQuizUrl": "https://academy.pega.com/module/circumstancing-case-processing/v6/quiz/in/92331",
   "learningObjectives": [
-    "Explain circumstancing in a scenario.",
-    "Explain circumstance rules in a scenario.",
-    "Explain single-variable circumstancing in a scenario.",
-    "Explain multi-variant circumstancing in a scenario."
+    "Identify a Case exception that belongs in a Rule variant and retain the standard behavior as the base.",
+    "Choose a single property, property combination, date property or as-of date for a given exception.",
+    "Configure a single-variable or date variant, inspect its condition and distinguish Base from Withdrawn.",
+    "Build a circumstance template and definition and predict both matched and unmatched Case behavior."
   ],
-  "estTime": "15–20 min + practice",
+  "estTime": "27–33 min + quiz",
   "examDomain": "Application Development",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-09-28",
+  "sourceReviewedOn": "2026-12-23",
   "topics": [
     {
       "title": "Circumstancing",
@@ -37,12 +37,47 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Decision rule",
-          "description": "Keep normal behavior in a base Rule and implement focused exceptions as variants. Rule resolution chooses the applicable behavior without duplicating the whole Process. Use this when the same Rule purpose needs situational differences."
+          "term": "Circumstancing models exceptions to ordinary behavior",
+          "description": "Circumstancing specializes a Rule for a condition that arises at runtime. Start with a base Rule for the usual behavior, then create a variant with the same Rule identity and a condition that identifies the exception. When the application references that Rule, resolution selects the applicable eligible variant. Without a match, it uses the eligible base."
         },
         {
           "type": "text",
-          "text": "Worked example: A shipping policy needs one exception for a particular service tier. Specialize the policy Rule instead of copying every shipping Step."
+          "text": "A port gives most freight damage reports a 16-hour initial review goal. Temperature-sensitive freight requires a two-hour goal. Both reports go through the same review Assignment, with the same reviewer and evidence. Keep one Assignment referencing the review SLA and add an SLA variant for temperature-sensitive freight. A policy change to the review steps can then be made once."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "What changes?",
+            "Design decision",
+            "Example"
+          ],
+          "rows": [
+            [
+              "A value or policy within a shared step",
+              "Specialize the supported Rule that controls the behavior",
+              "One review Assignment with a different SLA goal"
+            ],
+            [
+              "A genuinely different sequence of work",
+              "Model the difference in the Case lifecycle or process at the appropriate scope",
+              "Damaged freight must be transferred and inspected under a separate process"
+            ],
+            [
+              "The normal policy for everyone",
+              "Update the base behavior through a new version",
+              "Every report now gets a 12-hour initial review goal"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "The boundary matters when the business adds a third service tier. An SLA Rule expresses one set of timing expectations, and an Assignment has one SLA reference. Circumstancing the referenced Rule means the design can express different goals without creating an Assignment for every timing combination."
+        },
+        {
+          "type": "exercise",
+          "title": "Keep one shared review step",
+          "prompt": "A publishing team reviews corrections in the same Assignment for all submissions. A breaking-news correction needs a faster review, while a legal injunction follows a different approval sequence. Where would you use a variant, where would you model different workflow steps, and what should an ordinary correction do?",
+          "solution": "Keep the ordinary review SLA as the base and add a breaking-news SLA variant for the same Assignment. Model the injunction’s distinct approval workflow where the Case process changes. An ordinary correction with no applicable SLA variant follows the base timing."
         },
         {
           "type": "links",
@@ -62,12 +97,52 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Decision rule",
-          "description": "Choose by the requirement: one property → single-variable; a combination → multi-variant; a Case date → date-property; today’s date/time → as-of. If no eligible variant matches, normal behavior comes from the base Rule."
+          "term": "A condition decides when the variant applies",
+          "description": "A circumstance condition compares Case data or time against a policy criterion. Each variant specifies its applicable condition. A variant can use a combination of values through a circumstance definition, and conditions can be combined where the Rule type offers those options. An eligible base supplies the normal result when none of the applicable variants match."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Condition",
+            "What Pega compares",
+            "Example requirement"
+          ],
+          "rows": [
+            [
+              "Single variant",
+              "One property with a comparison value",
+              "Use urgent handling when ShipmentClass is Medical"
+            ],
+            [
+              "Multi-variant",
+              "A combination of property values defined by a template and definition",
+              "Use special handling only when Origin is Island and ShipmentClass is Medical"
+            ],
+            [
+              "Date property",
+              "A date stored on a Case against a cutoff or range",
+              "Use new compensation policy for Cases with a SubmittedOn value within the policy interval"
+            ],
+            [
+              "As-of date",
+              "Current system date/time against a cutoff or range",
+              "Apply an emergency rate during the week a route is closed"
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: Choose the clock: an old claim may follow its incident date even today; a seasonal offer follows today’s date."
+          "text": "Imagine processing a claim created on 28 May while the system clock says 3 June. A rule for claims created from June onward compares the Case’s creation date and excludes it. A rule for work handled during an emergency that starts in June compares the current clock and may include it. Both references can be accurate for the same Case because they express different policies."
+        },
+        {
+          "type": "text",
+          "text": "Define a concrete fallback before creating variants. For a service desk it could be the ordinary letter and standard urgency. Write down what happens when values are absent or a combination was never specified, and test that ordinary behavior explicitly."
+        },
+        {
+          "type": "exercise",
+          "title": "Classify four requests from the same service desk",
+          "prompt": "Choose a condition for each request. Premium accounts get a different letter. Premium accounts in Australia get a separate contact plan. Claims opened after a cutoff keep a new review policy even if processed later. During a holiday week the desk uses a temporary reply for all open Cases. What happens when no eligible condition matches?",
+          "solution": "Use a single property for premium status, a multi-variant definition for the Australia and premium combination, a date property for the claim’s opening date, and an as-of date range for the holiday week. An eligible base Rule runs when no circumstance qualifies."
         },
         {
           "type": "links",
@@ -87,12 +162,82 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Decision rule",
-          "description": "Specify a property and matching value for one-variable exceptions. A date property evaluates Case data; as-of evaluates system time. A higher accessible Rule marked Base resets earlier instances in the same major with lower minor/patch versions. Withdrawing a circumstanced instance removes that variant, not every sibling. Inspect variants in Application Explorer or the Rule header."
+          "term": "Single-property and date specializations",
+          "description": "Create or open the base Rule and save a circumstance variant using the relevant specialization option. A single-property variant compares a named property with a specific value. For date-based behavior, decide whether to compare a named date property or the current system date/time before you enter the effective interval."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Effective policy",
+            "Name a date property?",
+            "Start date",
+            "End date"
+          ],
+          "rows": [
+            [
+              "Case date falls in an interval",
+              "Yes",
+              "Set",
+              "Set"
+            ],
+            [
+              "Case date follows a cutoff",
+              "Yes",
+              "Set",
+              "Leave blank"
+            ],
+            [
+              "Current system date/time falls in an interval",
+              "No",
+              "Set",
+              "Set"
+            ],
+            [
+              "Current system date/time follows a cutoff",
+              "No",
+              "Set",
+              "Leave blank"
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: To retire one region’s exception, withdraw that variant and test the remaining base. To reset earlier specializations, review the later Base flag and its version scope."
+          "text": "A subsidy policy for Cases created under a new law can compare pxCreateDate. An emergency rate that applies only during a storm uses the system date and an end date. For either policy, test on both sides of each boundary and at the boundary, using the date and time values the application actually evaluates."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Change desired",
+            "Configuration",
+            "What resolution considers"
+          ],
+          "rows": [
+            [
+              "Retire one named variant",
+              "Set that circumstanced Rule to Withdrawn",
+              "Other eligible variants and the base remain candidates, while matching earlier instances of that withdrawn variant in the same Ruleset are suppressed"
+            ],
+            [
+              "Reset older circumstanced behavior",
+              "Select Base on an accessible new base Rule",
+              "Earlier occurrences in lower minor and patch versions of the same major are ignored"
+            ],
+            [
+              "Retire the base family in the current scope",
+              "Withdraw the base Rule as well as the intended variant",
+              "Matching instances in that Ruleset at or below the withdrawn version are suppressed. An eligible parent or other Ruleset can still supply an instance"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "In Application Explorer, expand a circumstanced Rule’s entry to see its supported conditions. To inspect a particular variant, open the Circumstanced link in its Rule header. Compare the condition, Applies to class and Ruleset version because a variant shares its name with the base."
+        },
+        {
+          "type": "exercise",
+          "title": "Retire one exception, then reset older variants",
+          "prompt": "Support:01-02-01 defines a base reply and variants for Partner and Government. Version 01-02-02 withdraws only Partner. In a separate proposal, an accessible version 01-02-03 marks a new default Base. Predict how each change affects the eligible earlier variants.",
+          "solution": "The withdrawal in 01-02-02 retires the matching Partner variant, including its applicable older instance. Government and the eligible base remain candidates. An accessible Rule flagged Base in 01-02-03 resets occurrences in lower minor or patch versions of major 01, so the two earlier variants no longer apply there. The Base flag does not delete records or affect all major versions."
         },
         {
           "type": "links",
@@ -112,12 +257,57 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Decision rule",
-          "description": "The template declares the properties to evaluate; a definition supplies conditions for their values. Attach the template/definition to a specialized Rule. A template alone does not provide the exception’s matching values. Test matching and nonmatching combinations."
+          "term": "Multi-variant circumstancing",
+          "description": "Use multiple variables when a policy applies only to a combination of facts. A circumstance template defines the properties to evaluate. A circumstance definition supplies the values or conditions for one specialization. The circumstanced Rule links the template and definition to the behavior that runs when the combination matches."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Artifact",
+            "What to configure",
+            "Insurance letter example"
+          ],
+          "rows": [
+            [
+              "Base Rule",
+              "Default behavior for an eligible Case with no matching exception",
+              "Standard renewal letter"
+            ],
+            [
+              "Circumstance template",
+              "Properties used to evaluate a combination",
+              "Region and PolicyTier"
+            ],
+            [
+              "Circumstance definition",
+              "The matching criteria for a particular variant",
+              "Region = North and PolicyTier = Commercial"
+            ],
+            [
+              "Circumstanced Rule",
+              "Business behavior plus references to both template and definition",
+              "North commercial renewal letter"
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: Template: Region and EmploymentType. Definition: Region=NL and EmploymentType=Contractor. A separate definition supplies another exception; unmatched combinations use the base."
+          "text": "Use the same template for other deliberate combinations, with the corresponding definition for each variant. Region = North by itself does not satisfy the example unless PolicyTier is also Commercial. The base covers all unspecified combinations. Where versions of the same matching variant remain eligible, the current higher one can win. An ordinary later base alone does not erase the earlier specialization because resolution considers circumstance before version within its class and Ruleset."
+        },
+        {
+          "type": "steps",
+          "title": "Test a combination before release",
+          "items": [
+            "Exercise the exact matching combination and a near match that differs in one field.",
+            "Exercise an unsolicited combination and verify the ordinary behavior.",
+            "Check the actual winning Rule version for a matched combination after an update."
+          ]
+        },
+        {
+          "type": "exercise",
+          "title": "Build the smallest set of variants",
+          "prompt": "An art lender sends a standard return letter. An insured loan delivered by courier needs a tracked-return letter. A newer eligible version of the insured courier variant changes the tracking wording. Describe the records to create and predict the outcome for an uninsured courier loan.",
+          "solution": "Use a template containing InsuranceStatus and DeliveryMethod, a definition for Insured and Courier, and a return-letter variant referencing both. The eligible higher version of the matching variant supplies its updated wording. An uninsured courier loan misses the combination and uses the eligible standard base."
         },
         {
           "type": "links",
@@ -133,20 +323,13 @@
       "sectionId": "topic-4"
     },
     {
-      "sectionTitle": "Recall before you review",
+      "sectionTitle": "Convert a branch-heavy design",
       "elements": [
         {
-          "type": "list",
-          "title": "Close the notes and explain",
-          "items": [
-            "Only premium accounts require a shorter response interval. What is the focused design?",
-            "A letter depends on both region and employment category. Which mechanism fits?",
-            "A policy follows the date the Case was created, even when processed months later. Which circumstance fits?"
-          ]
-        },
-        {
-          "type": "note",
-          "text": "Try the quiz before rereading. Explain why each distractor fails. Use Smart Review on later days; revisit answers you got wrong with high confidence."
+          "type": "exercise",
+          "title": "Convert a branch-heavy design",
+          "prompt": "A charter operator added separate Assignments for each passenger tier and island. Only the response timing changes. Explain how to simplify the workflow and what tests will detect an overly broad variant.",
+          "solution": "Use one Assignment with a referenced base SLA and a multivariate exception for each justified tier and island combination. Test the exact pair, a passenger with the tier in a different island, a different tier on the same island, and an ordinary request. The latter three should use an eligible default unless a different defined variant applies."
         }
       ],
       "sectionId": "topic-5"
@@ -156,7 +339,7 @@
       "elements": [
         {
           "type": "note",
-          "text": "Some Academy practice links display an older Platform label. Use them for the named technique and compare screens with your current training environment."
+          "text": "Choose the challenge that matches the policy you modeled. In a Pega environment, confirm the actual selection for a matching Case and a Case that should use the base."
         },
         {
           "type": "links",
@@ -178,19 +361,24 @@
   ],
   "examPitfalls": [
     {
-      "title": "Which clock?",
-      "trapDescription": "A Case date and the current system date are interchangeable.",
-      "bestPractice": "Choose the date source explicitly."
+      "title": "Specialize the smallest Rule that changes",
+      "trapDescription": "Duplicating a review Assignment for each service tier when only the SLA changes.",
+      "bestPractice": "Keep the workflow shared and define timing differences as variants of its referenced SLA."
     },
     {
-      "title": "Template vs definition",
-      "trapDescription": "The template alone specifies the exception values.",
-      "bestPractice": "Template declares properties; definition supplies conditions."
+      "title": "Date source in a scenario",
+      "trapDescription": "Using the clock to apply a historical policy that is meant to follow a date on the Case.",
+      "bestPractice": "Use a Date property when the policy travels with Case data and As-of date when it follows the current system clock."
     },
     {
-      "title": "Variant withdrawal",
-      "trapDescription": "Withdrawing one variant suppresses every sibling.",
-      "bestPractice": "Evaluate remaining instances and distinguish unqualified withdrawal."
+      "title": "Base is a version-scoped reset",
+      "trapDescription": "Assuming a routine later save of the base removes earlier circumstances or that withdrawing one variant withdraws its eligible base sibling.",
+      "bestPractice": "Use Base for the documented reset within the accessible major. Withdraw the exact variant to retire that path."
+    },
+    {
+      "title": "Template versus definition",
+      "trapDescription": "Putting scenario values in the template or creating a definition for every possible combination.",
+      "bestPractice": "Define evaluated properties once in the template. Define only actual exceptions and leave uncovered combinations to the base."
     }
   ],
   "practiceQuiz": [
@@ -490,24 +678,62 @@
         "D": "The accessible flagged base resets prior occurrences in that major’s lower versions."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M04-Q09",
+      "scenario": "A venue wants a fire-safety document review variant only for Cases whose EventDate falls within a specific month. Many Cases will be created before that month and reviewed after it. Which date circumstance fields should the architect specify?",
+      "type": "single-select",
+      "options": [
+        {
+          "id": "A",
+          "text": "A start and end date, leaving the Date property blank"
+        },
+        {
+          "id": "B",
+          "text": "EventDate and a start date, leaving the end date blank"
+        },
+        {
+          "id": "C",
+          "text": "pxCreateDate and both dates"
+        },
+        {
+          "id": "D",
+          "text": "EventDate and both dates"
+        }
+      ],
+      "correctOptions": [
+        "D"
+      ],
+      "rationale": "The policy interval has a start and an end, and the input is the EventDate on the Case. Use both date fields and the named property.",
+      "hint": "Identify which date travels with the Case and whether the interval has an upper boundary.",
+      "sourceUrl": "https://academy.pega.com/topic/single-variable-circumstancing/v5",
+      "lessonSection": "topic-3",
+      "optionExplanations": {
+        "A": "Leaving the property blank compares the interval with the system date.",
+        "B": "This leaves the variant effective for qualifying EventDate values after the month.",
+        "C": "This checks when the Case was created, while the policy follows its scheduled event.",
+        "D": "The EventDate must fall inside the start and end of the month."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
-      "key": "Default vs exception",
-      "value": "Base covers normal behavior; eligible matching variants specialize it."
+      "key": "Base and exception",
+      "value": "Write ordinary behavior once. Add a circumstance variant at the Rule that needs a different behavior for the situation."
     },
     {
-      "key": "Date source",
-      "value": "Case date property for historical Case facts; as-of for system time."
+      "key": "Four condition families",
+      "value": "Single property, property combination, date on the Case and system as-of date each match a different kind of policy."
     },
     {
-      "key": "Multi-variant",
-      "value": "Template = properties; definition = matching conditions."
+      "key": "Single-variable maintenance",
+      "value": "Inspect a variant by its qualifier and version. Withdraw a targeted exception or flag an accessible Base to reset earlier occurrences in that major."
     },
     {
-      "key": "Retiring variants",
-      "value": "Withdraw an exception to remove it; inspect Base flag scope when resetting earlier behavior."
+      "key": "Combination design",
+      "value": "Template supplies the fields, definition supplies the criteria, and the specialized Rule supplies the behavior."
     }
-  ]
+  ],
+  "reviewScope": "Compared each topic with the Pega Academy module for Pega Platform ’25. Rewrote the lessons and verified existing quiz keys against the official material."
 }

@@ -4,13 +4,13 @@
   "moduleUrl": "https://academy.pega.com/module/validating-data-against-pattern/v6/in/92306/92336",
   "moduleQuizUrl": "https://academy.pega.com/module/validating-data-against-pattern/v6/quiz/in/92306/92336",
   "learningObjectives": [
-    "Select and justify data validation against a pattern in a business scenario."
+    "Apply an Edit Validate rule to a text pattern, predict when it runs, and distinguish format checks from business validation."
   ],
-  "estTime": "20–35 min + practice",
+  "estTime": "7–10 min + quiz",
   "examDomain": "Data and Integration",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-10-01",
-  "reviewScope": "Official topic comparison and original-question editorial review; not vendor endorsement.",
+  "sourceReviewedOn": "2026-12-23",
+  "reviewScope": "Reviewed each lesson against the linked official Pega Academy topic for the Senior System Architect ’25 mission. Worked examples and self-checks are original.",
   "topics": [
     {
       "title": "Data validation against a pattern",
@@ -23,12 +23,47 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "An Edit Validate rule checks a property's character format. A Validate rule can enforce broader business conditions and call Edit Validate at submission. Built-in patterns may validate on field exit; custom Java Edit Validate logic executes server-side. A valid format does not establish that an identifier exists or belongs to the user."
+          "term": "Check the shape of an entered value",
+          "description": "An Edit Validate rule checks a character pattern on a property. A visitor permit might need exactly two capital letters, a hyphen and four digits. Text is appropriate for the permit code because the hyphen and any leading zeros are meaningful."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Need",
+            "Mechanism"
+          ],
+          "rows": [
+            [
+              "A real date or a numeric amount",
+              "Use the appropriate property type."
+            ],
+            [
+              "A choice from an approved list",
+              "Supply the allowed choices in a controlled field, such as a drop-down."
+            ],
+            [
+              "A fixed character structure",
+              "Use an Edit Validate rule. It checks the input and can show feedback without limiting what the user types."
+            ],
+            [
+              "Business consistency across fields",
+              "Use a Validate rule during processing, for example to check that an end date follows its start date."
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: An internal asset tag must match three letters followed by four digits. Check its pattern with Edit Validate, then separately check uniqueness or existence using application logic. Test valid, malformed, empty and boundary inputs."
+          "text": "In Dev Studio, use a predefined Edit Validate when the pattern fits, or create one under Data Model for a custom pattern. Reference it in Use validate on the property. Academy distinguishes predefined rules that can run client-side as the user leaves the field from custom rules written in Java that run server-side at submission. A Validate rule can also call Edit Validate explicitly to run its format check during submission. Keep a required-field check separate if a value must be provided."
+        },
+        {
+          "type": "text",
+          "text": "For the visitor permit example, AB-0004 is well-formed, AB0004 is missing its separator, and AB-00049 is too long. Review custom Java carefully, and test the actual submit path with valid, malformed and boundary values. A lookup or separate processing rule can then check whether AB-0004 has been issued."
+        },
+        {
+          "type": "exercise",
+          "title": "Validate an equipment tag",
+          "prompt": "An equipment tag must contain three capitals, a slash and two digits. Classify CPR/03, CpR/03 and CPR/3. If all machine-generated imports must meet the same rule, where must verification also occur?",
+          "solution": "CPR/03 matches. CpR/03 has a lowercase character and CPR/3 has too few digits. Invoke the format check in the import’s processing path as well as the user entry flow. Browser feedback cannot validate data that never enters the browser."
         },
         {
           "type": "links",
@@ -44,21 +79,13 @@
       "sectionId": "topic-1"
     },
     {
-      "sectionTitle": "Apply and explain",
+      "sectionTitle": "Test format and meaning separately",
       "elements": [
         {
-          "type": "list",
-          "title": "Training environment checklist",
-          "items": [
-            "Implement the worked example in a training application; use synthetic data.",
-            "Test the expected path and at least one failure or boundary condition.",
-            "Explain why the alternative mechanism would not meet the requirement.",
-            "Revisit incorrect answers in Smart Review rather than memorizing option positions."
-          ]
-        },
-        {
-          "type": "note",
-          "text": "These notes target the '25 exam. Shared Academy pages may show newer labels with '25 applicability; verify screens in your training environment."
+          "type": "exercise",
+          "title": "Stage the failures",
+          "prompt": "A valid-looking return authorization number may be absent from the source system. What two outcomes should a test plan distinguish?",
+          "solution": "A malformed number should fail the field’s format check. A well-formed number that has no record should pass formatting and fail the separate lookup or business validation. Verify that each message points the user to the right correction."
         }
       ],
       "sectionId": "topic-2"
@@ -66,14 +93,9 @@
   ],
   "examPitfalls": [
     {
-      "title": "Pattern versus business truth",
-      "trapDescription": "Matching a format proves an identifier is genuine.",
-      "bestPractice": "Separate syntax checks from existence and authorization."
-    },
-    {
-      "title": "Timing",
-      "trapDescription": "Every custom Edit Validate rule executes in the browser.",
-      "bestPractice": "Distinguish supported built-in client behavior from server-side custom logic."
+      "title": "Inferring a valid record from valid syntax",
+      "trapDescription": "A code has the required separators and length, so it is assumed to belong to a real record.",
+      "bestPractice": "Use Edit Validate for shape and a source lookup or business rule for existence and eligibility."
     }
   ],
   "practiceQuiz": [
@@ -373,12 +395,49 @@
         "D": "Enforce requirements on submitted and non-browser paths too."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M13-Q09",
+      "type": "single-select",
+      "scenario": "An HVAC installer must record a unit code such as RT/056. Codes must have two uppercase letters, a slash, and exactly three digits. An installation date must also fall on or after the inspection date. If both checks should run at form submission, how should they be configured?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Use a property type for the code and a fixed list of allowed installation dates."
+        },
+        {
+          "id": "B",
+          "text": "Use one field-level Edit Validate rule on the code and one on the installation date."
+        },
+        {
+          "id": "C",
+          "text": "Use a permitted list of two-letter prefixes and rely on the Date/Time property to enforce ordering."
+        },
+        {
+          "id": "D",
+          "text": "Run a Validate rule at submit, calling Edit Validate for the code and comparing the dates in the Validate rule."
+        }
+      ],
+      "correctOptions": [
+        "D"
+      ],
+      "rationale": "A Validate rule can invoke Edit Validate at submission to enforce the unit code’s format and can enforce the date relationship as a separate business condition.",
+      "hint": "One requirement checks a single value’s structure. The other compares two properties.",
+      "sourceUrl": "https://academy.pega.com/topic/data-validation-against-pattern/v4/in/92306/92336/74666",
+      "lessonSection": "topic-1",
+      "optionExplanations": {
+        "A": "A text type would not enforce the slash and digit pattern. A fixed date list would not evaluate the inspection date.",
+        "B": "Field-level checks miss the requested invocation timing and do not by themselves establish the cross-property date requirement.",
+        "C": "A permitted prefix does not validate the rest of the code, and a valid Date/Time still may precede the inspection.",
+        "D": "This assigns the pattern and business checks to the respective mechanisms while meeting the submission requirement."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
       "key": "Data validation against a pattern",
-      "value": "An Edit Validate rule checks a property's character format. A Validate rule can enforce broader business conditions and call Edit Validate at submission. Built-in patterns may validate on field exit; custom Java Edit Validate logic executes server-side. A valid format does not establish that an identifier exists or belongs to the user."
+      "value": "Edit Validate checks characters and arrangement. A field-level rule can give early feedback. A Validate rule can invoke it at submit and also handle business conditions."
     }
   ]
 }

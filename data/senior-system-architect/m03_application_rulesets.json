@@ -4,14 +4,14 @@
   "moduleUrl": "https://academy.pega.com/module/application-rulesets/v8/in/92331",
   "moduleQuizUrl": "https://academy.pega.com/module/application-rulesets/v8/quiz/in/92331",
   "learningObjectives": [
-    "Explain application and production Rulesets in a scenario.",
-    "Explain Ruleset validation in a scenario.",
-    "Explain the Ruleset list in a scenario."
+    "Choose a Ruleset for application, integration, shared organization or controlled production changes.",
+    "Decide whether a save-time dependency belongs in AV or RV and diagnose invalid references after a stack change.",
+    "Reconstruct an operator’s runtime Ruleset list and use it to explain differing behavior between sessions."
   ],
-  "estTime": "15–20 min + practice",
+  "estTime": "21–26 min + quiz",
   "examDomain": "Application Development",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-09-28",
+  "sourceReviewedOn": "2026-12-23",
   "topics": [
     {
       "title": "Application and production Rulesets",
@@ -32,12 +32,61 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Decision rule",
-          "description": "Rulesets package related Rules. Application Rulesets define application behavior; organizational Rulesets support reuse. Int conventionally groups integration Rules. Production Rulesets support controlled maintenance in production, including delegation; keep a version unlocked and give intended operators access through their Access Groups."
+          "term": "Application and production Rulesets",
+          "description": "A Ruleset is a versioned container of related Rules. Organizing by purpose gives a team a stable unit to develop, test and deploy. Production Rulesets give authorized operators a controlled place to update selected Rules in production, commonly through delegation, without redeploying the full application."
         },
         {
           "type": "text",
-          "text": "Worked example: Compliance staff maintain a delegated threshold in PolicyProd. Keep its editable version unlocked and configure the application plus the authorized Access Group."
+          "text": "The New Application wizard normally creates two application Rulesets and two organizational Rulesets. Names ending in Int group integration Rules. A distinct Ruleset can also hold a capability that will migrate on its own."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Scope",
+            "What belongs there",
+            "Housing services example"
+          ],
+          "rows": [
+            [
+              "Application",
+              "Rules specific to the application’s behavior",
+              "Repair intake Case Rules"
+            ],
+            [
+              "Application integration",
+              "Integration Rules specific to the application",
+              "Connector used only by Repair Intake"
+            ],
+            [
+              "Organization and organization integration",
+              "Reusable organizational assets and shared integrations",
+              "Tenant identifiers and access to the shared address registry"
+            ],
+            [
+              "Production",
+              "Rules deliberately exposed for controlled live updates",
+              "A delegated reimbursement limit reviewed by policy staff"
+            ]
+          ]
+        },
+        {
+          "type": "steps",
+          "title": "Make a production edit reachable",
+          "items": [
+            "List the Production Ruleset on the application record’s Advanced tab.",
+            "List it on the Access Group for the intended operators and verify the appropriate authorization.",
+            "Keep at least one approved version unlocked in production to receive authorized changes. Validate edits there with an operator using the intended Access Group."
+          ]
+        },
+        {
+          "type": "text",
+          "text": "A release can keep core workflow Rules locked while policy staff maintain an approved decision table in a production Ruleset. If the table is listed in the application but the policy maintainer cannot access the Ruleset, inspect the maintainer’s Access Group. If it is visible but has no editable destination, check the target version’s lock state."
+        },
+        {
+          "type": "exercise",
+          "title": "A delegated limit is visible but read-only",
+          "prompt": "Policy staff can find the tenant reimbursement limit through the intended Access Group. They still cannot save an authorized update after deployment. What Ruleset settings would you verify, and where should a change to the repair routing workflow go?",
+          "solution": "Confirm that the production Ruleset is declared on the application, available through the intended Access Group and has the approved unlocked version in production. Verify delegation and the operator’s permissions. Keep a routing redesign in the application Ruleset and deliver it through the ordinary release cycle."
         },
         {
           "type": "links",
@@ -57,12 +106,50 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Decision rule",
-          "description": "AV validates references against the defining application and its built-on stack. RV uses explicit version prerequisites and their prerequisites; prerequisite cycles are invalid. Validation happens at design time, not as runtime ranking. Use RV for portable shared assets. Revalidate after changes to built-on applications or the Ruleset list."
+          "term": "Ruleset validation is a save-time dependency check",
+          "description": "Pega validates referenced Rules when you save a Rule. The mode applies to every version of the Ruleset and determines which references are legal in development. Rule resolution later determines what executes for an operator. A reference that saved correctly can become invalid if you remove its dependency from the application."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Validation mode",
+            "Where eligible references come from",
+            "Common use"
+          ],
+          "rows": [
+            [
+              "Application Validation · AV",
+              "The defining application and its built-on applications, within their configured version scope",
+              "Application-owned Rules, including codependent Rulesets in the same application"
+            ],
+            [
+              "Ruleset Validation · RV",
+              "Prerequisites declared for that Ruleset version, including their transitive prerequisites",
+              "Portable organization or shared Rulesets with explicit dependencies"
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: An RV integration module cannot reference a consumer-specific Rule merely because one developer can run that consumer. Its prerequisites must supply the dependency."
+          "text": "The New Application wizard normally creates application Rulesets in AV mode and organization Rulesets in RV mode. Two AV Rulesets in Repairs can reference each other. Repairs can reference a Data Model application on which it is built. That lower application cannot reference Repairs simply because Repairs uses it."
+        },
+        {
+          "type": "text",
+          "text": "Suppose RentalCore:01-01-01 uses Tenant:01-01-03 and Address:01-02-02 transitively through Tenant. Declare the required Tenant version as a prerequisite and keep Address in Tenant’s prerequisite chain. A same-major lower Tenant version can fall within the prerequisite range. RentalCore cannot gain access to unrelated application Rulesets by sharing a stack with them. RV prerequisite cycles are invalid."
+        },
+        {
+          "type": "note",
+          "text": "When an RV version has no other prerequisite, specify the base product Ruleset Pega-ProcessCommander. Use the product’s 99 patch entry for the relevant version so minor platform patch upgrades can resolve the highest available patch without changing the prerequisite."
+        },
+        {
+          "type": "text",
+          "text": "Mixing AV and RV in one application is valid. In a Ruleset list that displays prerequisites in brackets, the bracketed Ruleset identifies an RV dependency. Keep unlocked AV Rulesets in one application, share common behavior through a built-on application, and use the Validation tool after changes to the Ruleset list or built-on stack and before locking or exporting a release."
+        },
+        {
+          "type": "exercise",
+          "title": "Check a mixed stack",
+          "prompt": "ServiceDesk is built on SharedServices. ServiceDeskUI and ServiceDeskLogic are AV. SharedDirectory is RV in SharedServices and explicitly depends on OrgData. Can ServiceDeskUI reference ServiceDeskLogic? Can SharedDirectory reference ServiceDeskUI? What do you do after removing SharedServices from the stack?",
+          "solution": "AV permits the UI and Logic reference within ServiceDesk. SharedDirectory’s RV mode limits its references to its prerequisite chain, which does not include ServiceDeskUI. After the stack change, run the Validation tool and repair any invalid references before release."
         },
         {
           "type": "links",
@@ -82,12 +169,47 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Decision rule",
-          "description": "At login, Pega starts from the Access Group’s versioned application and walks its built-on applications to assemble the runtime stack. Higher entries have precedence within Rule resolution. Eligible developers also get a personal Ruleset for checked-out Rules at the top. Inspect Operator Profile when two users see different behavior."
+          "term": "Ruleset list at runtime",
+          "description": "Pega builds the Ruleset list, or stack, when an operator logs in. It starts with the versioned application identified by the operator’s current Access Group and follows the built-on hierarchy. The resulting list determines which Rulesets can supply eligible Rules and their relative precedence."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Order in a simple stack",
+            "Role"
+          ],
+          "rows": [
+            [
+              "Top · personal Ruleset, if checkout is enabled",
+              "Named for the operator and contains their checked-out edits"
+            ],
+            [
+              "Current application",
+              "Adds its Rulesets above its foundation"
+            ],
+            [
+              "Built-on applications",
+              "Add their Rulesets recursively above earlier foundation Rulesets"
+            ],
+            [
+              "Base · PegaRULES",
+              "Supplies the platform Rules"
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: User One checks out a Rule; User Two does not. Compare their stack contexts before blaming the released Rule."
+          "text": "For a simple stack where Repairs is built on SharedServices, the current Repairs Rulesets appear above SharedServices, and SharedServices appears above PegaRULES. Production Rulesets available through the active Access Group can also appear in the operator’s context. In systems with multiple built-on applications, inspect the actual assembled order before inferring precedence. A higher Ruleset wins within the same class and other applicable resolution constraints. Class ranking is considered before Ruleset order."
+        },
+        {
+          "type": "text",
+          "text": "Inspect Operator → Profile for the current operator’s effective Ruleset list. The application Ruleset list landing page shows the application stack and its built-on applications. Start with the operator profile when the question is what this user can execute. A different Access Group, application version or checkout can explain why a colleague sees a different result."
+        },
+        {
+          "type": "exercise",
+          "title": "Compare two login contexts",
+          "prompt": "A developer and tester both open Repairs. The developer sees a newly edited Work Summary, and the tester sees the old text. Identify two checks that distinguish a personal checkout from a different application version.",
+          "solution": "Compare the active Access Group and versioned application for both sessions, then compare their operator profiles. If the version and shared stack match and only the developer has a checked-out Work Summary in the personal Ruleset, the different result comes from the operator-specific Rule. If the application versions differ, check which Ruleset versions each application references before assuming a checkout is involved."
         },
         {
           "type": "links",
@@ -103,20 +225,13 @@
       "sectionId": "topic-3"
     },
     {
-      "sectionTitle": "Recall before you review",
+      "sectionTitle": "Diagnose the point of failure",
       "elements": [
         {
-          "type": "list",
-          "title": "Close the notes and explain",
-          "items": [
-            "Policy maintainers need controlled production edits. Which Ruleset category fits?",
-            "A production Ruleset is declared on the application, but a manager cannot access it. Which configuration needs review?",
-            "Two AV Rulesets in the same application reference each other. Is this inherently invalid?"
-          ]
-        },
-        {
-          "type": "note",
-          "text": "Try the quiz before rereading. Explain why each distractor fails. Use Smart Review on later days; revisit answers you got wrong with high confidence."
+          "type": "exercise",
+          "title": "Diagnose the point of failure",
+          "prompt": "A shared application Rule saves after you declare a prerequisite. It still resolves to a different implementation in QA. Which evidence would you inspect now?",
+          "solution": "The successful save suggests its validation requirements were satisfied. Inspect the QA operator’s active Access Group and Ruleset list, then compare Ruleset versions, class placement and any personal checkout for the competing instances."
         }
       ],
       "sectionId": "topic-4"
@@ -126,7 +241,7 @@
       "elements": [
         {
           "type": "note",
-          "text": "Some Academy practice links display an older Platform label. Use them for the named technique and compare screens with your current training environment."
+          "text": "Use the Academy challenge to confirm the Ruleset modes in the application record, then inspect an operator profile and explain why its runtime stack is a separate view."
         },
         {
           "type": "links",
@@ -144,19 +259,19 @@
   ],
   "examPitfalls": [
     {
-      "title": "Design vs execution",
-      "trapDescription": "RV decides which Rule wins at run time.",
-      "bestPractice": "Use validation for dependencies and the runtime stack for execution."
+      "title": "Production declaration versus editability",
+      "trapDescription": "Assuming the Advanced tab entry gives every operator a writable version.",
+      "bestPractice": "Check application declaration, Access Group access and unlocked target version separately."
     },
     {
-      "title": "Production access",
-      "trapDescription": "Application registration automatically grants access to everyone.",
-      "bestPractice": "Configure intended Access Groups too."
+      "title": "Validation versus execution",
+      "trapDescription": "Using AV to fix a runtime precedence issue or assuming RV can reference any Ruleset the operator can see.",
+      "bestPractice": "Use AV or RV to check dependencies during development. Diagnose execution separately with the operator’s runtime Ruleset list."
     },
     {
-      "title": "Dependency direction",
-      "trapDescription": "A reusable lower application can reference any consuming application.",
-      "bestPractice": "Keep references within the defining application and allowed dependencies."
+      "title": "Highest version in the system",
+      "trapDescription": "Assuming every operator receives the latest Rule version installed or another operator’s checkout.",
+      "bestPractice": "Start from the active Access Group and the operator profile. Inspect eligible versions and the operator’s personal Ruleset."
     }
   ],
   "practiceQuiz": [
@@ -456,20 +571,58 @@
         "D": "Personal copies do not provide shared delegated maintenance."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M03-Q09",
+      "scenario": "The RV Ruleset RentPolicy:01-03-01 requires TenantLookup:01-02-04, and TenantLookup:01-02-04 requires SharedAddress:01-01-03. A Rule in RentPolicy references an Available parser in SharedAddress:01-01-02. Assuming no other save-time issue, how does RV treat that reference?",
+      "type": "single-select",
+      "options": [
+        {
+          "id": "A",
+          "text": "It rejects the reference because SharedAddress must be a direct prerequisite of RentPolicy."
+        },
+        {
+          "id": "C",
+          "text": "It rejects the reference because the parser’s patch is lower than the prerequisite patch."
+        },
+        {
+          "id": "B",
+          "text": "It allows the reference through TenantLookup’s prerequisite chain."
+        },
+        {
+          "id": "D",
+          "text": "It allows the reference only after RentPolicy is switched to Application Validation."
+        }
+      ],
+      "correctOptions": [
+        "B"
+      ],
+      "rationale": "RV follows transitive prerequisites. The parser is in the same major and within the SharedAddress version range provided by TenantLookup.",
+      "hint": "Follow each version’s prerequisite chain and compare the parser’s version against the reachable prerequisite.",
+      "sourceUrl": "https://academy.pega.com/topic/ruleset-validation/v6/in/92331/93221",
+      "lessonSection": "topic-2",
+      "optionExplanations": {
+        "A": "A supported prerequisite can be reached through another declared prerequisite.",
+        "B": "RentPolicy reaches SharedAddress through TenantLookup, and the parser’s patch is within the declared range.",
+        "C": "Lower versions within an eligible prerequisite range can be referenced.",
+        "D": "The declared RV prerequisite chain already permits the reference."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
-      "key": "Production Ruleset",
-      "value": "Editable version plus application declaration and intended Access Group access."
+      "key": "Production edit path",
+      "value": "The application declares the production Ruleset, the Access Group gives operators access, and an unlocked version makes authorized editing possible."
     },
     {
-      "key": "AV vs RV",
-      "value": "AV: defining application and built-on stack. RV: declared prerequisites; no cycles."
+      "key": "Save-time visibility",
+      "value": "AV follows the defining application downward through its built-ons. RV follows the configured version prerequisite chain and rejects cycles."
     },
     {
-      "key": "Runtime stack",
-      "value": "Access Group → application → built-on hierarchy; personal checkout sits above application Rules."
+      "key": "Session stack",
+      "value": "Access Group identifies the versioned application. Built-on Rulesets form its foundation. Checkout-enabled operators may see a personal Ruleset at the top."
     }
-  ]
+  ],
+  "reviewScope": "Compared each topic with the Pega Academy module for Pega Platform ’25. Rewrote the lessons and verified existing quiz keys against the official material."
 }

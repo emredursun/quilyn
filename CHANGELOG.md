@@ -3,6 +3,8 @@
 ## Unreleased: production readiness (2026-12)
 
 ### Added
+- PCSSA ’25 mission review with original practice across all six exam domains, plus a map from
+  Quilyn lessons to Pega Academy objectives and hands-on challenges.
 - Opt-in error reports (off by default; no progress, answers or personal data).
 - Build step (`npm run build`) that minifies the app and writes security headers and `health.json`.
 - Cloudflare Pages deployment that runs only after all checks pass, with preview URLs per
@@ -15,6 +17,11 @@
 - A small structured logger for load, storage and service worker failures.
 
 ### Changed
+- Reworked all 69 PCSSA ’25 topics with worked examples, self-checks, exam pitfalls and
+  short recaps. The track now has 240 graded practice questions. The three existing
+  practice mocks retain their questions and scoring.
+- The PCSSA ’25 lessons on run-time settings and Constellation include worked examples for
+  integration resource settings, custom Portals, Field Groups, and DX API requests.
 - The first visit downloads about 1.7 MB less: the search index is now fetched when
   search or the library is first opened. It is downloaded once with the first offline
   track, not copied into every track, and content changes no longer mark every track

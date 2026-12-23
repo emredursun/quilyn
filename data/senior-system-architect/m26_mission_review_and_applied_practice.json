@@ -1,0 +1,718 @@
+{
+  "moduleId": "SSA-M26",
+  "moduleTitle": "Mission review and applied practice",
+  "moduleUrl": "https://academy.pega.com/mission/senior-system-architect/v8",
+  "learningObjectives": [
+    "Separate individual background work from recurring batch work and define safe retry behavior.",
+    "Choose a Case locking strategy and predict what happens when two users update the same Case.",
+    "Choose a keyed Data Page when repeated lookups can reuse a stable reference list.",
+    "Separate Portal and View design from authorization and API integration.",
+    "Choose a diagnostic tool based on the performance evidence already collected.",
+    "Test role-based dashboard privileges and attribute-based data restrictions independently."
+  ],
+  "estTime": "40–55 min + quiz",
+  "platformVersion": "25",
+  "sourceReviewedOn": "2026-12-23",
+  "reviewScope": "Compared with the linked Pega Academy topics for Platform ’25. The examples, exercises and questions are Quilyn originals.",
+  "topics": [
+    {
+      "title": "Background processing",
+      "url": "https://academy.pega.com/topic/background-processing/v8/in/92306/93601"
+    },
+    {
+      "title": "Case locking",
+      "url": "https://academy.pega.com/topic/case-locking/v7/in/92306/92316/93531"
+    },
+    {
+      "title": "Keyed Data Pages",
+      "url": "https://academy.pega.com/topic/keyed-data-pages/v6"
+    },
+    {
+      "title": "Portals and landing pages",
+      "url": "https://academy.pega.com/topic/portals-and-landing-pages/v6"
+    },
+    {
+      "title": "Performance testing tools",
+      "url": "https://academy.pega.com/topic/performance-testing-tools/v5/in/92306/94071"
+    },
+    {
+      "title": "Role-based access control (RBAC)",
+      "url": "https://academy.pega.com/topic/role-based-access-control-rbac/v6/in/92306/74856"
+    },
+    {
+      "title": "Attribute-based access control (ABAC)",
+      "url": "https://academy.pega.com/topic/attribute-based-access-control-abac-security-model/v5/in/92306/74856"
+    }
+  ],
+  "studyGuide": [
+    {
+      "sectionTitle": "Before you start",
+      "sectionId": "mission-and-exam",
+      "elements": [
+        {
+          "type": "note",
+          "text": "This review is part of Quilyn's Senior System Architect preparation track for Pega Platform ’25. Pega lists Certified Pega System Architect as a certification prerequisite. Work through the earlier Quilyn lessons before using this module to practice across domains."
+        },
+        {
+          "type": "note",
+          "text": "Pega lists PEGACPSSA25V1 as 60 questions in 90 minutes with a 70% passing score. Use this review to check how well you can explain your design choices across the six domains. Follow the Academy links for the full objectives and hands-on work in a practice instance."
+        },
+        {
+          "type": "concept",
+          "term": "One application, six decisions",
+          "description": "A city arts program uses a Venue Grant Case to review requests for event funding. In each exercise, decide what you would configure and name one test that could prove you chose the wrong mechanism. Use fictional records and a practice environment for any hands-on work."
+        },
+        {
+          "type": "exercise",
+          "title": "Plan a test before choosing a Rule",
+          "prompt": "A transferred reviewer sees the correct new district in a menu but can still open an old grant by ID. What should the test hold constant and what must change?",
+          "solution": "Keep the reviewer role and dashboard privilege fixed. Vary only the district relationship and attempt a direct read of each grant. A correct menu proves navigation. The data policy must independently prevent the old read. Repeat with an authorized colleague to rule out a blanket denial."
+        },
+        {
+          "type": "links",
+          "title": "Official references",
+          "items": [
+            {
+              "label": "Pega Academy certifications",
+              "url": "https://academy.pega.com/certifications"
+            },
+            {
+              "label": "Senior System Architect mission",
+              "url": "https://academy.pega.com/mission/senior-system-architect/v8"
+            },
+            {
+              "label": "Certified Pega Senior System Architect exam",
+              "url": "https://academy.pega.com/exam/certified-pega-senior-system-architect-6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionTitle": "Application Development",
+      "sectionId": "application-development",
+      "elements": [
+        {
+          "type": "concept",
+          "term": "Queue work triggered by a Case",
+          "description": "Use a Queue Processor for work requested by an individual Case when the current interaction can finish without waiting for the result. Use a Job Scheduler for recurring work that scans for eligible records at a configured time. If downstream processing needs a value before the Case can proceed, model that dependency explicitly."
+        },
+        {
+          "type": "exercise",
+          "title": "Generate a grant receipt off the request path",
+          "prompt": "The grant Case can be submitted before its receipt has been rendered. Every night, finance separately needs a count of approved grants. Choose a background mechanism for each requirement and explain how you would verify a retry after the first receipt reaches storage.",
+          "solution": "Queue one receipt task as part of the grant submission and use a Job Scheduler for the nightly count. Expect submission to finish while receipt generation is outstanding. In a practice instance, use an operation key derived from the Case ID and receipt revision. After one stored receipt, replay the same task and verify there is still one receipt for that revision. If processing fails before storage, the task must remain retryable without falsely marking the receipt as sent."
+        },
+        {
+          "type": "links",
+          "title": "Official references",
+          "items": [
+            {
+              "label": "Background processing",
+              "url": "https://academy.pega.com/topic/background-processing/v8/in/92306/93601"
+            },
+            {
+              "label": "Queue a task for background processing",
+              "url": "https://academy.pega.com/challenge/queuing-task-background-processing/v9/in/92306"
+            }
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Continue in Quilyn: Activities and Automations, Background processing."
+        }
+      ]
+    },
+    {
+      "sectionTitle": "Case Management",
+      "sectionId": "case-management",
+      "elements": [
+        {
+          "type": "concept",
+          "term": "Decide when to reject a competing change",
+          "description": "Allow one user locking prevents another editor from modifying a Case while it is locked. Allow multiple users locking lets people work in parallel and checks for intervening saves when they submit. Use parallel process shapes to control the flow of assignments and Case locking to control concurrent updates."
+        },
+        {
+          "type": "exercise",
+          "title": "Two reviewers, one Case",
+          "prompt": "A budget reviewer and a venue reviewer can start work independently. They open the same grant Case before either saves. Stakeholders accept reloading after a conflict. Which lock strategy fits, and what should you observe after the budget reviewer saves first?",
+          "solution": "Choose Allow multiple users locking. Verify both reviewers can begin editing and the first save succeeds. Expect Pega to reject the venue reviewer’s stale update and require a reload before they reapply the change. If policy requires exclusive editing before work begins, choose Allow one user locking."
+        },
+        {
+          "type": "text",
+          "text": "What if the venue inspection is a child Case? Children inherit the parent’s locking strategy. With Allow one user, opening the child normally locks the parent too. The child’s settings can allow other users to access the parent while the child is open. Keep a child timeout override shorter than the parent’s. With Allow multiple users on the parent, children cannot configure locking independently."
+        },
+        {
+          "type": "links",
+          "title": "Official references",
+          "items": [
+            {
+              "label": "Case locking",
+              "url": "https://academy.pega.com/topic/case-locking/v7/in/92306/92316/93531"
+            }
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Continue in Quilyn: Parallel processing, Managing concurrent Case access, Flow Action processing."
+        }
+      ]
+    },
+    {
+      "sectionTitle": "Data and Integration",
+      "sectionId": "data-and-integration",
+      "elements": [
+        {
+          "type": "concept",
+          "term": "Reuse a list that is already relevant to the request",
+          "description": "Keyed access can serve a full reference list and matched entries from the same read-only list Data Page at thread or requestor scope. Use it when repeated selections can reuse the list and the refresh policy fits the business. Fetching one unrelated record per Case calls for a different load strategy."
+        },
+        {
+          "type": "exercise",
+          "title": "Filter a venue catalogue",
+          "prompt": "Grant reviewers repeatedly select venues from a list of active locations. The source refreshes the list once daily. Design a page with two keys to look up venues by district and venue code, then name a test for a selection that no longer exists.",
+          "solution": "Use a read-only list Data Page with keyed access and an appropriate refresh policy. Omit the keys to retrieve the list and send both keys to look up a venue. After refreshing the page with a retired venue removed, expect the retired pair to return no match. Clear the retired code and ask the reviewer to select an active venue."
+        },
+        {
+          "type": "links",
+          "title": "Official references",
+          "items": [
+            {
+              "label": "Keyed Data Pages",
+              "url": "https://academy.pega.com/topic/keyed-data-pages/v6"
+            }
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Continue in Quilyn: Keyed Data Pages, Exchanging data with other applications, Integration errors."
+        }
+      ]
+    },
+    {
+      "sectionTitle": "User Experience",
+      "sectionId": "user-experience",
+      "elements": [
+        {
+          "type": "concept",
+          "term": "Choose the level at which the experience changes",
+          "description": "A Portal and its landing pages shape how a Persona enters and navigates an application. A Field Group organizes related fields within a View. Use Pega Web Embed when a site should host a Pega user experience, and evaluate the Constellation SDKs when a custom application must render that experience with its own UI framework or design system."
+        },
+        {
+          "type": "exercise",
+          "title": "Give reviewers and applicants different entry points",
+          "prompt": "Reviewers need a queue and grants summary. Applicants need a focused page to open or check their own application. Both use a grant form with venue contact details. Explain where to configure each change and what to verify.",
+          "solution": "Configure a standard work Portal for the reviewer Persona with landing pages for review work. Provide a self-service Portal for the applicant Persona, and place the venue contact fields together in a Field Group within the appropriate View. Preview with both Personas. Verify that navigation and fields match the design, then exercise the Case and dashboard access rules for each role."
+        },
+        {
+          "type": "links",
+          "title": "Official references",
+          "items": [
+            {
+              "label": "Portals and landing pages",
+              "url": "https://academy.pega.com/topic/portals-and-landing-pages/v6"
+            },
+            {
+              "label": "Creating field groups in Constellation Views",
+              "url": "https://academy.pega.com/challenge/creating-field-groups-constellation-views/v3"
+            },
+            {
+              "label": "The Constellation DX API",
+              "url": "https://academy.pega.com/topic/constellation-dx-api/v2"
+            }
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Continue in Quilyn: Extending UI options."
+        }
+      ]
+    },
+    {
+      "sectionTitle": "System Administration",
+      "sectionId": "system-administration",
+      "elements": [
+        {
+          "type": "concept",
+          "term": "Measure first, then narrow the trace",
+          "description": "Use the Performance Analyzer (PAL) to measure a repeatable interaction and identify where time and work accumulate. Use Database Trace to investigate the database calls behind a measured database cost. Use Pega Diagnostic Center for patterns that recur over time across interactions or nodes."
+        },
+        {
+          "type": "exercise",
+          "title": "Explain a slow grants summary",
+          "prompt": "Opening the reviewer dashboard takes longer after a release. You can reproduce the delay with the same filters and test data. State what to capture first and what would justify a Database Trace.",
+          "solution": "Capture PAL data for the same interaction and compare it with a suitable baseline. If database time or database calls dominate, capture a focused Database Trace in the practice environment and correlate it with the slow operation. If external service time dominates instead, shift the investigation to that service call. Re-run the same workflow after making a targeted change to confirm the cost moved as expected."
+        },
+        {
+          "type": "links",
+          "title": "Official references",
+          "items": [
+            {
+              "label": "Performance testing tools",
+              "url": "https://academy.pega.com/topic/performance-testing-tools/v5/in/92306/94071"
+            },
+            {
+              "label": "Application Settings feature",
+              "url": "https://academy.pega.com/topic/application-settings-feature/v5/in/92306/74741"
+            }
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Continue in Quilyn: Define run-time settings, Measuring system performance, Reviewing log files, Debugging system performance."
+        }
+      ]
+    },
+    {
+      "sectionTitle": "Security",
+      "sectionId": "security",
+      "elements": [
+        {
+          "type": "concept",
+          "term": "Separate a feature privilege from a data decision",
+          "description": "Use RBAC and a privilege check when permission to use a feature follows the user’s role. Use ABAC where an otherwise eligible user’s access depends on attributes such as the reviewer’s district and the Case’s district. Apply the data restriction at the appropriate class and action, then test access using representative operators."
+        },
+        {
+          "type": "exercise",
+          "title": "Authorize the grant audit dashboard",
+          "prompt": "Audit leads may use the grant audit dashboard. General reviewers may process grant Cases, but should not have dashboard access. Sketch the privilege design and the two checks you would run.",
+          "solution": "Require an audit-dashboard privilege and grant it to the audit-lead role on the appropriate class. In the practice instance, verify the audit lead can use the dashboard and the general reviewer cannot access the feature while still being able to process assigned Cases. Test the protected feature itself as well as its navigation item."
+        },
+        {
+          "type": "exercise",
+          "title": "Protect the score while leaving grant details visible",
+          "prompt": "Reviewers share a role and can open grants across districts. Only reviewers from the grant’s district may see the Scoring property. What should the policy test? Include a Case with incomplete data.",
+          "solution": "Keep the shared role. Apply a PropertyRead access control policy to Scoring. Require both the trusted reviewer district and the Case district to be present and equal before displaying the score. Test matching and different districts, one missing value and both values missing. In each denied case the grant details should remain available without disclosing the score. Repeat through the report as well as the Case View."
+        },
+        {
+          "type": "links",
+          "title": "Official references",
+          "items": [
+            {
+              "label": "Role-based access control (RBAC)",
+              "url": "https://academy.pega.com/topic/role-based-access-control-rbac/v6/in/92306/74856"
+            },
+            {
+              "label": "Attribute-based access control (ABAC)",
+              "url": "https://academy.pega.com/topic/attribute-based-access-control-abac-security-model/v5/in/92306/74856"
+            },
+            {
+              "label": "Securing an application using attribute-based access control",
+              "url": "https://academy.pega.com/challenge/securing-application-using-attribute-based-access-control/v9/in/92306"
+            },
+            {
+              "label": "Using RBAC to manage access to dashboards",
+              "url": "https://academy.pega.com/challenge/using-rbac-manage-access-dashboards/v1/in/92306"
+            }
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Continue in Quilyn: Access control, Securing and auditing data."
+        }
+      ]
+    }
+  ],
+  "examPitfalls": [
+    {
+      "title": "Waiting for a queued result",
+      "trapDescription": "The current step needs a computed value before proceeding, but the design assumes the queued result is already available.",
+      "bestPractice": "Decide what the user must know before submission finishes. If that need is asynchronous, model the pending state and how completion is communicated."
+    },
+    {
+      "title": "Checking the menu instead of the permission",
+      "trapDescription": "A role-specific menu is tested, but the underlying operation and data policies are ignored.",
+      "bestPractice": "Verify privilege and data behavior with authorized and disallowed operators."
+    },
+    {
+      "title": "Measure the same operation twice",
+      "trapDescription": "A trace from a different Case or filter is compared with the failing dashboard request.",
+      "bestPractice": "Use equivalent test data, inputs and steps when comparing before and after measurements."
+    },
+    {
+      "title": "Cached reference data still changes",
+      "trapDescription": "A keyed lookup works while testing, so retired entries are assumed to disappear immediately.",
+      "bestPractice": "Pick a refresh policy deliberately and test a missing or retired key after refresh."
+    },
+    {
+      "title": "Parallel work and stale edits",
+      "trapDescription": "Giving each reviewer a separate Assignment guarantees that both can update the same version of a Case.",
+      "bestPractice": "Model the independent work in the process. Choose locking separately and test a save after a competing edit."
+    },
+    {
+      "title": "Changing the Portal to change a form",
+      "trapDescription": "An applicant needs related inputs under one heading, so the team creates a landing page.",
+      "bestPractice": "Use a Field Group within the relevant View. A landing page changes how the applicant navigates."
+    },
+    {
+      "title": "A role for each district",
+      "trapDescription": "Every transfer requires replacing the role that grants the common reviewer function.",
+      "bestPractice": "Keep the shared role. Re-evaluate the data policy against the reviewer’s current district and the Case district, including a direct read test."
+    }
+  ],
+  "practiceQuiz": [
+    {
+      "questionId": "SSA-M26-Q01",
+      "type": "single-select",
+      "scenario": "Every submitted studio booking needs its own confirmation document. Staff can finish submission while rendering continues. Which design matches that timing?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Run the renderer before completing the Flow Action."
+        },
+        {
+          "id": "B",
+          "text": "Queue a document request when submission succeeds."
+        },
+        {
+          "id": "C",
+          "text": "Scan completed bookings on a nightly schedule."
+        },
+        {
+          "id": "D",
+          "text": "Render the document when staff reopen the booking."
+        }
+      ],
+      "correctOptions": [
+        "B"
+      ],
+      "rationale": "A Queue Processor fits work requested by an individual Case when the current interaction can finish first.",
+      "hint": "Identify the event that should create the work item.",
+      "sourceUrl": "https://academy.pega.com/topic/background-processing/v8/in/92306/93601",
+      "lessonSection": "application-development",
+      "optionExplanations": {
+        "A": "This leaves submission waiting for rendering.",
+        "B": "An individual booking drives each asynchronous work item.",
+        "C": "A scheduled scan delays processing until the next run.",
+        "D": "This leaves the document unrequested if nobody reopens the booking."
+      },
+      "explanationReviewedOn": "2026-12-23"
+    },
+    {
+      "questionId": "SSA-M26-Q02",
+      "type": "single-select",
+      "scenario": "Two conservation officers open the same Case with Allow multiple users locking. The first officer saves an update. The second submits an edit based on the earlier version. What outcome should QA expect?",
+      "options": [
+        {
+          "id": "A",
+          "text": "The second save supersedes the earlier change."
+        },
+        {
+          "id": "B",
+          "text": "The application merges changes when the edited fields differ."
+        },
+        {
+          "id": "C",
+          "text": "The second officer is prevented from opening the Case to edit."
+        },
+        {
+          "id": "D",
+          "text": "The second officer reloads before applying an update."
+        }
+      ],
+      "correctOptions": [
+        "D"
+      ],
+      "rationale": "Allow multiple users locking permits concurrent editing and checks freshness at submission. The second officer needs the updated Case before retrying.",
+      "hint": "Distinguish opening the Case from saving the Case.",
+      "sourceUrl": "https://academy.pega.com/topic/case-locking/v7/in/92306/92316/93531",
+      "lessonSection": "case-management",
+      "optionExplanations": {
+        "A": "A stale write is what the locking strategy is designed to prevent.",
+        "B": "Optimistic locking detects the stale Case version. The reviewer must reconcile the conflicting fields after reloading.",
+        "C": "Users can begin work in parallel under Allow multiple users locking.",
+        "D": "The earlier save invalidates the version the second officer was editing."
+      },
+      "explanationReviewedOn": "2026-12-23"
+    },
+    {
+      "questionId": "SSA-M26-Q03",
+      "type": "single-select",
+      "scenario": "A scheduling Case displays a stable list of rehearsal rooms. In the same thread, a coordinator repeatedly selects one room by campus and room code. Which Data Page design can serve both requests?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Use keyed access on a read-only list Data Page."
+        },
+        {
+          "id": "B",
+          "text": "Load a parameterized single-record page for each pair."
+        },
+        {
+          "id": "C",
+          "text": "Configure a node-scope keyed list Data Page."
+        },
+        {
+          "id": "D",
+          "text": "Store the whole room inventory on each scheduling Case."
+        }
+      ],
+      "correctOptions": [
+        "A"
+      ],
+      "rationale": "A read-only keyed list Data Page can return the full list with no keys, or the matching entries when both keys are supplied.",
+      "hint": "Retain the ability to return the full list.",
+      "sourceUrl": "https://academy.pega.com/topic/keyed-data-pages/v6",
+      "lessonSection": "data-and-integration",
+      "optionExplanations": {
+        "A": "The list is relevant to both requests and both key values can select a match.",
+        "B": "This can retrieve details but requires a separate source for the full list.",
+        "C": "Keyed access here is available for thread or requestor scope.",
+        "D": "Per-Case copies complicate refresh and duplicate reference data."
+      },
+      "explanationReviewedOn": "2026-12-23"
+    },
+    {
+      "questionId": "SSA-M26-Q04",
+      "type": "single-select",
+      "scenario": "A Constellation application already enforces Case access. Clerks need work queues as their entry point and partners need a guided status page. Which configuration addresses this difference in navigation?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Add a Field Group for each audience."
+        },
+        {
+          "id": "B",
+          "text": "Embed the same work experience for both audiences."
+        },
+        {
+          "id": "C",
+          "text": "Configure Portal landing pages for the relevant Personas."
+        },
+        {
+          "id": "D",
+          "text": "Create separate Case Types for clerks and partners."
+        }
+      ],
+      "correctOptions": [
+        "C"
+      ],
+      "rationale": "Configure Portals and landing pages for the task each Persona performs. Keep the existing Case authorization in place.",
+      "hint": "Decide whether the change belongs in a View or in application navigation.",
+      "sourceUrl": "https://academy.pega.com/topic/portals-and-landing-pages/v6",
+      "lessonSection": "user-experience",
+      "optionExplanations": {
+        "A": "Field Groups organize fields inside a View. The Portal defines how a user enters the workspace.",
+        "B": "Embedding places the UI on another site. Each Persona still needs suitable Portal navigation.",
+        "C": "Portal design can give each Persona the entry point and links it needs.",
+        "D": "Duplicating Case processing would add maintenance while both audiences can use the same Case Type."
+      },
+      "explanationReviewedOn": "2026-12-23"
+    },
+    {
+      "questionId": "SSA-M26-Q05",
+      "type": "single-select",
+      "scenario": "A reproducible application slowdown appears in a PAL comparison. Most of the extra time is spent in database calls. What should the team capture next to identify the work behind the increase?",
+      "options": [
+        {
+          "id": "A",
+          "text": "A Performance Profiler recording focused on a Data Transform."
+        },
+        {
+          "id": "B",
+          "text": "A Database Trace during the same user interaction."
+        },
+        {
+          "id": "C",
+          "text": "A new Pega log after restarting the application."
+        },
+        {
+          "id": "D",
+          "text": "A Pega Diagnostic Center trend for the whole application."
+        }
+      ],
+      "correctOptions": [
+        "B"
+      ],
+      "rationale": "Use Database Trace to investigate database work after PAL narrows the diagnosis to the database. Keep the input and interaction comparable.",
+      "hint": "Choose the tool that matches the cost PAL has already isolated.",
+      "sourceUrl": "https://academy.pega.com/topic/performance-testing-tools/v5/in/92306/94071",
+      "lessonSection": "system-administration",
+      "optionExplanations": {
+        "A": "It can help examine rule execution but does not directly isolate the database work identified here.",
+        "B": "The trace can connect the database cost to calls observed for this interaction.",
+        "C": "A restart changes the conditions and a general log may not show the necessary database detail.",
+        "D": "A broad trend helps locate recurring issues but is less direct now that the interaction and cost category are known."
+      },
+      "explanationReviewedOn": "2026-12-23"
+    },
+    {
+      "questionId": "SSA-M26-Q06",
+      "type": "single-select",
+      "scenario": "Maintenance leads and technicians share work queues. Only leads should use the supervisor dashboard. Which design enforces dashboard access without changing assignment routing?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Grant the required dashboard privilege to the lead role."
+        },
+        {
+          "id": "B",
+          "text": "Move the dashboard link to the lead role’s navigation menu."
+        },
+        {
+          "id": "C",
+          "text": "Give maintenance leads a different Work Queue."
+        },
+        {
+          "id": "D",
+          "text": "Show the dashboard for Cases owned by a lead."
+        }
+      ],
+      "correctOptions": [
+        "A"
+      ],
+      "rationale": "Require the feature privilege and give it to the role that needs the dashboard. Verify the feature with both roles.",
+      "hint": "The restriction follows the operator’s role even when both share a queue.",
+      "sourceUrl": "https://academy.pega.com/topic/role-based-access-control-rbac/v6/in/92306/74856",
+      "lessonSection": "security",
+      "optionExplanations": {
+        "A": "A privilege provides a role-based check for the protected feature.",
+        "B": "A menu change alone does not establish permission to use the feature.",
+        "C": "Work Queue routing decides where assignments wait for processing. Dashboard privileges are granted through roles.",
+        "D": "This bases access on a Case attribute instead of the user’s role eligibility."
+      },
+      "explanationReviewedOn": "2026-12-23"
+    },
+    {
+      "questionId": "SSA-M26-Q07",
+      "type": "single-select",
+      "scenario": "At 02:00 every day, operations needs to scan all approved bookings missing an archive record. No Case event starts the scan. Which rule should own this recurring trigger?",
+      "options": [
+        {
+          "id": "A",
+          "text": "A Queue Processor that requires a booking to be submitted."
+        },
+        {
+          "id": "B",
+          "text": "A Declare OnChange rule watching booking status."
+        },
+        {
+          "id": "C",
+          "text": "A Flow Action before every archive request."
+        },
+        {
+          "id": "D",
+          "text": "A Job Scheduler that starts the scan at 02:00."
+        }
+      ],
+      "correctOptions": [
+        "D"
+      ],
+      "rationale": "A Job Scheduler owns recurring, time-based initiation. It can identify eligible records and delegate individual work if the design needs it.",
+      "hint": "The trigger is the same even on a day without a status change.",
+      "sourceUrl": "https://academy.pega.com/topic/background-processing/v8/in/92306/93601",
+      "lessonSection": "application-development",
+      "optionExplanations": {
+        "A": "An event-triggered item will not initiate a system-wide scan on its own.",
+        "B": "A property change is not the fixed-time trigger that the scan requires.",
+        "C": "Flow Actions run in user work, but the scan must also run when nobody opens a Case.",
+        "D": "The clock triggers the scan independently of any one Case."
+      },
+      "explanationReviewedOn": "2026-12-23"
+    },
+    {
+      "questionId": "SSA-M26-Q08",
+      "type": "single-select",
+      "scenario": "Two purchasing reviewers have the same Access Role. Each may read scoring for the Cases in their own assigned division. The assignment changes when they transfer. What design expresses this decision directly?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Grant the same disclosure privilege to the review role."
+        },
+        {
+          "id": "B",
+          "text": "Create a separate landing page for each division."
+        },
+        {
+          "id": "C",
+          "text": "Apply a policy condition comparing reviewer and Case divisions."
+        },
+        {
+          "id": "D",
+          "text": "Apply one attachment category to all scoring records."
+        }
+      ],
+      "correctOptions": [
+        "C"
+      ],
+      "rationale": "Keep the role for baseline access and apply ABAC to check division at the protected operation. Test mismatching and missing attributes.",
+      "hint": "The same role must get different results depending on the Case.",
+      "sourceUrl": "https://academy.pega.com/topic/attribute-based-access-control-abac-security-model/v5/in/92306/74856",
+      "lessonSection": "security",
+      "optionExplanations": {
+        "A": "The common privilege does not distinguish between records from different divisions.",
+        "B": "A landing page shapes navigation. The data restriction needs an access rule that applies when a Case is read.",
+        "C": "This evaluates relevant subject and resource attributes for the protected operation.",
+        "D": "Attachment categories address attachment operations and do not express this Case property condition."
+      },
+      "explanationReviewedOn": "2026-12-23"
+    },
+    {
+      "questionId": "SSA-M26-Q09",
+      "type": "single-select",
+      "scenario": "A Venue Grant uses Allow one user. An inspector opens its child Inspection Case and the finance operator can no longer edit the grant. The inspection must remain exclusive, but finance needs to edit the grant independently. Which change fits?",
+      "options": [
+        {
+          "id": "B",
+          "text": "Change the parent to Allow multiple users for the whole family."
+        },
+        {
+          "id": "C",
+          "text": "Increase the parent’s lock timeout beyond the inspection duration."
+        },
+        {
+          "id": "A",
+          "text": "Allow other users to access the parent when this child is opened."
+        },
+        {
+          "id": "D",
+          "text": "Route the parent and child Assignments to separate Work Queues."
+        }
+      ],
+      "correctOptions": [
+        "A"
+      ],
+      "rationale": "By default, opening a child under Allow one user locks its parent. The child can permit concurrent access to the parent while retaining exclusive access to the inspection.",
+      "hint": "Look for the setting that controls how opening a child affects its parent.",
+      "sourceUrl": "https://academy.pega.com/topic/case-locking/v7/in/92306/92316/93531",
+      "lessonSection": "case-management",
+      "optionExplanations": {
+        "A": "The child setting removes the extra parent lock and preserves exclusive inspection editing.",
+        "B": "This would pass multiple-user locking to the inspection, contrary to its exclusive editing requirement.",
+        "C": "A longer timeout leaves the parent lock in place during the inspection.",
+        "D": "Routing changes who receives work. The parent still locks when the child is opened."
+      },
+      "explanationReviewedOn": "2026-12-23"
+    }
+  ],
+  "quickRecap": [
+    {
+      "key": "Queue Processor / Job Scheduler",
+      "value": "Use the event that should start the work to choose between per-item processing and recurring orchestration."
+    },
+    {
+      "key": "Case locking",
+      "value": "With multiple editors, reject a stale submission. With exclusive editing, prevent the competing edit while the lock is held."
+    },
+    {
+      "key": "Keyed Data Page",
+      "value": "Reuse a read-only list when repeated lookups need matching entries before refresh."
+    },
+    {
+      "key": "Portal / View / access",
+      "value": "Configure navigation in the Portal and field layout in the View. Test access at the relevant permission or policy check."
+    },
+    {
+      "key": "PAL / Database Trace",
+      "value": "Measure the interaction with PAL. Trace database work when the evidence points to that layer."
+    },
+    {
+      "key": "Role-based access",
+      "value": "Test the dashboard privilege with a lead and a general reviewer, including direct access."
+    },
+    {
+      "key": "Attribute-based access",
+      "value": "Keep the reviewer role fixed and vary the Case district. Repeat after transferring the reviewer."
+    }
+  ]
+}

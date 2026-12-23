@@ -4,14 +4,14 @@
   "moduleUrl": "https://academy.pega.com/module/flow-action-processing/v7/in/92306/92316",
   "moduleQuizUrl": "https://academy.pega.com/module/flow-action-processing/v7/quiz/in/92306/92316",
   "learningObjectives": [
-    "Select and justify pre- and post-processing in flow actions in a business scenario.",
-    "Select and justify pre- and post-processing configuration for flow actions in a business scenario."
+    "Decide whether a requirement belongs in a pre-processing hook, post-processing hook, Declare Expression or Data Page, and predict execution order.",
+    "Configure Flow Action hooks on the Action tab and set up parameterized, conditional saves to one or more systems of record."
   ],
-  "estTime": "20–35 min + practice",
+  "estTime": "12–16 min + quiz",
   "examDomain": "Case Management",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-10-01",
-  "reviewScope": "Official topic comparison and original-question editorial review; not vendor endorsement.",
+  "sourceReviewedOn": "2026-12-23",
+  "reviewScope": "Reviewed each lesson against the linked official Pega Academy topic for the Senior System Architect ’25 mission. Worked examples and self-checks are original.",
   "topics": [
     {
       "title": "Pre- and post-processing in Flow Actions",
@@ -28,12 +28,51 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Pre-processing runs when a Flow Action is presented or selected; post-processing runs after successful submission. Pre-processing can execute again on revisit, so defaults must not overwrite intentional edits. Prefer a Declare Expression for a value that should remain derived rather than recalculating it on each action."
+          "term": "Run the logic at the action that needs it",
+          "description": "A Flow Action represents what a user can do at an assignment, such as confirm a reservation or choose another delivery address. Pre-processing prepares values before the form is presented. Post-processing applies work associated with submission, such as copying the selected address."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Use",
+            "When it fits"
+          ],
+          "rows": [
+            [
+              "Data Transform",
+              "Set, copy or reshape data for the current action."
+            ],
+            [
+              "Activity",
+              "Run a sequence of steps when a simpler rule type cannot express the behavior."
+            ],
+            [
+              "Robotic Desktop Automation",
+              "Exchange form data with applications running on the operator’s desktop."
+            ],
+            [
+              "Declare Expression or sourced Data Page",
+              "Derive a value as its inputs change or load external data when it is needed."
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: Populate a default meeting only when none was deliberately selected or removed. When the user revisits the form, do not recreate a deleted default."
+          "text": "The Flow Action with the highest likelihood loads by default. Its pre-processing runs even if the user never explicitly chooses that action. Pre-processing can also run when the user selects the action or returns to the assignment. Post-processing can run each time the action is performed."
+        },
+        {
+          "type": "text",
+          "text": "When all supported types are configured, pre-processing runs the Data Transform, then the activity, then the robotic automation. Post-processing starts with the robotic automation, then runs the Data Transform and activity. If only one case type needs special behavior, specialize the Flow Action for that class to preserve reuse elsewhere."
+        },
+        {
+          "type": "text",
+          "text": "For a commuter benefit application, a pre-processing Data Transform can offer the employee’s last selected pickup point. A field that always displays their calculated full name belongs in a Declare Expression, and branch names available across forms can come from a Data Page."
+        },
+        {
+          "type": "exercise",
+          "title": "Offer a pickup point once",
+          "prompt": "The operator clears a suggested pickup point and comes back later. The suggestion must stay cleared. Where would you set the suggestion and how would you design the condition?",
+          "solution": "Set the suggestion in pre-processing on the appropriate Flow Action. Check a flag that records whether the suggestion has been offered, then set the flag when offering it. Testing for blank alone repeats the suggestion after deliberate removal. Reopen the assignment to confirm the flag preserves the user’s choice."
         },
         {
           "type": "links",
@@ -53,12 +92,39 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Configure pre/post Data Transforms, activities or supported automations on the Flow Action's Action tab. Post-processing can save one or more savable Data Pages, with parameters and When conditions. Define persistence timing deliberately; displaying a form is not committing its external data."
+          "term": "Connect the rules on the Action tab",
+          "description": "Once you have a Data Transform, activity, or robotic automation, open the Flow Action rule for the relevant process. On the Action tab, enter the rule in its Pre-processing or Post-processing section based on whether it needs to run before display or on submission."
         },
         {
           "type": "text",
-          "text": "Worked example: On successful submission of a supplier form, save D_Supplier with the supplier ID parameter. Skip the save when the form represents an unchanged draft."
+          "text": "A savable Data Page defines a save plan for a system of record (SOR). The post-processing configuration can reference the page directly or reference a property auto-populated by that page. After the user submits the Flow Action, the save plan uses the configured parameter values to identify and update the business record. A When condition can make the save conditional."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Where to configure the write",
+            "When to use it"
+          ],
+          "rows": [
+            [
+              "Post-processing on a Flow Action",
+              "The write belongs to a particular user action. This configuration can reference multiple savable Data Pages."
+            ],
+            [
+              "Save Data Page step",
+              "The write is explicit in the process. One step references one savable Data Page."
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "A facilities clerk can close a badge update and optionally send the revised mailing address to an external directory. Set the directory’s savable page and pass the employee identifier from the case. Add a When that checks the submitted directory-update choice. If the same action also handles an equipment registry record, configure a separate save reference with its own parameters and condition."
+        },
+        {
+          "type": "exercise",
+          "title": "Make the directory save conditional",
+          "prompt": "A contact form has to save a submitted emergency number locally every time. The operator can optionally apply that number to a dispatch directory. Which hook, references and test cases fit?",
+          "solution": "Configure both savable Data Page references on the Flow Action’s Post-processing section. Pass the person ID to the local save and the directory record key to the remote save. Apply a When to the remote save based on the submitted choice. Verify that local saving runs in both cases and remote saving runs only when selected."
         },
         {
           "type": "links",
@@ -74,21 +140,13 @@
       "sectionId": "topic-2"
     },
     {
-      "sectionTitle": "Apply and explain",
+      "sectionTitle": "Check a resumed assignment",
       "elements": [
         {
-          "type": "list",
-          "title": "Training environment checklist",
-          "items": [
-            "Implement the worked example in a training application; use synthetic data.",
-            "Test the expected path and at least one failure or boundary condition.",
-            "Explain why the alternative mechanism would not meet the requirement.",
-            "Revisit incorrect answers in Smart Review rather than memorizing option positions."
-          ]
-        },
-        {
-          "type": "note",
-          "text": "These notes target the '25 exam. Shared Academy pages may show newer labels with '25 applicability; verify screens in your training environment."
+          "type": "exercise",
+          "title": "Reopen after creating a contact",
+          "prompt": "A clerk accepts a default contact, submits an update, then returns to the assignment. What would you test to verify pre-processing and an optional post-processing save?",
+          "solution": "Open again and verify the pre-processing step preserves the clerk’s earlier choice. Submit once with the save condition false and check the system of record sees no write. Submit with the condition true and verify that the save plan receives the intended ID and produces the expected change."
         }
       ],
       "sectionId": "topic-3"
@@ -96,14 +154,14 @@
   ],
   "examPitfalls": [
     {
-      "title": "Repeated initialization",
-      "trapDescription": "Pre-processing runs only once per case.",
-      "bestPractice": "Make initialization safe on repeated presentation."
+      "title": "Recreating a removed default",
+      "trapDescription": "A condition that checks only whether the field is empty cannot tell a first visit from an intentional removal.",
+      "bestPractice": "Track whether the default was already offered or dismissed, then test returning to the assignment."
     },
     {
-      "title": "Derived value versus action hook",
-      "trapDescription": "Use an activity for every calculated display field.",
-      "bestPractice": "Prefer a declarative expression when the requirement is a dependency."
+      "title": "Putting a save plan on the wrong side of submission",
+      "trapDescription": "Saving in pre-processing can write data as the form opens, before the user approves any changes.",
+      "bestPractice": "Attach the savable Data Page to post-processing and use a When if saving depends on a submitted choice."
     }
   ],
   "practiceQuiz": [
@@ -403,16 +461,53 @@
         "D": "The single-page Save Data Page step limit does not apply here."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M10-Q09",
+      "type": "single-select",
+      "scenario": "In a repair Flow Action, post-processing uses robotic desktop automation to collect a reference number. A Data Transform copies it to the case and an activity posts the case reference to an internal work log. In what order does Pega run these configured post-processing actions?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Data Transform, activity, robotic automation"
+        },
+        {
+          "id": "B",
+          "text": "Robotic automation, Data Transform, activity"
+        },
+        {
+          "id": "C",
+          "text": "Data Transform, robotic automation, activity"
+        },
+        {
+          "id": "D",
+          "text": "Robotic automation, activity, Data Transform"
+        }
+      ],
+      "correctOptions": [
+        "B"
+      ],
+      "rationale": "Post-processing invokes the robotic automation, applies the Data Transform, then runs the activity. This sequence lets the transform copy the captured reference before the activity uses it.",
+      "hint": "Recall how the Flow Action order changes between presenting the form and submitting it.",
+      "sourceUrl": "https://academy.pega.com/topic/pre-and-post-processing-flow-actions/v6/in/92306/92316/74596",
+      "lessonSection": "topic-1",
+      "optionExplanations": {
+        "A": "This describes the pre-processing sequence. The automation would run too late to supply the number.",
+        "B": "Pega’s post-processing order supplies the reference before the transform and the write.",
+        "C": "The transform would start before the reference was available. The automation runs first.",
+        "D": "The activity runs after the transform, which prepares the case reference it needs."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
       "key": "Pre- and post-processing in Flow Actions",
-      "value": "Pre-processing runs when a Flow Action is presented or selected; post-processing runs after successful submission. Pre-processing can execute again on revisit, so defaults must not overwrite intentional edits. Prefer a Declare Expression for a value that should remain derived rather than recalculating it on each action."
+      "value": "Pre-processing prepares an action before its form is shown and can repeat. Post-processing runs as the action is submitted. The hook sequence depends on timing."
     },
     {
       "key": "Pre- and post-processing configuration for Flow Actions",
-      "value": "Configure pre/post Data Transforms, activities or supported automations on the Flow Action's Action tab. Post-processing can save one or more savable Data Pages, with parameters and When conditions. Define persistence timing deliberately; displaying a form is not committing its external data."
+      "value": "The Action tab contains the hooks. A post-processing reference to a savable Data Page uses its save plan and can pass parameters or apply a When."
     }
   ]
 }

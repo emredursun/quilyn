@@ -322,30 +322,26 @@ test('all PSSA lesson targets resolve and sourced mock feedback matches its orig
   const registry = JSON.parse(fs.readFileSync('data/registry.json')),
     bank = JSON.parse(fs.readFileSync('data/mock-exams.json')),
     lookup = new Map();
-  let mapped = 0,
-    explained = 0;
+  let practiceCount = 0;
   for (const m of registry.tracks.find((t) => t.trackId === 'PSSA').modules) {
     const d = JSON.parse(fs.readFileSync(m.file));
     const ids = new Set(d.studyGuide.map((s) => s.sectionId));
     for (const q of d.practiceQuiz) {
       assert.ok(ids.has(q.lessonSection));
-      lookup.set(m.id + '/' + q.questionId, q);
-      mapped++;
-      if (q.optionExplanations) {
-        explained++;
-        assert.deepEqual(Object.keys(q.optionExplanations).sort(), q.options.map((o) => o.id).sort());
-      }
+      assert.ok(q.optionExplanations, q.questionId);
+      assert.deepEqual(Object.keys(q.optionExplanations).sort(), q.options.map((o) => o.id).sort());
+      practiceCount++;
+      if (m.examDomain) lookup.set(m.id + '/' + q.questionId, q);
     }
   }
-  assert.equal(mapped, 203);
-  assert.equal(explained, 203);
+  assert.equal(practiceCount, 240);
+  assert.equal(lookup.size, 231, 'Applied review stays outside the mock source pool');
   for (const qs of Object.values(bank.PSSA))
     for (const q of qs) {
       const original = lookup.get(q.sourceModuleId + '/' + q.sourceQuestionId);
-      if (original) {
-        assert.equal(q.lessonSection, original.lessonSection);
-        assert.deepEqual(q.optionExplanations, original.optionExplanations);
-      }
+      assert.ok(original, q.questionId);
+      assert.equal(q.lessonSection, original.lessonSection);
+      assert.deepEqual(q.optionExplanations, original.optionExplanations);
     }
 });
 

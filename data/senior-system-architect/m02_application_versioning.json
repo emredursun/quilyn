@@ -4,12 +4,12 @@
   "moduleUrl": "https://academy.pega.com/module/application-versioning/v7/in/92331",
   "moduleQuizUrl": "https://academy.pega.com/module/application-versioning/v7/quiz/in/92331",
   "learningObjectives": [
-    "Explain application versioning in a scenario."
+    "Select lock and roll or a skim, predict which Rules the release can use, and identify the references to update."
   ],
-  "estTime": "15–20 min + practice",
+  "estTime": "9–12 min + quiz",
   "examDomain": "Application Development",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-09-28",
+  "sourceReviewedOn": "2026-12-23",
   "topics": [
     {
       "title": "Application versioning",
@@ -22,27 +22,46 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Decision rule",
-          "description": "Version format is major-minor-patch. Lock and roll creates an empty higher version for incremental edits; untouched Rules remain resolved from accessible earlier versions. Skimming consolidates latest eligible Rules from a selected major into a higher minor or major. Available, Final and Blocked are copied; Not Available is excluded; Withdrawn survives minor skims only. Check in work before versioning. New major/minor releases require application and Access Group updates; patch changes typically do not."
+          "term": "Version a release without rewriting its history",
+          "description": "An application version identifies a release configuration. Its application Rule references Rulesets, which hold the Rules and data definitions needed by that configuration. A Ruleset version has three parts: major, minor and patch. Creating a version starts a new release cycle and lets released users keep working in their existing context while the team prepares a new one."
         },
         {
           "type": "text",
-          "text": "Worked example: Pricing:02-03-01 holds Rules A and B; 02-03-02 updates B. A minor skim consolidates A with the newer B. Lock and roll instead starts an empty editable version."
-        },
-        {
-          "type": "links",
-          "title": "Check the source",
-          "items": [
-            {
-              "label": "Official topic",
-              "url": "https://academy.pega.com/topic/application-versioning/v6"
-            }
-          ]
+          "text": "The choice is practical. For a correction to one invoice letter, create a new home for the correction. For a larger release, consolidate the current Rules to simplify the set you must ship and resolve. Both approaches preserve the prior versions."
         },
         {
           "type": "table",
           "headers": [
-            "Availability",
+            "Release technique",
+            "Result",
+            "When to use it"
+          ],
+          "rows": [
+            [
+              "Lock and roll",
+              "Locks the released version and creates an empty higher version. Copy or save only the Rules you need to change.",
+              "A focused patch"
+            ],
+            [
+              "Minor skim",
+              "Copies current eligible Rule instances into a higher minor version of the selected major.",
+              "Consolidating within an ongoing major release"
+            ],
+            [
+              "Major skim",
+              "Copies the current eligible Rule instances from the selected major into a new major version.",
+              "Starting a major release with an independent Rule baseline"
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Billing:02-03-01 holds InvoiceLetter and TaxBand. Billing:02-03-02 updates only InvoiceLetter. After a roll to 02-03-03, both continue to resolve from accessible older patches until you change them. A minor skim to 02-04-01 instead copies InvoiceLetter from 02-03-02 and TaxBand from 02-03-01, assuming both are Available. A major skim sourcing major 02 never searches major 01 for missing Rules. Rule resolution searches within the accessible major and minor range, so a new major needs the Rules it will actually use."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Availability of the current Rule",
             "Minor skim",
             "Major skim"
           ],
@@ -53,45 +72,68 @@
               "Copied"
             ],
             [
-              "Final",
-              "Copied",
-              "Copied"
-            ],
-            [
-              "Blocked",
-              "Copied",
-              "Copied"
-            ],
-            [
               "Not Available",
               "Excluded",
               "Excluded"
             ],
             [
+              "Final",
+              "Copied",
+              "Copied"
+            ],
+            [
               "Withdrawn",
               "Copied",
               "Excluded"
+            ],
+            [
+              "Blocked",
+              "Copied",
+              "Copied"
             ]
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Keep Blocked Rules because their blocking behavior can matter across Rulesets. A minor skim carries Withdrawn markers forward. A major skim excludes them. The skim operation requires the zipMoveSkim privilege, which Academy identifies in the SysAdm4 role."
+        },
+        {
+          "type": "steps",
+          "title": "Prepare, version and verify",
+          "items": [
+            "Review the application stack and built-on references. Check the Checked Out Rules page and check in intended changes before starting. Lock prior versions so new changes land in the intended version.",
+            "Choose the target major, minor or patch. A team shipping production patches can leave a patch gap for hotfixes, for example reserving 02-03-03 and 02-03-04 when rolling to 02-03-05.",
+            "Update the application and Access Group references as needed for new major or minor releases. Patches typically resolve within the existing major-minor reference. Check for explicit version pins and review any stale Ruleset descriptions.",
+            "Verify the new release with the intended operator and keep prior releases accessible to their own Access Groups where required. Use the Ruleset record’s Security tab to control who can add or modify Rulesets or versions through its password settings."
+          ]
+        },
+        {
+          "type": "exercise",
+          "title": "Plan two releases",
+          "prompt": "Billing:04-01-01 contains an Available statement and a Final address parser. Billing:04-01-02 changes only the statement and withdraws a third Rule. A patch must change the statement again. Next month, a separate major release must consolidate Billing. Explain the two operations and predict what the major release carries.",
+          "solution": "Lock and roll to an empty higher 04-01 patch. Check in the updated statement there and leave the parser in 04-01-01, which remains eligible. Then skim from major 04 into major 05. The latest eligible statement and the Final parser copy across, and the Withdrawn marker is excluded from a major skim. Update the application and Access Groups for the new major and verify the resulting behavior there."
+        },
+        {
+          "type": "links",
+          "title": "Check the source",
+          "items": [
+            {
+              "label": "Official topic",
+              "url": "https://academy.pega.com/topic/application-versioning/v6"
+            }
           ]
         }
       ],
       "sectionId": "topic-1"
     },
     {
-      "sectionTitle": "Recall before you review",
+      "sectionTitle": "Explain a failed major release",
       "elements": [
         {
-          "type": "list",
-          "title": "Close the notes and explain",
-          "items": [
-            "A small fix changes only one Rule. Which method creates an empty version for that edit?",
-            "Rate exists in 01-01-01, but only Letter changes in 01-01-02. Both patches are accessible. Where can unchanged Rate resolve?",
-            "A Ruleset has A and B in 02-01-01, and newer B in 02-01-03. What does a minor skim consolidate?"
-          ]
-        },
-        {
-          "type": "note",
-          "text": "Try the quiz before rereading. Explain why each distractor fails. Use Smart Review on later days; revisit answers you got wrong with high confidence."
+          "type": "exercise",
+          "title": "Explain a failed major release",
+          "prompt": "A new major is selected in QA, but a Rule that was present in the old major is missing. Give two checks you would make before editing any Rule.",
+          "solution": "Check that the application and Access Group point at the intended release and Ruleset version. Inspect the skim’s source major and the Rule’s availability there. A Rule found only in a different major or excluded by the skim status rules does not arrive merely because QA uses the new major."
         }
       ],
       "sectionId": "topic-2"
@@ -101,7 +143,7 @@
       "elements": [
         {
           "type": "note",
-          "text": "Some Academy practice links display an older Platform label. Use them for the named technique and compare screens with your current training environment."
+          "text": "Run the official challenge after predicting the target Ruleset’s contents on paper. Compare the generated version with your prediction before changing the application references."
         },
         {
           "type": "links",
@@ -119,19 +161,9 @@
   ],
   "examPitfalls": [
     {
-      "title": "Empty vs consolidated",
-      "trapDescription": "Lock and roll copies all existing Rules.",
-      "bestPractice": "Distinguish empty version creation from skim consolidation."
-    },
-    {
-      "title": "Skim scope",
-      "trapDescription": "A skim merges every major version.",
-      "bestPractice": "Identify the selected major before predicting results."
-    },
-    {
-      "title": "Status nuance",
-      "trapDescription": "Withdrawn is always copied.",
-      "bestPractice": "Minor includes it; major excludes it."
+      "title": "Older eligible patches and selected major",
+      "trapDescription": "Expecting a rolled version to be populated or a skim to fill missing Rules from another major.",
+      "bestPractice": "A patch can resolve unchanged Rules from earlier eligible patches. The skim works within its selected major and follows the availability matrix."
     }
   ],
   "practiceQuiz": [
@@ -432,24 +464,50 @@
         "D": "Quiz labels cannot configure runtime access."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M02-Q09",
+      "scenario": "An application keeps Billing:02-03-01 in production. The team must start new patch development and reserve three consecutive patch numbers for possible hotfixes to the released line. Which plan does that while giving new edits a dedicated empty version?",
+      "type": "single-select",
+      "options": [
+        {
+          "id": "B",
+          "text": "Lock and roll to 02-03-02"
+        },
+        {
+          "id": "C",
+          "text": "Minor skim to 02-04-01"
+        },
+        {
+          "id": "A",
+          "text": "Lock and roll to 02-03-05"
+        },
+        {
+          "id": "D",
+          "text": "Major skim to 03-01-01"
+        }
+      ],
+      "correctOptions": [
+        "A"
+      ],
+      "rationale": "Lock and roll makes an empty version. Rolling to 02-03-05 leaves 02-03-02 through 02-03-04 available for hotfixes.",
+      "hint": "Count the numbers strictly between the released patch and the new development patch.",
+      "sourceUrl": "https://academy.pega.com/topic/application-versioning/v6",
+      "lessonSection": "topic-1",
+      "optionExplanations": {
+        "A": "This creates the higher empty patch and reserves three earlier numbers in the same line.",
+        "B": "This creates an empty patch immediately after 02-03-01, leaving no numbered gap.",
+        "C": "A minor skim consolidates eligible existing Rules into a higher minor version.",
+        "D": "A major skim consolidates eligible existing Rules into a new major version."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
-      "key": "Lock and roll",
-      "value": "Empty new version for incremental edits; eligible older Rules still resolve."
-    },
-    {
-      "key": "Skim",
-      "value": "Consolidate latest eligible Rules from the selected major."
-    },
-    {
-      "key": "Skim availability",
-      "value": "Both: Available, Final, Blocked. Neither: Not Available. Minor only: Withdrawn."
-    },
-    {
-      "key": "Release references",
-      "value": "Review application and Access Group references for major/minor changes."
+      "key": "Release method",
+      "value": "Lock and roll gives changed Rules a new empty home. A skim gives a new minor or major version a consolidated set of eligible Rules."
     }
-  ]
+  ],
+  "reviewScope": "Compared each topic with the Pega Academy module for Pega Platform ’25. Rewrote the lessons and verified existing quiz keys against the official material."
 }

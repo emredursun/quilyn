@@ -4,15 +4,15 @@
   "moduleUrl": "https://academy.pega.com/module/integration-errors/v7/in/92306/92336",
   "moduleQuizUrl": "https://academy.pega.com/module/integration-errors/v7/quiz/in/92306/92336",
   "learningObjectives": [
-    "Select and justify error handling in connectors in a business scenario.",
-    "Select and justify error detection configuration in a business scenario.",
-    "Select and justify integration testing and security in a business scenario."
+    "Classify connector failures as transient or persistent and decide when to retry, request a correction or escalate.",
+    "Detect Data Page load errors in the Response Data Transform, choose the recovery path and configure refresh to support retries.",
+    "Test integration mappings and failure paths, and identify the roles of the Authentication Profile, keystore and input validation."
   ],
-  "estTime": "20–35 min + practice",
+  "estTime": "19–25 min + quiz",
   "examDomain": "Data and Integration",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-10-01",
-  "reviewScope": "Official topic comparison and original-question editorial review; not vendor endorsement.",
+  "sourceReviewedOn": "2026-12-23",
+  "reviewScope": "Reviewed each lesson against the linked official Pega Academy topic for the Senior System Architect ’25 mission. Worked examples and self-checks are original.",
   "topics": [
     {
       "title": "Error handling in connectors",
@@ -33,12 +33,43 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Distinguish transient failures from persistent configuration or request errors. Temporary unavailability can justify a controlled retry; malformed requests or invalid configuration need correction. Communicate failure early rather than silently returning misleading success."
+          "term": "Match recovery to the cause",
+          "description": "A connector can fail before reaching an external system, while the other system processes the request, or when Pega receives the response. A good recovery plan starts by distinguishing a temporary interruption from a failure that persists until someone corrects it."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Failure",
+            "Evidence",
+            "Response"
+          ],
+          "rows": [
+            [
+              "Transient",
+              "A maintenance window, temporary outage or a retryable timeout.",
+              "Tell the user how to retry if a response is needed now. When processing can wait, plan a controlled automatic retry."
+            ],
+            [
+              "Persistent",
+              "A repeatable invalid payload, wrong endpoint configuration, or broken remote behavior.",
+              "Record diagnostic details and route the issue to the party who can correct the cause. Correct a user-fixable input at the point of entry."
+            ],
+            [
+              "Unknown result after a write",
+              "The transport timed out, so the remote system may have applied the change.",
+              "Check whether the operation already succeeded or use the destination’s duplicate-prevention mechanism before retrying."
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: A partner is restarting: notify the user and retry when appropriate. A wrong SOAP message schema keeps failing until its mapping is fixed, so repeated blind retries waste resources."
+          "text": "A bulk address refresh during a planned 10-minute directory restart can retry when the service returns. A mapping that omits an address field required by the directory needs a correction. For a live eligibility lookup that a user cannot proceed without, give a clear message and an alternate path or retry option."
+        },
+        {
+          "type": "exercise",
+          "title": "Handle two onboarding responses",
+          "prompt": "One read call to an onboarding directory receives a temporary-unavailable response. Another returns a failure because the request is missing EmployeeID. Which can be retried unchanged and how should the other be handled?",
+          "solution": "The temporary failure can be retried when the service is available. If a decision depends on the read, tell the user what happened and when to retry. Check why EmployeeID was missing, correct the source value or mapping, and record enough context to diagnose the repeatable error."
         },
         {
           "type": "links",
@@ -58,12 +89,56 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "For Data Page connector loads, inspect errors in the response Data Transform and invoke reusable handling such as a copy of pxErrorHandlingTemplate. The connector error-handler flow covers errors not handled earlier; the default ConnectionProblem flow is not automatically invoked after a response transform has already handled the error."
+          "term": "Handle a data-load failure where it occurs",
+          "description": "A Data Page loads on demand using its configured source. A connector load can fail because of a timeout, an invalid request or a remote system problem. A screen that needs the data should get a clear decision about whether to correct input, continue with optional data absent, or pause and follow a recovery process."
+        },
+        {
+          "type": "list",
+          "title": "Set up early detection",
+          "items": [
+            "On the Data Page, check for load errors in the Response Data Transform. Academy covers this pattern for Connector, Report definition and Lookup sources.",
+            "Use a When to check for messages. If errors exist, call a separate reusable error-handling Data Transform, using pxErrorHandlingTemplate in the base class as a starting point.",
+            "Choose behavior based on case impact. Show a correction the user can make, allow optional data to be absent, or stop the affected work and present a route to resolution."
+          ]
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Utility function",
+            "Role"
+          ],
+          "rows": [
+            [
+              "pxGetPageMessages()",
+              "Read messages on the Data Page and its properties."
+            ],
+            [
+              "pxClearMessages()",
+              "Clear messages on a page and its embedded properties when the recovery design calls for it."
+            ],
+            [
+              "pxAddMessageToPage()",
+              "Attach a message to the page and invalidate it."
+            ],
+            [
+              "pxLogMessage()",
+              "Write a diagnostic message to the Pega log at the chosen error level."
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: D_Policy detects page messages in its response transform, writes a safe diagnostic record and returns a user-actionable message. A fallback flow is reserved for unhandled failures."
+          "text": "The connector’s Service tab names its error-handler flow, usually ConnectionProblem. When a connector error reaches that fallback, control leaves the paused original flow. Retry or problem routing can lead to FlowProblems, where operators can investigate or choose to retry, resume, restart or cancel according to the handler. A connector error detected in the Response Data Transform does not trigger that default fallback."
+        },
+        {
+          "type": "text",
+          "text": "For a user-initiated retry through a Data Page, create a When that returns true when the page has no error messages. Use it in Do not reload when so successful pages can stay cached while a page with messages can reload on another reference. When work spans several writes, plan which committed operations must be checked or compensated before continuing."
+        },
+        {
+          "type": "exercise",
+          "title": "A timeout and a missing optional field",
+          "prompt": "A loan Data Page returns a timeout and the case cannot price the quote. Another page cannot get optional branch hours. How should the response transforms behave, and what condition allows a retry of the pricing load?",
+          "solution": "Detect both failures during loading and delegate to the handler. For pricing, show a clear message and pause that work, offering retry or an exception path. For optional branch hours, provide an appropriate indication and let the case proceed. The no-error When belongs in Do not reload when; on the failed pricing page it evaluates false, allowing a later reference to reload."
         },
         {
           "type": "links",
@@ -83,12 +158,47 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Test success, incorrect data, timeout and authentication failures. Assert mappings on Data Pages and use appropriate credentials, certificates, keystores and approved endpoints. Secure transport does not make all incoming data safe; validate inputs and avoid exposing credentials in logs."
+          "term": "Verify the integration at its real entry point",
+          "description": "The business result depends on the request, connection, response and mappings working together. A delivery quote can have a successful transport response while still mapping the wrong currency or missing a price. Test through the same Data Page the case will use."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Test or configuration",
+            "What it proves or controls"
+          ],
+          "rows": [
+            [
+              "Run a REST Data Page",
+              "Provide representative parameters and inspect data on the returned page. Confirm the request used the intended source."
+            ],
+            [
+              "Test SOAP via the WSDL",
+              "After Pega loads the service description, select an operation and use Test to verify expected nodes and values. Then run the wired Data Page to verify application mapping."
+            ],
+            [
+              "Convert to test",
+              "Add repeatable assertions on results or supported timing thresholds. Cover valid replies, error replies and data that fails contract assumptions."
+            ],
+            [
+              "Authentication Profile",
+              "Configures request authentication for the source. SOAP connectors can use OAuth 2.0 Client Credentials where supported."
+            ],
+            [
+              "Keystore (Data-Admin-Security-Keystore)",
+              "Stores certificates and private keys used for integration. A trust certificate helps validate a peer, while a client certificate and its private key can authenticate Pega when mutual TLS is required."
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: Run D_Address with synthetic valid and invalid IDs, then assert mapped fields and failure messages. Configure required certificates in a keystore and keep secrets out of test fixtures."
+          "text": "Keep private keys private. In mutual TLS, the client can present its certificate and prove possession of the key without sending the private key to the service. Confirm the required environment endpoint is allowed by the system’s network configuration. Validate and safely handle external payload fields before passing them to UI, rules or data operations."
+        },
+        {
+          "type": "exercise",
+          "title": "Test authentication after a credential change",
+          "prompt": "A test vendor endpoint now requires a client certificate as well as approved API credentials. Propose one test for connection identity, one for the returned business data and one for a failure path.",
+          "solution": "Configure the client certificate and its private key in the keystore and use the service’s required Authentication Profile. In a test environment, run a permitted call with the configured identity and verify peer authentication. Use a known input and assert the resulting business fields on the Data Page. Configure an invalid test credential or simulate the failure and assert the expected error handling and user feedback."
         },
         {
           "type": "links",
@@ -104,21 +214,13 @@
       "sectionId": "topic-3"
     },
     {
-      "sectionTitle": "Apply and explain",
+      "sectionTitle": "Rehearse the failure paths",
       "elements": [
         {
-          "type": "list",
-          "title": "Training environment checklist",
-          "items": [
-            "Implement the worked example in a training application; use synthetic data.",
-            "Test the expected path and at least one failure or boundary condition.",
-            "Explain why the alternative mechanism would not meet the requirement.",
-            "Revisit incorrect answers in Smart Review rather than memorizing option positions."
-          ]
-        },
-        {
-          "type": "note",
-          "text": "These notes target the '25 exam. Shared Academy pages may show newer labels with '25 applicability; verify screens in your training environment."
+          "type": "exercise",
+          "title": "Tell a rejection from an outage",
+          "prompt": "A customer address update may fail because the destination rejects the postcode, loses service temporarily or completes the update but never returns a response. What observation should tell these outcomes apart?",
+          "solution": "Distinguish a validation response the user can correct from an availability failure eligible for retry. For the lost response, verify whether the destination accepted the update before retrying. Record the operation and diagnostic details with a correlation ID. Give the user a message appropriate to the recovery path."
         }
       ],
       "sectionId": "topic-4"
@@ -126,14 +228,19 @@
   ],
   "examPitfalls": [
     {
-      "title": "Retry everything",
-      "trapDescription": "A malformed request is fixed by indefinite retry.",
-      "bestPractice": "Correct persistent configuration errors; retry transient failures deliberately."
+      "title": "Retrying an invalid request indefinitely",
+      "trapDescription": "A request with an invalid mandatory field continues to fail in exactly the same way after every retry.",
+      "bestPractice": "Inspect the failure and correct the bad input or mapping. Reserve controlled retries for causes that can clear."
     },
     {
-      "title": "Double handling",
-      "trapDescription": "The error flow must run even when the response transform handled the error.",
-      "bestPractice": "Choose the handling path appropriate to where the failure was detected."
+      "title": "Relying on two error handlers for the same failure",
+      "trapDescription": "A response transform detects a load error, and the designer expects the connector error flow to run afterward too.",
+      "bestPractice": "Put the intended response in the Data Page handling path. The default connector error flow is a fallback for errors other mechanisms have not handled."
+    },
+    {
+      "title": "Equating a trusted endpoint with valid data",
+      "trapDescription": "A successful TLS connection and authentication are assumed to prove the returned fields are safe and correct.",
+      "bestPractice": "Validate data shape and values before use. Verify mapping independently with known request inputs and expected results."
     }
   ],
   "practiceQuiz": [
@@ -433,20 +540,57 @@
         "D": "User-visible credentials would expose secrets."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M16-Q09",
+      "type": "single-select",
+      "scenario": "A product availability Data Page checks for timeout messages in its Response Data Transform. The form has a Retry action that references the page again. Successful loads should remain cached, while a load with error messages should be eligible to reload. How should the load management condition be configured?",
+      "options": [
+        {
+          "id": "B",
+          "text": "Set Do not reload when to a When that is true if timeout messages are present."
+        },
+        {
+          "id": "C",
+          "text": "Leave the page permanently cached and invoke ConnectionProblem after the Response Data Transform catches the timeout."
+        },
+        {
+          "id": "D",
+          "text": "Clear every message and set Do not reload when to true for all subsequent references."
+        },
+        {
+          "id": "A",
+          "text": "Set Do not reload when to a When that is true if the page has no error messages."
+        }
+      ],
+      "correctOptions": [
+        "A"
+      ],
+      "rationale": "Use a When that returns true if the page has no error messages. It preserves successful loads and allows a later reference after a failure to reload the page.",
+      "hint": "Work out when Do not reload when should prevent another load.",
+      "sourceUrl": "https://academy.pega.com/topic/error-detection-configuration/v6/in/92306/92336/74761",
+      "lessonSection": "topic-2",
+      "optionExplanations": {
+        "A": "When the page has no errors, reloading is suppressed. A page with errors is eligible to reload.",
+        "B": "This reverses the intended behavior. It suppresses reloading of the page precisely when retry is needed.",
+        "C": "The configured response transform already detects the failure, and the fallback does not run for that detected error. Permanent caching also prevents a fresh load.",
+        "D": "The error evidence would disappear and no subsequent reference could retry the load."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
       "key": "Error handling in connectors",
-      "value": "Distinguish transient failures from persistent configuration or request errors. Temporary unavailability can justify a controlled retry; malformed requests or invalid configuration need correction. Communicate failure early rather than silently returning misleading success."
+      "value": "A transient cause can clear with time. A persistent cause needs changes to the request, configuration or remote logic. An ambiguous write outcome needs reconciliation."
     },
     {
       "key": "Error detection configuration",
-      "value": "For Data Page connector loads, inspect errors in the response Data Transform and invoke reusable handling such as a copy of pxErrorHandlingTemplate. The connector error-handler flow covers errors not handled earlier; the default ConnectionProblem flow is not automatically invoked after a response transform has already handled the error."
+      "value": "Inspect load messages early, delegate handling to a reusable Data Transform, and let an unhandled connector failure fall through to its configured error flow."
     },
     {
       "key": "Integration testing and security",
-      "value": "Test success, incorrect data, timeout and authentication failures. Assert mappings on Data Pages and use appropriate credentials, certificates, keystores and approved endpoints. Secure transport does not make all incoming data safe; validate inputs and avoid exposing credentials in logs."
+      "value": "Run the connector through its Data Page, assert mapped business values and error behavior, and handle identity, network reachability and data validity as separate checks."
     }
   ]
 }

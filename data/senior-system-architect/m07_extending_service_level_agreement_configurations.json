@@ -4,14 +4,14 @@
   "moduleUrl": "https://academy.pega.com/module/extending-service-level-agreement-configurations/v7/in/92306/92316",
   "moduleQuizUrl": "https://academy.pega.com/module/extending-service-level-agreement-configurations/v7/quiz/in/92306/92316",
   "learningObjectives": [
-    "Select and justify delayed service-level agreement processing in a business scenario.",
-    "Select and justify assignment urgency in a business scenario."
+    "Choose an Assignment Ready option and calculate goal and deadline times from the assignment’s actual start.",
+    "Trace .pxUrgencyAssign over readiness and escalation, and select the adjustment that changes an existing assignment."
   ],
-  "estTime": "20–35 min + practice",
+  "estTime": "12–16 min + quiz",
   "examDomain": "Case Management",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-10-01",
-  "reviewScope": "Official topic comparison and original-question editorial review; not vendor endorsement.",
+  "sourceReviewedOn": "2026-12-23",
+  "reviewScope": "Reviewed each lesson against the linked official Pega Academy topic for the Senior System Architect ’25 mission. Worked examples and self-checks are original.",
   "topics": [
     {
       "title": "Delayed Service-Level Agreement processing",
@@ -28,12 +28,43 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "Assignment Ready defines when an assignment SLA starts: immediately, after a fixed delay, or at a DateTime property. Creation and readiness can differ. This setting applies to assignment SLAs; do not assume it delays every case-level deadline."
+          "term": "When the service clock should start",
+          "description": "An assignment is a unit of work a user can act on. A service-level agreement (SLA) defines time targets for that work. If the work depends on a laboratory release, a vendor opening time, or a cooling period, starting the clock at creation can escalate work nobody could have completed."
         },
         {
           "type": "text",
-          "text": "Worked example: A settlement task is created at 10:00 but can start only at 16:00. Store today's settlement opening time in a DateTime property and start the assignment SLA then; a two-hour deadline is 18:00."
+          "text": "Open the SLA rule’s Start of service level section and set Assignment Ready. Pega applies this field when the rule is associated with an assignment. The SLA goal and deadline are measured from readiness. A goal is the target time and the deadline is the later limit in this example."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Readiness option",
+            "Use it when"
+          ],
+          "rows": [
+            [
+              "Immediately",
+              "The assignment can be worked on as soon as it is created."
+            ],
+            [
+              "Dynamically defined on a property",
+              "The case supplies a DateTime such as .LabReleaseAt. The timestamp may differ per case."
+            ],
+            [
+              "Timed delay",
+              "The wait is a consistent offset from assignment creation. Specify days, hours and minutes."
+            ]
+          ]
+        },
+        {
+          "type": "text",
+          "text": "A museum creates a specimen inspection at 07:10. Its .LabReleaseAt value is 11:30, the goal interval is 45 minutes and the deadline is two hours. With ordinary elapsed time, the goal is 12:15 and the deadline is 13:30. A fixed delay of 4 hours 20 minutes only matches this one case if the lab changes its release time from day to day."
+        },
+        {
+          "type": "exercise",
+          "title": "Give field samples a settling period",
+          "prompt": "Two samples enter review at 09:00 and 10:20. Both must settle for 75 minutes. Reviewers then have 50 minutes before deadline. Which readiness option fits, and when is each deadline? Assume elapsed time.",
+          "solution": "Use a timed delay of 1 hour 15 minutes. Readiness is 10:15 and 11:35, so the deadlines are 11:05 and 12:25. A shared DateTime would give both cases the same start, which would violate the per-sample settling period."
         },
         {
           "type": "links",
@@ -53,12 +84,43 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "GetNextWork uses assignment urgency. Assignment urgency combines the case contribution at assignment creation, assignment SLA increments and a manual assignment adjustment, capped at 100. A later manual change to case urgency does not retroactively update an existing assignment's case contribution."
+          "term": "Case priority and assignment priority",
+          "description": "Urgency is a 0–100 measure of priority. One case can contain several tasks with different clocks or priorities. GetNextWork uses assignment urgency (.pxUrgencyAssign) to compare eligible assignments."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Contribution to assignment urgency",
+            "How Pega gets it"
+          ],
+          "rows": [
+            [
+              ".pxUrgencyWork",
+              "Case urgency when the assignment is created. Case type initial urgency (.pxUrgencyWorkClass) defaults to 10. UrgencyUpdate changes the case adjustment (.pyUrgencyWorkAdjust)."
+            ],
+            [
+              ".pxUrgencyAssignSLA",
+              "Assignment SLA initial urgency at readiness, plus increments as goal, deadline and passed-deadline events fire."
+            ],
+            [
+              ".pyUrgencyAssignAdjust",
+              "Manual adjustment for this assignment, referenced by the ChangeAssignmentSLA local action."
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: A case contributes 20, the assignment SLA contributes 10 and a manual assignment adjustment contributes 5. The assignment priority is 35 before later SLA increments."
+          "text": "Case urgency can also include urgency from the case SLA (.pxUrgencyWorkSLA), work parties (.pxUrgencyPartyTotal), the current stage SLA (.pxUrgencyWorkStageSLA) and applicable process SLAs in the current stage (.pxUrgencyWorkStepSLA). Pega manages the .px values. A supported .py adjustment supplies the manual change."
+        },
+        {
+          "type": "text",
+          "text": "A refrigeration failure case starts with case urgency 25. Its repair assignment SLA adds 8 at readiness, 12 at goal and 20 at deadline. With no manual adjustment, the successive assignment urgencies are 33, 45 and 65. An assignment adjustment of 5 brings the last value to 70. Plan increments within the supported range because values above 100 cannot give any additional priority."
+        },
+        {
+          "type": "exercise",
+          "title": "Raise the priority of a specific repair",
+          "prompt": "The repair assignment has just reached the goal at urgency 45. A supervisor adds 15 to the case using UrgencyUpdate. What happens to this assignment and what would raise its urgency to 60?",
+          "solution": "The existing assignment stays at 45, assuming no additional SLA or assignment changes. Its case contribution was captured at creation. Use ChangeAssignmentSLA to add 15 to this assignment’s adjustment. A new assignment would use the case urgency at its own creation."
         },
         {
           "type": "links",
@@ -74,21 +136,13 @@
       "sectionId": "topic-2"
     },
     {
-      "sectionTitle": "Apply and explain",
+      "sectionTitle": "Commission the escalation",
       "elements": [
         {
-          "type": "list",
-          "title": "Training environment checklist",
-          "items": [
-            "Implement the worked example in a training application; use synthetic data.",
-            "Test the expected path and at least one failure or boundary condition.",
-            "Explain why the alternative mechanism would not meet the requirement.",
-            "Revisit incorrect answers in Smart Review rather than memorizing option positions."
-          ]
-        },
-        {
-          "type": "note",
-          "text": "These notes target the '25 exam. Shared Academy pages may show newer labels with '25 applicability; verify screens in your training environment."
+          "type": "exercise",
+          "title": "A low number after the cutoff",
+          "prompt": "You configured a property-driven start and an urgency increment at the goal. The queue item still shows low urgency at noon. What evidence would separate a correct delay from a misconfigured escalation?",
+          "solution": "Inspect the assignment creation time, its readiness value, the attached SLA, and the calculated goal time. Compare assignment urgency before readiness, at readiness, and after the goal. If the SLA is attached to the case instead of the assignment, the Assignment Ready field cannot control that SLA. A manual case urgency change after assignment creation also cannot explain the assignment’s next SLA increment."
         }
       ],
       "sectionId": "topic-3"
@@ -96,14 +150,14 @@
   ],
   "examPitfalls": [
     {
-      "title": "Creation is not readiness",
-      "trapDescription": "Start the clock before the operator can work.",
-      "bestPractice": "Configure Assignment Ready against the actual start requirement."
+      "title": "Measuring from creation",
+      "trapDescription": "An assignment is created at 07:10 and becomes ready at 11:30. Adding the deadline interval to 07:10 gives the wrong due time.",
+      "bestPractice": "Find the readiness time first. Then apply the SLA’s timing and any applicable business calendar."
     },
     {
-      "title": "Case versus assignment",
-      "trapDescription": "Changing case urgency always updates every existing assignment.",
-      "bestPractice": "Distinguish case priority from the assignment's own SLA and adjustment."
+      "title": "Adjusting the wrong urgency",
+      "trapDescription": "UrgencyUpdate raises the case’s priority after the assignment exists, so the operator expects the same increase on that assignment.",
+      "bestPractice": "Use the assignment adjustment for that specific task. Manual case adjustments influence the case contribution when a later assignment is created."
     }
   ],
   "practiceQuiz": [
@@ -403,16 +457,53 @@
         "D": "999 exceeds the supported urgency range."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M07-Q09",
+      "type": "single-select",
+      "scenario": "A school maintenance assignment is created with case urgency 25. Its assignment SLA adds 6 at readiness and 9 at goal. After creation and before readiness, a supervisor adds 10 to the case with UrgencyUpdate. With no other urgency adjustment, what assignment urgency does GetNextWork use just after the goal fires?",
+      "options": [
+        {
+          "id": "A",
+          "text": "34"
+        },
+        {
+          "id": "B",
+          "text": "50"
+        },
+        {
+          "id": "D",
+          "text": "31"
+        },
+        {
+          "id": "C",
+          "text": "40"
+        }
+      ],
+      "correctOptions": [
+        "C"
+      ],
+      "rationale": "The assignment retains its 25-point creation-time case contribution. At the goal, the assignment SLA contribution is 6 + 9, so its urgency is 40.",
+      "hint": "Separate the case contribution captured at creation from increments that accumulate on the assignment.",
+      "sourceUrl": "https://academy.pega.com/topic/assignment-urgency/v5/in/92306/92316/93216",
+      "lessonSection": "topic-2",
+      "optionExplanations": {
+        "A": "This total adds the goal increment but omits the initial SLA urgency at readiness.",
+        "B": "This total includes the later manual case adjustment. That adjustment does not change the existing assignment’s case contribution.",
+        "C": "The assignment combines its 25-point case contribution with both SLA increments, 6 and 9.",
+        "D": "This is the assignment urgency at readiness before the goal adds 9."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
       "key": "Delayed Service-Level Agreement processing",
-      "value": "Assignment Ready defines when an assignment SLA starts: immediately, after a fixed delay, or at a DateTime property. Creation and readiness can differ. This setting applies to assignment SLAs; do not assume it delays every case-level deadline."
+      "value": "Creation makes the assignment exist. Readiness starts its SLA clock. Use a DateTime for a scheduled start and a timed delay for a fixed offset."
     },
     {
       "key": "Assignment Urgency",
-      "value": "GetNextWork uses assignment urgency. Assignment urgency combines the case contribution at assignment creation, assignment SLA increments and a manual assignment adjustment, capped at 100. A later manual change to case urgency does not retroactively update an existing assignment's case contribution."
+      "value": "GetNextWork uses .pxUrgencyAssign. Combine creation-time case urgency, accumulated assignment SLA urgency and a manual assignment adjustment within the supported 0–100 range."
     }
   ]
 }

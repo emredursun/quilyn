@@ -1,4 +1,7 @@
-"""Assemble authored SSA lessons. Sources are collected, never inferred from slugs.
+"""Bootstrap missing SSA lessons from the original authoring rows.
+
+Registered lesson JSON is the source for current study notes and quiz feedback.
+This utility never replaces it with the older authoring rows.
 
 Compact authoring rows: [topic index, scenario, correct answer(s), distractors,
 rationale]. Option positions rotate deterministically; question IDs stay stable.
@@ -11,6 +14,10 @@ LESSONS={}
 
 def lesson(n, title, domain, notes, examples, pitfalls, questions):
     LESSONS[n]=dict(title=title,domain=domain,notes=notes,examples=examples,pitfalls=pitfalls,questions=questions)
+
+def lesson_path(number, title):
+    slug = re.sub(r'[^a-z0-9]+', '_', title.lower()).strip('_')
+    return f'data/senior-system-architect/m{number:02}_{slug}.json'
 
 def question(n, i, row, mock=False):
     topic, scenario, correct, distractors, rationale=row
@@ -27,6 +34,14 @@ def question(n, i, row, mock=False):
 
 def build():
     registry=json.loads((ROOT/'data/registry.json').read_text());track=next(t for t in registry['tracks'] if t['trackId']=='PSSA')
+    targets = {n: lesson_path(n, lesson['title']) for n, lesson in LESSONS.items()}
+    registered = {m['id']: m['file'] for m in track['modules']}
+    existing = [
+        path for n, path in targets.items()
+        if (ROOT / path).exists() or (ROOT / registered.get(f'SSA-M{n:02}', path)).exists()
+    ]
+    if existing:
+        raise SystemExit('Existing SSA lessons are the authoring source. Edit their registered JSON files directly.')
     for n,l in sorted(LESSONS.items()):
         source=SOURCES[n]; topics=[dict(title=re.sub(r'\s*\d+\s*mins?\s*$','',t['title']),url=t['url']) for t in source['topics']]
         assert len(l['notes'])==len(topics)==len(l['examples']), (n,'topic coverage')
@@ -51,7 +66,7 @@ def build():
             reviewScope='Official topic comparison and original-question editorial review; not vendor endorsement.',
             topics=topics,studyGuide=guide,examPitfalls=[dict(title=p[0],trapDescription=p[1],bestPractice=p[2]) for p in l['pitfalls']],
             practiceQuiz=quiz,quickRecap=[dict(key=t['title'],value=note) for t,note in zip(topics,l['notes'])])
-        slug=re.sub(r'[^a-z0-9]+','_',l['title'].lower()).strip('_');file=f'data/senior-system-architect/m{n:02}_{slug}.json'
+        file=targets[n]
         (ROOT/file).write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
         existing=next((m for m in track['modules'] if m['id']==data['moduleId']),None)
         entry=dict(id=data['moduleId'],name=l['title'],file=file,ready=True,examDomain=l['domain'])

@@ -4,14 +4,14 @@
   "moduleUrl": "https://academy.pega.com/module/exchanging-data-other-applications/v7/in/92306/92336",
   "moduleQuizUrl": "https://academy.pega.com/module/exchanging-data-other-applications/v7/quiz/in/92306/92336",
   "learningObjectives": [
-    "Select and justify connectors and services in a business scenario.",
-    "Select and justify external data sources for data types in a business scenario."
+    "Choose a connector or service from Pega’s point of view and trace request and response mapping for calls in both directions.",
+    "Classify a Data Type’s source and configure an external REST-backed object with parameters, field mappings and environment-specific settings."
   ],
-  "estTime": "20–35 min + practice",
+  "estTime": "13–17 min + quiz",
   "examDomain": "Data and Integration",
   "platformVersion": "25",
-  "sourceReviewedOn": "2026-10-01",
-  "reviewScope": "Official topic comparison and original-question editorial review; not vendor endorsement.",
+  "sourceReviewedOn": "2026-12-23",
+  "reviewScope": "Reviewed each lesson against the linked official Pega Academy topic for the Senior System Architect ’25 mission. Worked examples and self-checks are original.",
   "topics": [
     {
       "title": "Connectors and services",
@@ -28,12 +28,43 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "A connector lets Pega call an external system; a service lets an external caller invoke Pega. Choose the direction first, then protocol, authentication, mapping and failure behavior. SOAP uses a WSDL contract; REST integrations use HTTP resources and operations."
+          "term": "Identify the caller",
+          "description": "A connector is the client side of the exchange. It defines what request Pega sends to an external service and how to map its reply. A service is the receiving side. It accepts a request from another system, performs work, and returns a response."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Exchange",
+            "Pega rule and processing"
+          ],
+          "rows": [
+            [
+              "Pega queries a parts catalog",
+              "A Data Page can invoke a connector to retrieve data."
+            ],
+            [
+              "Pega updates a remote stock record",
+              "A Save Data Page step can invoke a connector through a configured save plan."
+            ],
+            [
+              "A repair shop submits a claim to Pega",
+              "A service rule handles the inbound request. A listener can receive and dispatch requests where applicable. A service activity can create the case and return its ID."
+            ]
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: A claim needs a repair estimate from a vendor: Pega calls the vendor with a connector. If the vendor creates a claim in Pega, the inbound request uses a Pega service/API."
+          "text": "For a stock lookup, map the application’s .PartNumber onto the connector’s integration page, then map it to the request parameter defined by the catalog. After the call, the connector maps the reply to its integration model. A response Data Transform can then map the quantity to .AvailableUnits for the case. Pick the fields you need from the external response."
+        },
+        {
+          "type": "text",
+          "text": "A service reverses the initiating role. It maps incoming fields to application data, runs its processing, then maps the result to the response contract. JSON and XML describe payloads. Pega supports REST, SOAP, JMS and MQ as both connector and service types, with examples such as SQL on the connector side and File on the service side. A SOAP service can publish a WSDL describing its operations and messages."
+        },
+        {
+          "type": "exercise",
+          "title": "Receive a return and fetch a label",
+          "prompt": "A distributor sends a return request to Pega. Pega then calls a carrier to generate a shipping label. Who hosts each service, which Pega rule types are needed and what data should be mapped back?",
+          "solution": "Pega hosts the service for the distributor’s inbound return. Map the distributor’s order ID and return items into the case and return a confirmation. Pega uses a connector to call the carrier’s service, mapping destination and parcel details to the request and tracking ID or label reference back to the case."
         },
         {
           "type": "links",
@@ -53,12 +84,48 @@
       "elements": [
         {
           "type": "concept",
-          "term": "Choose the right mechanism",
-          "description": "A Data Type can use a local Pega system of record, transient case data, or an external source. External-source configuration creates connector and mapping assets. Parameterize requests, map response fields, use authentication profiles and vary endpoints by environment rather than copying hard-coded production URLs."
+          "term": "Choose where authoritative data lives",
+          "description": "A Data Type defines the shape of information such as a Branch or a Product. The system of record (SOR) is the authoritative storage for that data. Some values are collected and used in a case without a separate SOR."
+        },
+        {
+          "type": "table",
+          "headers": [
+            "Source choice",
+            "Example"
+          ],
+          "rows": [
+            [
+              "Local Pega SOR",
+              "Facilities maintains the meeting room catalog in Pega."
+            ],
+            [
+              "External SOR",
+              "A pharmacy’s authorized dispensing locations come from an enterprise registry and populate a selection list."
+            ],
+            [
+              "No separate SOR",
+              "A one-time collection preference is captured and used within the current case."
+            ]
+          ]
+        },
+        {
+          "type": "list",
+          "title": "Connect a Data Type to an external REST source",
+          "items": [
+            "In the Data Object wizard, name the system and define the endpoint and GET or POST operation required by the source contract. Configure authentication, such as an Authentication Profile, where required.",
+            "Define request parameters such as LocationID and supply the correct URLs for development, staging and production.",
+            "Test the data source and map the returned fields. The wizard generates connector and Data Transform rules. Review that comparable fields are mapped at the same nesting level in the Data Mapping form."
+          ]
         },
         {
           "type": "text",
-          "text": "Worked example: A D_Customer page passes CustomerID to a REST service and maps the returned name and contact fields. Test Dev and Production endpoint settings and reject a mismatched response."
+          "text": "A branch lookup can accept a branch code as a request parameter. A response containing Address.City under Address may need an Address subpage in the Data Type for direct wizard mapping. Keeping the parameter and deployment settings separate means the same model can retrieve many branches from the correct system in each environment."
+        },
+        {
+          "type": "exercise",
+          "title": "Set up an external clinic directory",
+          "prompt": "A REST GET endpoint takes ClinicID, returns the clinic’s name and nested Address.City, and requires OAuth. QA and production have different URLs. What must be configured and verified before case workers rely on it?",
+          "solution": "Configure the external Data Type source with the ClinicID parameter, an OAuth Authentication Profile and provider as required, and distinct QA and production endpoint settings. Map the name and the city to the appropriate Data Type fields. Use matching nesting for wizard mapping. Test that the expected clinic and city are populated and that QA reaches only its intended endpoint."
         },
         {
           "type": "links",
@@ -74,21 +141,13 @@
       "sectionId": "topic-2"
     },
     {
-      "sectionTitle": "Apply and explain",
+      "sectionTitle": "Trace a request across both models",
       "elements": [
         {
-          "type": "list",
-          "title": "Training environment checklist",
-          "items": [
-            "Implement the worked example in a training application; use synthetic data.",
-            "Test the expected path and at least one failure or boundary condition.",
-            "Explain why the alternative mechanism would not meet the requirement.",
-            "Revisit incorrect answers in Smart Review rather than memorizing option positions."
-          ]
-        },
-        {
-          "type": "note",
-          "text": "These notes target the '25 exam. Shared Academy pages may show newer labels with '25 applicability; verify screens in your training environment."
+          "type": "exercise",
+          "title": "Follow a shipment identifier",
+          "prompt": "A source returns a successful JSON response with a shipment ID, but the case field stays blank. How would you isolate the break between the integration and application data models?",
+          "solution": "Inspect the actual response structure. Check whether the connector maps the shipment ID into the integration class, then verify the response Data Transform copies it to the correct application field. Use two different synthetic shipment identifiers so a constant or stale value cannot appear to pass."
         }
       ],
       "sectionId": "topic-3"
@@ -96,14 +155,14 @@
   ],
   "examPitfalls": [
     {
-      "title": "Direction",
-      "trapDescription": "A connector exposes a Pega API to external callers.",
-      "bestPractice": "Connectors call out; services receive calls."
+      "title": "Classifying by the direction of returned data",
+      "trapDescription": "The response body comes into Pega, so a learner calls a Pega-initiated read an inbound service.",
+      "bestPractice": "Identify who starts the exchange. A Pega-initiated call remains a connector whether it reads or writes data."
     },
     {
-      "title": "Transport versus mapping",
-      "trapDescription": "A successful HTTP call proves all fields are mapped correctly.",
-      "bestPractice": "Assert the mapped values and error paths."
+      "title": "Treating a 200 response as a correct mapping",
+      "trapDescription": "The source returns a nested contact field, but the Data Mapping form expects source and target fields at the same level.",
+      "bestPractice": "Compare the actual payload with the Data Type’s structure. Align the nesting for wizard mapping or use a suitable transform for reshaping."
     }
   ],
   "practiceQuiz": [
@@ -403,16 +462,53 @@
         "D": "Urgency does not populate customer data."
       },
       "explanationReviewedOn": "2026-10-02"
+    },
+    {
+      "questionId": "SSA-M15-Q09",
+      "type": "single-select",
+      "scenario": "An external REST source supplies appliance warranty information. Its payload changed from a top-level coverage flag to a flag under a Warranty object. The HTTP call still succeeds, but the app’s top-level flag is blank. How should the team investigate?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Add the coverage flag as an input parameter to the request."
+        },
+        {
+          "id": "B",
+          "text": "Change the REST connector to a service rule because coverage data travels into Pega."
+        },
+        {
+          "id": "D",
+          "text": "Create a second Authentication Profile for the Warranty object."
+        },
+        {
+          "id": "C",
+          "text": "Inspect the response and map the nested field to the corresponding Data Type structure or reshape it in a transform."
+        }
+      ],
+      "correctOptions": [
+        "C"
+      ],
+      "rationale": "Verify the returned structure and adjust the mapping to account for the nested field. The wizard’s Data Mapping form expects source and target fields at the same level. Reshaping may require an explicit transform.",
+      "hint": "A successful response still needs a compatible payload shape and mapping.",
+      "sourceUrl": "https://academy.pega.com/topic/external-data-sources-data-types/v5/in/92306/92336/74706",
+      "lessonSection": "topic-2",
+      "optionExplanations": {
+        "A": "A request parameter does not address the response field’s change in nesting.",
+        "B": "Pega still initiates the call and should use a connector. The successful request already reached the remote service.",
+        "C": "The problem is the mapping from the returned object to Pega’s Data Type.",
+        "D": "Authentication concerns access to the source. It does not map nested fields in a successful response."
+      },
+      "explanationReviewedOn": "2026-12-23"
     }
   ],
   "quickRecap": [
     {
       "key": "Connectors and services",
-      "value": "A connector lets Pega call an external system; a service lets an external caller invoke Pega. Choose the direction first, then protocol, authentication, mapping and failure behavior. SOAP uses a WSDL contract; REST integrations use HTTP resources and operations."
+      "value": "A Pega connector initiates a request to another system’s service. A Pega service receives and handles another system’s request. Both map across data models."
     },
     {
       "key": "External data sources for data types",
-      "value": "A Data Type can use a local Pega system of record, transient case data, or an external source. External-source configuration creates connector and mapping assets. Parameterize requests, map response fields, use authentication profiles and vary endpoints by environment rather than copying hard-coded production URLs."
+      "value": "A Data Type describes the information Pega needs. Choose its source, then verify request parameters, authentication, environment URL and mapping depth."
     }
   ]
 }

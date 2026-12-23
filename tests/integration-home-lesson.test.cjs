@@ -5,6 +5,23 @@ const { start, readJSON } = require('./helpers/app.cjs');
 const registry = readJSON('data/registry.json');
 const track = (id) => registry.tracks.find((t) => t.trackId === id);
 
+test('the SSA applied review opens from the track with its study guide and practice quiz', async (t) => {
+  const app = await start(t, { hash: '#PSSA' });
+  const card = '.pa-card[href="#PSSA/SSA-M26"]';
+  await app.find(card);
+  app.click(card);
+  await app.find('#tab-quiz');
+
+  const meta = track('PSSA').modules.find((module) => module.id === 'SSA-M26');
+  const lesson = readJSON(meta.file);
+  assert.equal(app.document.title, `${lesson.moduleTitle} — Quilyn`);
+  assert.match(app.text('#v-guide'), /System Administration/i);
+  assert.match(app.text('#v-guide'), /User Experience/i);
+
+  app.click('#tab-quiz');
+  assert.equal(app.$$('#paQuizMount .pa-q').length, lesson.practiceQuiz.length);
+});
+
 test('a first visit shows the home workspace for the default track with every module listed', async (t) => {
   const app = await start(t);
   const psa = track('PSA');
@@ -264,4 +281,16 @@ test('a module that is not ready shows a coming soon notice', async (t) => {
   app.go(`#PSA/${meta.id}`);
   await app.see('queued for the next content batch');
   assert.equal(app.text('.pa-h2'), meta.name);
+});
+
+test('the SSA class hierarchy deep link renders both diagrams and a closed retrieval exercise', async (t) => {
+  const app = await start(t, { hash: '#PSSA/SSA-M01/guide/topic-1' });
+  await app.find('#v-guide .pa-figure svg');
+  const diagrams = app.$$('#v-guide .pa-figure svg');
+  assert.equal(diagrams.length, 2);
+  assert.ok(diagrams.every((svg) => svg.getAttribute('role') === 'img' && svg.getAttribute('aria-label')));
+  assert.match(diagrams[0].textContent, /Refrigerated cargo/);
+  assert.match(diagrams[1].textContent, /DX API/);
+  assert.equal(app.$('#v-guide .pa-exercise-solution').open, false);
+  assert.match(app.text('#v-guide .pa-exercise-solution'), /Division/);
 });
