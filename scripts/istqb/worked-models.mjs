@@ -6,6 +6,36 @@ const exercise=(title,prompt,solution)=>({type:'exercise',title,prompt,solution}
 export const exampleAfterPractice=new Set(['FL-4.3.1','FL-4.3.2']);
 
 export const workedModels = {
+ 'FL-1.2.3':[
+  exercise('Trace an incorrect delivery quote',
+   'The fee table has no owner. An analyst reads an obsolete rate, writes it into the acceptance criteria, and a tester sees an express delivery quoted at 6 euros when the approved rate is 9. Classify the causal chain. What could reveal the problem before a quote is generated?',
+   'Missing ownership is a candidate root cause. Choosing the obsolete rate was the human error. The wrong rate in the criteria is a defect. The observed incorrect quote is a failure. Compare the criteria with the approved fee table during a static review. Confirm the suspected root cause with evidence before changing the ownership process.')
+ ],
+ 'FL-2.3.1':[
+  exercise('Retire a booking portal',
+   'A booking portal is removed from service. Its archive must preserve cancelled reservations and let authorized staff retrieve them by date. A separate service still imports the former portal’s booking references. Name one test for migration and one for regression.',
+   'Retrieve a known range from the archive and reconcile the identifiers, cancellation status and counts with the original export. Then run the downstream import using a retained reference and verify the resulting record. Impact analysis identifies that dependency and keeps it in scope.')
+ ],
+ 'FL-3.2.4':[
+  exercise('Choose the review for each concern',
+   'The author of a returns policy wants to walk service staff through the draft and collect feedback. A separate team needs qualified peers and a moderator to reach consensus on known schema concerns. Later a regulated work product needs the most formal review and recorded metrics. Choose a review type for each.',
+   'Use a walkthrough for the author-led discussion, a technical review for qualified peers reaching a decision, and an inspection for the most formal review with metrics. In the inspection, assign the review leader and scribe roles to people other than the author.')
+ ],
+ 'FL-4.4.3':[
+  exercise('Make an incident reusable',
+   'After a help panel closes, keyboard focus sometimes disappears. The existing checklist says “check accessibility”. Write a more actionable condition that can be used across several screens. Name evidence to record.',
+   'Use a condition such as “Closing a dismissible panel returns keyboard focus to a logical control and lets the user continue without a mouse.” Adapt the actual steps to each screen. Record the panel, focused element before and after dismissal, and whether the next action is reachable. Keep the condition focused enough for independent testing.')
+ ],
+ 'FL-5.2.4':[
+  exercise('Follow a risk after a fix',
+   'An order service sometimes reserves stock twice. A correction passes the confirmation and related regression tests, but a long outage scenario remains untested. Classify the correction, the ongoing checks, and the decision about the outstanding risk.',
+   'The correction mitigates the known product risk. Confirmation and regression provide evidence about the correction and related behavior. Monitor reserve counts after release and keep the outage risk visible. Decide with stakeholders whether to test further, prepare a fallback, or accept the residual risk explicitly.')
+ ],
+ 'FL-6.2.1':[
+  exercise('Assess an automation tradeoff',
+   'A suite reduces daily execution from 45 minutes to 10, but changing screens frequently break checks and require investigation. Name a benefit and a risk using only this evidence. Which measurement would help the team decide whether it saved effort overall?',
+   'Execution is 35 minutes faster per daily run. Maintenance and result investigation can offset those savings. Measure total weekly effort to run, investigate and maintain the suite alongside how soon it supplies trustworthy feedback.')
+ ],
  'FL-2.2.2':[
   {type:'table',headers:['Non-functional characteristic in the CTFL syllabus','Example evidence'],rows:[
    ['Performance efficiency','A search finishes within its specified response-time limit under the stated load.'],

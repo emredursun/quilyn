@@ -86,6 +86,22 @@
           "type": "concept",
           "term": "Explicit purchase-state assumption",
           "description": "Suppose the purchase test has successfully obtained an order identifier and its next TDS Update step is configured to add OrderNumber and set OrderStatus to Pending. That step writes those properties. The application purchase alone does not do it, and completion does not automatically move the item."
+        },
+        {
+          "type": "exercise",
+          "title": "Avoid two runs consuming one item",
+          "prompt": "Two runs select pending synthetic orders at the same time. A successful test must reserve and consume one order. Describe the search and lifecycle.",
+          "solution": "Use an appropriate search by eligible state and a Find operation that reserves an item, then associate the retrieved item with an alias. Update or move the consumed item as the workflow specifies and manage its lock deliberately. Check two runs pick distinct usable records."
+        },
+        {
+          "type": "links",
+          "title": "Technical reference",
+          "items": [
+            {
+              "label": "Source for this exercise",
+              "url": "https://docs.tricentis.com/tosca-2026.1/en-us/content/test_data_management/tds_find_item.htm"
+            }
+          ]
         }
       ],
       "bulletPoints": [
@@ -206,7 +222,7 @@
         "B"
       ],
       "hint": "Follow the explicitly stated update, not an assumed automatic lifecycle.",
-      "rationale": "The configured update adds OrderNumber and sets OrderStatus to Pending. Other changes need separate configured operations; this example does not assert automatic DemoWebShop synchronization.",
+      "rationale": "The configured update adds OrderNumber and sets OrderStatus to Pending. Other changes need separate configured operations; this example does not assert automatic DemoWebShop synchronization. When multiple runs need distinct eligible orders, review selection and reservation as well as the update. A predictable state transition helps keep consumed fixtures out of later selection.",
       "optionExplanations": {
         "A": "The stated update does not change the customer Status property; that requires another operation.",
         "B": "These are exactly the changes specified by the independent example Update step.",

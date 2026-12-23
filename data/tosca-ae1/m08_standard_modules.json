@@ -339,6 +339,31 @@
         "Folder existence/create/copy/delete all live under the Folder Operations Modules group."
       ],
       "sectionId": "section-6add2f52be6d"
+    },
+    {
+      "sectionTitle": "Make the archive step independent of previous runs",
+      "sectionId": "section-applied-check",
+      "elements": [
+        {
+          "type": "exercise",
+          "prompt": "A fresh test agent downloads an invoice to a staging directory and copies it into an archive directory that may not exist. What small sequence makes the result repeatable?",
+          "solution": "Use Folder Operations to ensure the archive destination exists before File Operations copies the invoice. Verify that the expected file exists in the destination and check the copied contents when integrity is part of the requirement. Test on a new workspace with neither stale copies nor an existing archive folder."
+        },
+        {
+          "type": "links",
+          "title": "References",
+          "items": [
+            {
+              "label": "Folder Operations",
+              "url": "https://docs.tricentis.com/tosca-2026.1/en-us/content/standard_subset/automation_tools/folder_operations.htm"
+            },
+            {
+              "label": "File Operations",
+              "url": "https://docs.tricentis.com/tosca-2026.1/en-us/content/standard_subset/automation_tools/file_operations.htm"
+            }
+          ]
+        }
+      ]
     }
   ],
   "examPitfalls": [
@@ -425,7 +450,7 @@
         "B"
       ],
       "hint": "This behaviour is what makes it safe as a cleanup step — and dangerous as a check.",
-      "rationale": "TBox Delete File returns a positive result whether or not the file was present. That makes it idempotent and ideal for cleanup, but it means a passing Delete step is never evidence that the file existed — use TBox File Existence for that.",
+      "rationale": "TBox Delete File returns a positive result whether or not the file was present. That makes it idempotent and ideal for cleanup, but it means a passing Delete step is never evidence that the file existed — use TBox File Existence for that. Use positive and negative existence fixtures if the starting file is part of the requirement. Deletion succeeds in both states and therefore cannot distinguish them by itself.",
       "optionExplanations": {
         "A": "A missing match produces a positive delete result, not this failure.",
         "B": "Positive missing-file deletion is documented; it does not prove the file existed.",

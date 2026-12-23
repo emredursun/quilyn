@@ -17,6 +17,9 @@
 - A small structured logger for load, storage and service worker failures.
 
 ### Changed
+- Reviewed the remaining 11 certification preparation tracks and refreshed their applied
+  exercises and practice feedback. The curriculum reports map the official references and
+  describe the evidence available for restricted Academy material.
 - Corrected the PCSSA ’25 Assignment action API example and clarified the integration resource
   setting and grant access exercises. The applied review now reports results in all six exam
   domains and requires at least one correct answer per domain alongside the 70% overall score.
