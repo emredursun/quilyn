@@ -93,6 +93,7 @@ test('a full session grades by confidence, schedules the cards and summarises th
   const promoted = grade(app, true, 'sure');
   assert.equal(app.text('#rv-verdict'), 'Correct · Moved up one box');
   assert.ok(app.$('#rv-rationale').classList.contains('show'));
+  assert.equal(app.document.activeElement, app.$('button#rv-btn-next:not(.v-hide)'));
   app.click('#rv-btn-next');
   assert.equal(app.text('#rv-scnt-cur'), '2');
   assert.equal(app.document.activeElement, app.$('#rv-session .qstem'));
@@ -123,11 +124,17 @@ test('a full session grades by confidence, schedules the cards and summarises th
       assert.ok(app.$('#rv-hintbox').classList.contains('show'));
     }
     grade(app, true, 'unsure');
-    if (i === 14) assert.equal(app.text('#rv-btn-next'), 'Results');
+    if (i === 14) {
+      assert.equal(app.text('#rv-btn-next'), 'Results');
+      assert.equal(app.document.activeElement, app.$('button#rv-btn-next:not(.v-hide)'));
+    }
     app.click('#rv-btn-next');
   }
 
   assert.ok(visible(app, 'summary'));
+  assert.equal(app.text('#rv-summary h2'), 'Session complete');
+  assert.equal(app.document.activeElement, app.$('#rv-summary h2'));
+  assert.equal(app.stored('quilyn_learning').attempts.at(-1).status, 'completed');
   const summary = app.text('#rv-sum-grid');
   assert.match(summary, /93%Accuracy/);
   assert.match(summary, /14 \/ 15Correct \/ Total/);
@@ -164,12 +171,30 @@ test('exiting early shows what was answered, or returns to the dashboard', async
   assert.ok(visible(app, 'session'));
   app.click('#rv-btn-quit');
   assert.ok(visible(app, 'dashboard'));
+  assert.equal(visible(app, 'summary'), false);
   app.click('#rv-btn-start');
   grade(app, false, 'unsure');
   app.click('#rv-btn-quit');
   assert.ok(visible(app, 'summary'));
+  assert.equal(app.text('#rv-summary h2'), 'Session ended early');
+  assert.equal(app.document.activeElement, app.$('#rv-summary h2'));
   assert.match(app.text('#rv-sum-grid'), /0 \/ 1Correct/);
   assert.equal(app.$('#rv-sum-surp').classList.contains('v-hide'), true);
+  assert.equal(app.stored('quilyn_learning').attempts.at(-1).status, 'abandoned');
+});
+
+test('exiting after the last graded card reports a completed session', async (t) => {
+  const app = await open(t);
+  app.click('#rv-btn-start');
+  const total = Number(app.text('#rv-scnt-tot'));
+  for (let i = 0; i < total; i++) {
+    grade(app, true, 'sure');
+    if (i < total - 1) app.click('#rv-btn-next');
+  }
+  app.click('#rv-btn-quit');
+  assert.ok(visible(app, 'summary'));
+  assert.equal(app.text('#rv-summary h2'), 'Session complete');
+  assert.equal(app.stored('quilyn_learning').attempts.at(-1).status, 'completed');
 });
 
 test('resetting review progress needs confirmation', async (t) => {

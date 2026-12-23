@@ -109,6 +109,8 @@ test('answer, check, pause, resume, submit and review a full attempt', async (t)
   assert.equal(app.document.activeElement, app.$('#mv-questions .q:not([hidden]) .stem'));
   assert.equal(app.text('#mv-timer'), 'Review');
   assert.equal(app.text('#mv-quitBtn'), 'Back to results');
+  assert.equal(app.text('#mv-examTitle'), 'Review your answers for Mini Practice 1.');
+  assert.ok(app.$('#mv-submitBtn').classList.contains('v-hide'));
   assert.equal(app.$$('#mv-questions .q.reviewed').length, questions.length);
   assert.equal(app.$$('#mv-questions .q.no').length, 2);
   assert.ok(app.text('#mv-questions').includes(questions[1].r.slice(0, 60)));
@@ -337,12 +339,117 @@ test('a change from another tab freezes the exam until the learner returns to th
   const app = await openList(t);
   await begin(app);
   answerRight(app, 0);
+  app.click('#mv-pauseBtn');
+  assert.equal(app.$('.pa-app').inert, true);
   app.window.dispatchEvent(new app.window.StorageEvent('storage', { key: KEY, newValue: '{}' }));
+  assert.equal(app.$('#mv-pauseLayer'), null);
+  assert.equal(app.$('.pa-app').inert, false);
   assert.match(app.text('#mv-exam [role="alert"]'), /This exam changed in another tab/);
   assert.equal(app.$('#mv-submitBtn').disabled, true);
   assert.ok(option(app, 1, 0).classList.contains('disabled'));
+  assert.equal(app.document.activeElement, app.button('Return to practice list'));
   app.click(app.button('Return to practice list'));
-  await app.waitFor(() => visible(app, 'home'), 'the lobby');
+  await app.waitFor(() => app.$('#mv-examGrid:not([hidden])'), 'the practice list');
+  assert.equal(app.window.location.hash, '#mock/sets');
+});
+
+for (const action of ['Resume', 'Start fresh', 'Submit']) {
+  test(`stale ${action} cannot replace another tab’s exam completion`, async (t) => {
+    const app = await openList(t);
+    await begin(app);
+    answerWrong(app, 0);
+    if (action === 'Submit') {
+      app.click('#mv-submitBtn');
+    } else {
+      app.go('#mock/sets');
+      await app.see('In progress');
+      app.click('.examcard[data-saved]');
+      if (action === 'Start fresh') app.click('#mv-rdFresh');
+    }
+
+    const other = await openList(t, 'TAS1', {
+      storage: { ...onTrack('TAS1'), [KEY]: app.stored(KEY), quilyn_learning: app.stored('quilyn_learning') },
+    });
+    other.click('.examcard[data-saved]');
+    other.click('#mv-rdResume');
+    answerRight(other, 1);
+    other.click('#mv-submitBtn');
+    other.click('#mv-confirmOk');
+    assert.equal(other.text('#mv-resScore'), `1 / ${questions.length}`);
+    const completed = other.window.localStorage.getItem('quilyn_learning');
+    // Install the other tab's writes without delivering a storage event.
+    app.window.localStorage.setItem('quilyn_learning', completed);
+    app.window.localStorage.removeItem(KEY);
+
+    if (action === 'Submit') {
+      app.window.dispatchEvent(new app.window.Event('pagehide'));
+      assert.equal(app.window.localStorage.getItem(KEY), null, 'a stale pagehide does not recreate the save');
+    }
+    app.click(action === 'Resume' ? '#mv-rdResume' : '#mv-confirmOk');
+    assert.equal(app.window.localStorage.getItem('quilyn_learning'), completed);
+    assert.equal(app.window.localStorage.getItem(KEY), null);
+    assert.equal(app.$('.exam-dialog'), null);
+    assert.equal(visible(app, 'results'), false);
+    if (action === 'Submit') {
+      assert.equal(app.$('#mv-submitBtn').disabled, true);
+      app.click(app.button('Return to practice list'));
+      await app.waitFor(() => app.$('#mv-examGrid:not([hidden])') && visible(app, 'home'), 'the practice list');
+    }
+    assert.ok(visible(app, 'home'));
+    assert.equal(app.$('.examcard[data-saved]'), null);
+  });
+}
+
+test('a leftover save for a completed attempt can be cleared by starting fresh', async (t) => {
+  const app = await openList(t);
+  await begin(app);
+  answerRight(app, 0);
+  const saved = app.stored(KEY);
+  app.click('#mv-submitBtn');
+  app.click('#mv-confirmOk');
+  const completed = app.stored('quilyn_learning').attempts.at(-1);
+  assert.equal(completed.status, 'completed');
+  // The attempt was recorded, but a storage failure could have left the session key behind.
+  app.window.localStorage.setItem(KEY, JSON.stringify(saved));
+  app.go('#mock/sets');
+  await app.see('In progress');
+  app.click('.examcard[data-saved]');
+  app.click('#mv-rdResume');
+  assert.ok(visible(app, 'home'));
+  assert.match(app.text('#mv-saved-exam-notice'), /This attempt has ended/);
+  app.click('.examcard[data-saved]');
+  app.click('#mv-rdFresh');
+  app.click('#mv-confirmOk');
+  assert.ok(visible(app, 'exam'));
+  assert.notEqual(app.stored(KEY).attemptId, completed.id);
+  assert.deepEqual(
+    app.stored('quilyn_learning').attempts.find((attempt) => attempt.id === completed.id),
+    completed,
+  );
+});
+
+test('Start fresh confirmation cannot clear newly saved answers to the same attempt', async (t) => {
+  const app = await openList(t);
+  await begin(app);
+  answerWrong(app, 0);
+  app.go('#mock/sets');
+  await app.see('In progress');
+  app.click('.examcard[data-saved]');
+  app.click('#mv-rdFresh');
+  const newer = app.stored(KEY);
+  newer.answers[1] = questions[1].a;
+  app.window.localStorage.setItem(KEY, JSON.stringify(newer));
+  const journal = app.window.localStorage.getItem('quilyn_learning');
+
+  app.click('#mv-confirmOk');
+  assert.equal(app.window.localStorage.getItem('quilyn_learning'), journal);
+  assert.deepEqual(app.stored(KEY), newer);
+  assert.match(app.text('#mv-saved-exam-notice'), /This saved exam changed in another tab/);
+  assert.equal(app.document.activeElement, app.$('#mv-saved-exam-notice'));
+  app.click('.examcard[data-saved]');
+  app.click('#mv-rdResume');
+  assert.ok(visible(app, 'exam'));
+  assert.equal(app.text('#mv-ansCount'), '2');
 });
 
 test('hiding the page saves the exam in progress', async (t) => {

@@ -8,6 +8,7 @@ interface QuilynProgressApi {
   // With a null fallback, name the expected shape at the call site.
   read<T = unknown>(key: string, fallback: null): T | null;
   read<T>(key: string, fallback: T): T;
+  sessionChanged(key: string): boolean;
   write(key: string, value: unknown): boolean;
   remove(key: string): boolean;
   // Returns the bundle's storage keys; throws when the bundle is invalid.

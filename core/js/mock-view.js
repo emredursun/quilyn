@@ -163,7 +163,7 @@
    * @param {string} [name]
    */
   function clearState(name) {
-    global.QuilynProgress.remove(stateKey(name));
+    return global.QuilynProgress.remove(stateKey(name));
   }
   /**
    * @param {string} name
@@ -175,6 +175,16 @@
     } catch (e) {
       return null;
     }
+  }
+
+  /** @param {string | null | undefined} id */
+  function attemptClosed(id) {
+    return (
+      !!id &&
+      !!global.QuilynJournal?.read().attempts.some(function (attempt) {
+        return attempt.id === id && (attempt.status === 'completed' || attempt.status === 'abandoned');
+      })
+    );
   }
 
   /**
@@ -403,6 +413,7 @@
   function startExam(name) {
     closeActions();
     var saved = loadState(name);
+    var savedRevision = JSON.stringify(saved);
     var unsigned = !!saved && !saved.signature;
     if (saved && global.QuilynJournal)
       saved = global.QuilynJournal.migrateMockState(
@@ -448,17 +459,38 @@
           return a.length > 0;
         }))
     ) {
-      showResumeDialog(name, saved);
+      showResumeDialog(name, saved, savedRevision);
       return;
     }
     doStartExam(name, null);
   }
 
   /**
+   * @param {string} message
+   */
+  function showSavedExamNotice(message) {
+    renderHome();
+    var home = /** @type {HTMLElement} */ (q('home'));
+    var notice = q('saved-exam-notice') || document.createElement('p');
+    notice.id = 'mv-saved-exam-notice';
+    notice.tabIndex = -1;
+    notice.setAttribute('role', 'alert');
+    notice.textContent = message;
+    home.prepend(notice);
+    notice.focus();
+  }
+
+  /**
    * @param {string} name
    * @param {ExamSavedMock} saved
+   * @param {string} savedRevision
    */
-  function showResumeDialog(name, saved) {
+  function showResumeDialog(name, saved, savedRevision) {
+    function savedExamIsCurrent() {
+      if (JSON.stringify(loadState(name)) === savedRevision) return true;
+      showSavedExamNotice('This saved exam changed in another tab. Open the latest attempt from the practice list.');
+      return false;
+    }
     var answeredCount = saved.answers.filter(function (a) {
       return a.length > 0;
     }).length;
@@ -505,6 +537,11 @@
     /** @type {HTMLElement} */ (overlay.querySelector('#mv-rdResume')).onclick = function () {
       if (!overlay.isConnected) return;
       closeExamDialog(overlay);
+      if (!savedExamIsCurrent()) return;
+      if (attemptClosed(saved.attemptId)) {
+        showSavedExamNotice('This attempt has ended. Check Attempt history or choose Start fresh.');
+        return;
+      }
       doStartExam(name, saved);
     };
     /** @type {HTMLElement} */ (overlay.querySelector('#mv-rdFresh')).onclick = function () {
@@ -513,8 +550,9 @@
       showConfirm(
         'Start a new attempt? This clears the saved answers for this exam.',
         function () {
+          if (!savedExamIsCurrent()) return;
           if (global.QuilynJournal && !global.QuilynJournal.abandon(saved.attemptId)) return;
-          clearState(name);
+          if (!clearState(name)) return;
           doStartExam(name, null);
         },
         'Start fresh',
@@ -527,6 +565,8 @@
    * @param {ExamSavedMock | null} saved
    */
   function doStartExam(name, saved) {
+    q('saved-exam-notice')?.remove();
+    q('exam-conflict')?.remove();
     current = name;
     externalConflict = false;
     paused = false;
@@ -701,6 +741,9 @@
       sb2 = q('submitBtn2'),
       qb = q('quitBtn'),
       pb = /** @type {HTMLButtonElement | null} */ (q('pauseBtn'));
+    [sb, sb2, qb, q('actionToggle')].forEach(function (control) {
+      if (control) /** @type {HTMLButtonElement} */ (control).disabled = false;
+    });
     if (sb) sb.classList.remove('v-hide');
     if (sb2) sb2.classList.remove('v-hide');
     if (qb) qb.textContent = 'Quit';
@@ -723,7 +766,7 @@
     updateBar();
     startTimer();
     saveState();
-    recordExam('in-progress');
+    if (canEditAttempt()) recordExam('in-progress');
     show('exam');
     if (remaining <= 0) submitExam(true);
   }
@@ -800,7 +843,7 @@
    * @param {Element} card
    */
   function checkAnswer(i, card) {
-    if (externalConflict || examMode === 'simulation' || checked[i] || answers[i].length === 0) return;
+    if (examMode === 'simulation' || checked[i] || answers[i].length === 0 || !canEditAttempt()) return;
     checked[i] = true;
 
     var qu = EXAMS[/** @type {string} */ (current)][i];
@@ -997,13 +1040,14 @@
    * @param {boolean} auto
    */
   function doSubmit(auto) {
-    if (externalConflict || examFinished) return;
+    if (!canEditAttempt()) return;
     syncRemaining();
     clearInterval(/** @type {number} */ (timerId));
     deadline = 0;
+    if (recordExam('completed')) clearState();
+    else if (!canEditAttempt()) return;
     examFinished = true;
     dismissExamDialogs();
-    if (recordExam('completed')) clearState();
 
     var qs = EXAMS[/** @type {string} */ (current)];
     var correct = 0;
@@ -1134,6 +1178,10 @@
   /* Review (post-submit full walkthrough) */
   function reviewExam() {
     var qs = EXAMS[/** @type {string} */ (current)];
+    var examTitle = q('examTitle');
+    if (examTitle)
+      examTitle.textContent =
+        'Review your answers for ' + practiceLabel(/** @type {string} */ (current), qs.length) + '.';
     qs.forEach(function (qu, i) {
       var card = /** @type {HTMLElement} */ (_root).querySelector('.q[data-i="' + i + '"]');
       if (!card) return;
@@ -1415,7 +1463,7 @@
       showConfirm(
         'Quit this exam? Your saved progress will be cleared.',
         function () {
-          if (externalConflict || examFinished) return;
+          if (!canEditAttempt()) return;
           syncRemaining();
           if (remaining <= 0) {
             doSubmit(true);
@@ -1423,7 +1471,8 @@
           }
           clearInterval(/** @type {number} */ (timerId));
           if (recordExam('abandoned')) clearState();
-          else saveState();
+          else if (canEditAttempt()) saveState();
+          else return;
           examFinished = true;
           if (location.hash !== '#mock') location.hash = 'mock';
           else renderHome();
@@ -1501,42 +1550,54 @@
     }
   }
 
+  function canEditAttempt() {
+    if (!current || externalConflict || examFinished) return false;
+    if (!global.QuilynProgress.sessionChanged(stateKey()) && !attemptClosed(attemptId)) return true;
+    freezeExam();
+    return false;
+  }
+
+  function freezeExam() {
+    if (!_root || !current || examFinished || externalConflict) return;
+    externalConflict = true;
+    clearInterval(/** @type {number} */ (timerId));
+    timerId = null;
+    dismissExamDialogs();
+    var pauseLayer = document.getElementById('mv-pauseLayer');
+    if (pauseLayer) closeExamDialog(pauseLayer);
+    if (examNav) examNav.disable();
+    _root.querySelectorAll('#mv-exam .opt').forEach(function (option) {
+      option.classList.add('disabled');
+      option.setAttribute('aria-disabled', 'true');
+    });
+    /** @type {NodeListOf<HTMLInputElement | HTMLButtonElement | HTMLSelectElement>} */ (
+      _root.querySelectorAll('#mv-exam input,#mv-exam button,#mv-exam select')
+    ).forEach(function (control) {
+      control.disabled = true;
+    });
+    var notice = document.createElement('p');
+    notice.id = 'mv-exam-conflict';
+    notice.setAttribute('role', 'alert');
+    notice.textContent = 'This exam changed in another tab. Return to the practice list and reopen the saved session.';
+    var leave = document.createElement('button');
+    leave.className = 'v-btn';
+    leave.textContent = 'Return to practice list';
+    leave.onclick = function () {
+      current = null;
+      if (location.hash !== '#mock/sets') {
+        location.hash = 'mock/sets';
+        return;
+      }
+      renderHome();
+    };
+    notice.appendChild(leave);
+    /** @type {HTMLElement} */ (q('exam')).prepend(notice);
+    leave.focus();
+  }
+
   if (global.addEventListener)
     global.addEventListener('quilyn-progress-external', function (event) {
-      if (
-        !_root ||
-        !current ||
-        examFinished ||
-        externalConflict ||
-        (event.detail.key !== stateKey() && event.detail.key !== null)
-      )
-        return;
-      externalConflict = true;
-      clearInterval(/** @type {number} */ (timerId));
-      timerId = null;
-      if (examNav) examNav.disable();
-      _root.querySelectorAll('#mv-exam .opt').forEach(function (option) {
-        option.classList.add('disabled');
-        option.setAttribute('aria-disabled', 'true');
-      });
-      /** @type {NodeListOf<HTMLInputElement | HTMLButtonElement | HTMLSelectElement>} */ (
-        _root.querySelectorAll('#mv-exam input,#mv-exam button,#mv-exam select')
-      ).forEach(function (control) {
-        control.disabled = true;
-      });
-      var notice = document.createElement('p');
-      notice.setAttribute('role', 'alert');
-      notice.textContent =
-        'This exam changed in another tab. Return to the practice list and reopen the saved session.';
-      var leave = document.createElement('button');
-      leave.className = 'v-btn';
-      leave.textContent = 'Return to practice list';
-      leave.onclick = function () {
-        current = null;
-        renderHome();
-      };
-      notice.appendChild(leave);
-      /** @type {HTMLElement} */ (q('exam')).prepend(notice);
+      if (event.detail.key === stateKey() || event.detail.key === null) freezeExam();
     });
   global.MockView = {
     unmount: unmount,

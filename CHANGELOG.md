@@ -20,6 +20,9 @@
 - A small structured logger for load, storage and service worker failures.
 
 ### Changed
+- Keep completed mock exam results safe when a second tab still has an older session open.
+  Label the answer walkthrough, show when a Smart Review session ended early, and make
+  Enter advance after grading a review card.
 - Focus Resume by default and confirm before replacing a saved mock exam. Keep the results
   and review keyboard focus visible, and explain scores that round to the pass mark.
 - Keep Mistakes filters and actions in place. Move focus into practice and quiz results.

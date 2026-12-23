@@ -70,6 +70,20 @@ const meta = (id, track = 'PSSA', kind = 'quiz') => ({
   total: 1,
   status: 'completed',
 });
+test('terminal mock attempts reject later journal writes, including changed answers and elapsed time', () => {
+  const { j, values } = setup();
+  const snapshot = j.quizQuestion('PSSA', 'M1', question, 'Security');
+  for (const status of ['completed', 'abandoned']) {
+    const attempt = { ...meta(status, 'PSSA', 'mock'), status, elapsedSeconds: 42 };
+    const row = { slot: '0', snapshot, selected: ['A'], conf: null };
+    assert.equal(j.record(attempt, [row]), true);
+    const original = values.get('quilyn_learning');
+    for (const next of ['in-progress', 'completed', 'abandoned']) {
+      assert.equal(j.record({ ...attempt, status: next, elapsedSeconds: 5 }, [{ ...row, selected: [] }]), false);
+      assert.equal(values.get('quilyn_learning'), original);
+    }
+  }
+});
 test('grades are deduplicated; correction resolves mistakes without altering historical snapshots', () => {
   const { j } = setup(),
     snapshot = j.quizQuestion('PSSA', 'M1', question, 'Security'),

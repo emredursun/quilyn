@@ -594,11 +594,12 @@
     }
     var rat = /** @type {HTMLElement} */ (_root).querySelector('#rv-rationale');
     if (rat) rat.classList.add('show');
-    var nb = /** @type {HTMLElement} */ (_root).querySelector('#rv-btn-next');
+    var nb = r('btn-next');
     if (nb) nb.classList.remove('v-hide');
     var sb = r('sprg-bar');
     if (sb) sb.style.width = ((sessIdx + 1) / session.length) * 100 + '%';
     sessResults.push({ key: key, correct: isCorrect, conf: conf, wasSurprise: wasSurprise });
+    nb?.focus();
   }
 
   function advanceSession() {
@@ -610,8 +611,8 @@
     renderQ(sessIdx);
   }
 
-  /* Summary */
-  function renderSummary() {
+  /** @param {boolean} [endedEarly] */
+  function renderSummary(endedEarly) {
     showSec('summary');
     var total = sessResults.length;
     var correct = sessResults.filter(function (r) {
@@ -654,7 +655,11 @@
         sd.classList.add('v-hide');
       }
     }
-    r('summary')?.querySelector('h2')?.focus({ preventScroll: true });
+    var heading = r('summary')?.querySelector('h2');
+    if (heading) {
+      heading.textContent = endedEarly ? 'Session ended early' : 'Session complete';
+      heading.focus({ preventScroll: true });
+    }
     scrollTop();
   }
 
@@ -914,7 +919,7 @@
       btnQuit.addEventListener('click', function () {
         if (global.QuilynJournal) global.QuilynJournal.abandon(reviewAttempt);
         if (sessResults.length > 0) {
-          renderSummary();
+          renderSummary(sessResults.length < session.length);
         } else {
           showSec('dashboard');
           renderDashboard();

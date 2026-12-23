@@ -373,6 +373,8 @@
     var a = state.attempts.find(function (v) {
       return v.id === meta.id;
     });
+    // A tab with an older saved session may still try to write to this attempt.
+    if (a && a.kind === 'mock' && (a.status === 'completed' || a.status === 'abandoned')) return false;
     if (!a) {
       a = /** @type {QlAttempt} */ ({
         id: meta.id,

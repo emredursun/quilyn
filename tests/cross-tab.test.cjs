@@ -187,7 +187,12 @@ test('mock conflict locks option clicks, grading and the answered counter before
     window,
     HTMLElement: class {},
     customElements: { define() {} },
-    document: { addEventListener() {}, createElement: () => ({ setAttribute() {}, appendChild() {} }) },
+    document: {
+      addEventListener() {},
+      querySelectorAll: () => [],
+      getElementById: () => null,
+      createElement: () => ({ setAttribute() {}, appendChild() {}, focus() {} }),
+    },
     clearInterval() {},
     Date,
   });

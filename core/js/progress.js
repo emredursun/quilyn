@@ -679,6 +679,13 @@
     },
     validEntry: validEntry,
     read: read,
+    sessionChanged: function (key) {
+      try {
+        return conflict(key);
+      } catch (_) {
+        return false;
+      }
+    },
     write: write,
     remove: remove,
     validateBundle: validateBundle,
