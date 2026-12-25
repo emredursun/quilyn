@@ -78,6 +78,8 @@
   request, gives Sentry the IP address and User-Agent.
 
 ### Fixed
+- The mobile Study Path, Smart Review, Mock Exams and Shelf now size their artwork around the navigation bars so the lower controls stay within reach.
+- The mobile menu uses tighter spacing on short displays to keep Settings and Appearance in view.
 - 147 questions in Pega System Architect Mock Exams 4, 5 and 6 that came from third-party
   quiz and exam-dump sites replaced with original questions written from official Pega
   material. Unfinished attempts without a version stamp are archived instead of being
