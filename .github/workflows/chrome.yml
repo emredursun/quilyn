@@ -1,0 +1,24 @@
+name: Quilyn v265 production Chrome verification
+on:
+  push:
+    branches:
+      - qa/quilyn-v265-live
+permissions:
+  contents: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-save playwright@1.65.1
+      - run: node verify.cjs
+        env:
+          QUILYN_RELEASE: ce2ecb352c0a1269da4f5a25a8f7de40a9307f54
+      - run: node fit.cjs https://quilyn.pages.dev
+      - run: node screens.cjs https://quilyn.pages.dev '[[320,568],[412,800],[1440,960]]'
