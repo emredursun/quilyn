@@ -10,5 +10,5 @@ let d=await p.evaluate(sel=>{window.scrollTo(0,0);let doc=document.documentEleme
 let targets=[...document.querySelectorAll('.qh-pin,.qh-call,.qh-station,.qh-camp-title a,.chapter-caption,.journey-links a,.assessment-scene button,.track-nav a,.flip-book,.continue .call,.volume')].filter(e=>e.offsetWidth);
 let bad=targets.filter(e=>{let r=e.getBoundingClientRect();return !e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}).map(e=>e.className);
 for(let e of targets){e.scrollIntoView({block:'center',behavior:'instant'});let r=e.getBoundingClientRect();if(!e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))throw Error('obscured '+location.hash+' '+innerWidth+' '+e.className)}window.scrollTo(0,0);return [doc.scrollWidth-doc.clientWidth,doc.scrollHeight-innerHeight,Math.round(innerHeight-document.querySelector('.qh-camp,.journey-links,.continue').getBoundingClientRect().bottom),el.offsetHeight,bad.join(',')]},selector);
-console.log(hash,width,height,...d);if(d[0] || (width>860 && (d[1] || d[2] || d[4])))throw Error('Layout mismatch '+hash+' '+width+' '+height+' '+d);
+console.log(hash,width,height,...d);if(d[0]>0 || (width>860 && (d[1] || d[2] || d[4])))throw Error('Layout mismatch '+hash+' '+width+' '+height+' '+d);
 }}}finally{await b.close()}})()
